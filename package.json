@@ -1,0 +1,14 @@
+{
+  "name": "ai-voice-agency-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api-gateway dev",
+    "dev:voice": "cd apps/voice-engine && python -m uvicorn voice_engine:app --reload --port 8000",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
