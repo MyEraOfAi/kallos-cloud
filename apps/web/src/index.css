@@ -3,49 +3,52 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-canvas: #f6f6f8;
+    --color-paper: #ffffff;
+    --color-line: #e4e4e9;
+    --color-line-2: #d4d4dc;
+    --color-ink: #0f0f14;
+    --color-ink-2: #3d3d48;
+    --color-muted: #6b6b78;
+    --color-faint: #a0a0ac;
+    --color-brand-500: #8c66e4;
+    --color-brand-600: #7a50dc;
+    --color-brand-700: #673fc4;
+    --color-brand-800: #4e2f99;
+    --color-stage-start: #2c1b53;
+    --color-stage-mid: #1b1031;
+    --color-stage-end: #0e0820;
+    --color-gold: #e7b84b;
+  }
+
   body {
-    background-color: #08070c;
-    color: #e4e2eb;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Subtle, sophisticated ambient light - not radioactive neon */
-.subtle-mesh {
+/* Outpero's exact grid background */
+.grid-bg {
   background-image: 
-    radial-gradient(at 50% 0%, rgba(124, 92, 252, 0.08) 0px, transparent 60%),
-    radial-gradient(at 100% 0%, rgba(230, 200, 117, 0.03) 0px, transparent 40%);
+    linear-gradient(to right, rgba(15, 15, 20, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 15, 20, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
-/* Hairline glass surfaces */
-.surface-card {
-  background: #0f0e15;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+/* Sound wave animation */
+@keyframes barWave {
+  0%, 100% { height: 4px; }
+  50% { height: 16px; }
 }
 
-.surface-card:hover {
-  border-color: rgba(124, 92, 252, 0.3);
-}
-
-.surface-elevated {
-  background: #14131c;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-/* Custom minimal scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #08070c;
-}
-::-webkit-scrollbar-thumb {
-  background: #23212f;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #343144;
-}
+.anim-bar-1 { animation: barWave 1.1s ease-in-out infinite; }
+.anim-bar-2 { animation: barWave 1.3s ease-in-out infinite 0.2s; }
+.anim-bar-3 { animation: barWave 0.9s ease-in-out infinite 0.4s; }
+.anim-bar-4 { animation: barWave 1.4s ease-in-out infinite 0.1s; }
+.anim-bar-5 { animation: barWave 1.0s ease-in-out infinite 0.3s; }
+.anim-bar-6 { animation: barWave 1.2s ease-in-out infinite 0.5s; }
+.anim-bar-7 { animation: barWave 0.8s ease-in-out infinite 0.25s; }
