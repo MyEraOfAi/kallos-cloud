@@ -6,7 +6,8 @@ import { AgentStudio } from './components/AgentStudio';
 import { LeadCenter } from './components/LeadCenter';
 import { CallLogs } from './components/CallLogs';
 import { BillingModal } from './components/BillingModal';
-import { Globe } from 'lucide-react';
+import { Globe, Database } from 'lucide-react';
+import { isSupabaseConfigured } from './lib/supabase';
 
 export function App() {
   const [viewMode, setViewMode] = useState<'public' | 'dashboard'>('dashboard');
@@ -44,9 +45,16 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-4 text-xs">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-slate-400 font-mono text-[11px]">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] font-mono text-[11px]">
+              <Database className={`w-3.5 h-3.5 ${isSupabaseConfigured ? 'text-emerald-400' : 'text-amber-400'}`} />
+              <span className={isSupabaseConfigured ? 'text-emerald-300' : 'text-slate-400'}>
+                {isSupabaseConfigured ? 'PostgreSQL: Live (Supabase)' : 'Database: Local Sandbox'}
+              </span>
+            </div>
+
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-slate-400 font-mono text-[11px]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Bangalore Carrier Trunk (ap-south-1)</span>
+              <span>Bangalore Carrier Node (ap-south-1)</span>
             </div>
 
             <button

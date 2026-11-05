@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Play, Pause, Download, Volume2, ShieldCheck, MessageSquare, Sparkles } from 'lucide-react';
+import { getCallSessions } from '../lib/supabase';
 
 interface CallRecord {
   id: string;
@@ -16,7 +17,7 @@ interface CallRecord {
 }
 
 export const CallLogs: React.FC = () => {
-  const [calls] = useState<CallRecord[]>([
+  const [calls, setCalls] = useState<CallRecord[]>([
     {
       id: 'CALL-IND-8891',
       leadName: 'Rahul Sharma',
@@ -59,6 +60,30 @@ export const CallLogs: React.FC = () => {
 
   const [selectedCall, setSelectedCall] = useState<CallRecord>(calls[0]);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    async function loadSessions() {
+      const dbSessions = await getCallSessions();
+      if (dbSessions && dbSessions.length > 0) {
+        const mapped: CallRecord[] = dbSessions.map((s: any) => ({
+          id: s.id,
+          leadName: s.to_number || 'Outbound Prospect',
+          phone: s.to_number,
+          agentName: 'Autonomous Agent',
+          duration: `${Math.floor((s.duration_seconds || 0) / 60)}m ${(s.duration_seconds || 0) % 60}s`,
+          date: new Date(s.started_at).toLocaleDateString(),
+          direction: s.direction || 'outbound',
+          sentiment: s.outcome || 'Completed',
+          sentimentScore: s.sentiment_score || 0.85,
+          cost: `₹ ${(s.cost_inr || 0).toFixed(2)}`,
+          transcript: s.full_transcript || []
+        }));
+        setCalls(mapped);
+        setSelectedCall(mapped[0]);
+      }
+    }
+    loadSessions();
+  }, []);
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 font-sans pb-16">

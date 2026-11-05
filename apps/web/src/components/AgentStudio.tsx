@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, Volume2, Save, Sparkles, Plus, Bot, Mic, Play } from 'lucide-react';
+import { getVoiceAgents, upsertVoiceAgent } from '../lib/supabase';
 
 interface Agent {
   id: string;
@@ -54,8 +55,31 @@ export const AgentStudio: React.FC = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isPlayingVoice, setIsPlayingVoice] = useState(false);
 
-  const handleSave = () => {
+  useEffect(() => {
+    async function loadAgents() {
+      const dbAgents = await getVoiceAgents();
+      if (dbAgents && dbAgents.length > 0) {
+        const mapped: Agent[] = dbAgents.map((a: any) => ({
+          id: a.id,
+          name: a.name,
+          role: a.mode === 'smart_outbound' ? 'Lead Qualifier Closer' : 'Inbound Receptionist',
+          mode: (a.mode === 'smart_outbound' ? 'instant_lead' : 'inbound_receptionist') as 'instant_lead' | 'inbound_receptionist',
+          language: a.primary_language || 'hinglish',
+          system_prompt: a.system_prompt,
+          first_message: a.first_message,
+          voice_id: a.voice_id || 'sarvam_meera_metro',
+          speed: 1.0
+        }));
+        setAgents(mapped);
+        setSelectedAgent(mapped[0]);
+      }
+    }
+    loadAgents();
+  }, []);
+
+  const handleSave = async () => {
     setIsSaved(true);
+    await upsertVoiceAgent(selectedAgent);
     setTimeout(() => setIsSaved(false), 2200);
   };
 

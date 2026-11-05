@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap, Filter } from 'lucide-react';
+import { getLeads, insertLead } from '../lib/supabase';
 
 interface Lead {
   id: string;
@@ -59,22 +60,41 @@ export const LeadCenter: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [callingLeadId, setCallingLeadId] = useState<string | null>(null);
 
-  const handleSimulateUpload = () => {
+  useEffect(() => {
+    async function loadLeads() {
+      const dbLeads = await getLeads();
+      if (dbLeads && dbLeads.length > 0) {
+        const mapped = dbLeads.map((l: any) => ({
+          id: l.id,
+          name: l.first_name || 'Enquiry Lead',
+          phone: l.phone_number,
+          source: l.lead_source || 'Inbound Webhook',
+          property: l.custom_variables?.property || 'Real Estate Enquiry',
+          budget: l.custom_variables?.budget || 'Flexible',
+          status: (l.status || 'pending') as any,
+          time: new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }));
+        setLeads(mapped);
+      }
+    }
+    loadLeads();
+  }, []);
+
+  const handleSimulateUpload = async () => {
     setIsUploading(true);
-    setTimeout(() => {
-      const newLead: Lead = {
-        id: `L-${Date.now().toString().slice(-3)}`,
-        name: 'Deepak Patel',
-        phone: '+91 98223 34455',
-        source: 'CSV Batch Pipeline',
-        property: '3BHK Financial District',
-        budget: '₹ 1.8 Cr',
-        status: 'pending',
-        time: 'Just now'
-      };
-      setLeads([newLead, ...leads]);
-      setIsUploading(false);
-    }, 900);
+    const newLead: Lead = {
+      id: `L-${Date.now().toString().slice(-3)}`,
+      name: 'Deepak Patel',
+      phone: '+91 98223 34455',
+      source: 'CSV Batch Pipeline',
+      property: '3BHK Financial District',
+      budget: '₹ 1.8 Cr',
+      status: 'pending',
+      time: 'Just now'
+    };
+    await insertLead(newLead);
+    setLeads(prev => [newLead, ...prev]);
+    setIsUploading(false);
   };
 
   const handleTriggerInstantCall = (leadId: string) => {
