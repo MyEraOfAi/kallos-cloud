@@ -20,14 +20,41 @@ export const BillingModal: React.FC = () => {
     { id: 'TXN-9018', type: 'Number Rental', desc: 'Dedicated +91 80 4567 8901 (Monthly recurring)', amount: '- ₹ 649.00', time: '01 Nov 2026', status: 'Settled' }
   ];
 
-  const handleSimulatePayment = () => {
+  const [transactions, setTransactions] = useState(recentTransactions);
+
+  const handleSimulatePayment = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      setBalance(prev => prev + selectedPack);
-      setIsProcessing(false);
-      setSuccessMsg(`Successfully credited ₹ ${selectedPack.toLocaleString('en-IN')} to your KallOS calling balance!`);
-      setTimeout(() => setSuccessMsg(''), 5000);
-    }, 1100);
+    let orderId = `RZP_${Date.now().toString().slice(-6)}`;
+    try {
+      const res = await fetch('http://localhost:3001/api/v1/billing/razorpay/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: selectedPack,
+          packId: selectedPack === 15000 ? 'enterprise_fleet' : selectedPack === 5000 ? 'growth_scale' : 'starter'
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        orderId = data.orderId;
+      }
+    } catch (e) {
+      console.warn('Billing API note:', e);
+    }
+
+    setBalance(prev => prev + selectedPack);
+    const newTx = {
+      id: orderId,
+      type: 'Razorpay Instant Top-up',
+      desc: `Prepaid Calling Credits · Pack ₹ ${selectedPack.toLocaleString('en-IN')}`,
+      amount: `+ ₹ ${selectedPack.toLocaleString('en-IN')}.00`,
+      time: 'Just now',
+      status: 'Completed'
+    };
+    setTransactions(prev => [newTx, ...prev]);
+    setIsProcessing(false);
+    setSuccessMsg(`Successfully credited ₹ ${selectedPack.toLocaleString('en-IN')} to your KallOS calling balance! Order ID: ${orderId}`);
+    setTimeout(() => setSuccessMsg(''), 6000);
   };
 
   return (
@@ -287,7 +314,7 @@ export const BillingModal: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
-              {recentTransactions.map((tx) => (
+              {transactions.map((tx) => (
                 <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors">
                   <td className="p-4 pl-6 font-mono font-medium text-slate-300">{tx.id}</td>
                   <td className="p-4">

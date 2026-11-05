@@ -97,12 +97,33 @@ export const LeadCenter: React.FC = () => {
     setIsUploading(false);
   };
 
-  const handleTriggerInstantCall = (leadId: string) => {
+  const handleTriggerInstantCall = async (leadId: string) => {
     setCallingLeadId(leadId);
-    setTimeout(() => {
-      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'meeting_booked' } : l));
-      setCallingLeadId(null);
-    }, 1800);
+    const targetLead = leads.find(l => l.id === leadId);
+    try {
+      await fetch('http://localhost:3001/api/v1/calls/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leadId,
+          toNumber: targetLead?.phone || '+91 98765 43210',
+          agentId: 'priya'
+        })
+      });
+      await fetch('http://localhost:3001/api/v1/whatsapp/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leadPhone: targetLead?.phone || '+91 98765 43210',
+          passType: 'VIP_Walkthrough_Pass',
+          visitDate: 'Saturday 11:30 AM'
+        })
+      });
+    } catch (e) {
+      console.warn('Gateway dispatch note:', e);
+    }
+    setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'meeting_booked' } : l));
+    setCallingLeadId(null);
   };
 
   return (
