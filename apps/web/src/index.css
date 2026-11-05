@@ -4,51 +4,88 @@
 
 @layer base {
   :root {
-    --bg-canvas: #08090d;
-    --bg-card: #10121a;
-    --bg-card-hover: #151823;
+    --bg-canvas: #08090D;
+    --bg-card: #0F1118;
     --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-highlight: rgba(245, 158, 11, 0.35);
-    --gold-primary: #f59e0b;
-    --gold-hover: #d97706;
-    --gold-subtle: rgba(245, 158, 11, 0.12);
-    --text-primary: #ffffff;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --gold-primary: #F59E0B;
+  }
+
+  * {
+    border-color: rgba(255, 255, 255, 0.08);
   }
 
   body {
     background-color: var(--bg-canvas);
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #F8FAFC;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Subtle luxury ambient lighting */
-.gold-glow {
-  background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.12) 0%, rgba(217, 119, 6, 0.04) 35%, transparent 70%);
-}
-
-.bento-card {
-  background: #10121a;
+/* Glassmorphism & Card elevation */
+.glass-panel {
+  background: rgba(15, 17, 24, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.25s ease-in-out;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
 }
 
-.bento-card:hover {
-  background: #131622;
-  border-color: rgba(245, 158, 11, 0.3);
+.glass-panel:hover {
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.luxury-card {
+  background: radial-gradient(120% 120% at 50% 0%, rgba(245, 158, 11, 0.04) 0%, rgba(15, 17, 24, 0.95) 45%, #0A0B10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.luxury-card:hover {
+  border-color: rgba(245, 158, 11, 0.35);
   transform: translateY(-2px);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.8), 0 0 25px -4px rgba(245, 158, 11, 0.15);
 }
 
-/* Audio waveform animation */
-@keyframes audioPulse {
-  0%, 100% { height: 6px; }
-  50% { height: 28px; }
+/* Gold gradient text */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FDE68A 30%, #F59E0B 70%, #D97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.audio-bar {
-  animation: audioPulse 1.2s ease-in-out infinite;
+/* Ambient Radial Glow */
+.ambient-gold-glow {
+  background: radial-gradient(circle at 50% -20%, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.04) 40%, transparent 75%);
+}
+
+/* Equalizer Bars */
+@keyframes bar1 { 0%, 100% { height: 6px; } 50% { height: 26px; } }
+@keyframes bar2 { 0%, 100% { height: 18px; } 50% { height: 8px; } }
+@keyframes bar3 { 0%, 100% { height: 10px; } 50% { height: 32px; } }
+@keyframes bar4 { 0%, 100% { height: 24px; } 50% { height: 12px; } }
+@keyframes bar5 { 0%, 100% { height: 8px; } 50% { height: 22px; } }
+
+.eq-bar-1 { animation: bar1 1.1s ease-in-out infinite; }
+.eq-bar-2 { animation: bar2 0.9s ease-in-out infinite; }
+.eq-bar-3 { animation: bar3 1.3s ease-in-out infinite; }
+.eq-bar-4 { animation: bar4 0.8s ease-in-out infinite; }
+.eq-bar-5 { animation: bar5 1.0s ease-in-out infinite; }
+
+/* Custom Sleek Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.4);
 }
