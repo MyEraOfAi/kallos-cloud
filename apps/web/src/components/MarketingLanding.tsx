@@ -1,396 +1,363 @@
 import { useState } from 'react';
-import { PhoneCall, Play, Pause, Zap, ArrowRight, CheckCircle2, ShieldCheck, Building2, Landmark, ShoppingBag, Radio } from 'lucide-react';
+import { Phone, ArrowRight, Check, Shield, Play, Pause } from 'lucide-react';
 
 interface MarketingLandingProps {
   onOpenConsole: () => void;
 }
 
 export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsole }) => {
-  const [selectedLang, setSelectedLang] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil'>('hinglish');
+  const [activeLang, setActiveLang] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada'>('hinglish');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [minutes, setMinutes] = useState(600);
 
-  const audioDemos = {
+  const voiceDemos = {
     hinglish: {
-      agentName: "Priya",
-      role: "Real Estate Site Visit Closer",
-      accent: "Fluent Metro Hinglish",
-      duration: "0:28",
-      sampleLine: "Namaste Rahul ji! Main Priya baat kar rahi hoon Banjara Hills Heights se. Aapne 3BHK flat ke liye enquire kiya tha — kya aap Saturday 11 AM site visit plan kar sakte hain?",
-      replyLine: "Saturday theek rahega. Location pin WhatsApp par bhej dijiye.",
-      outcome: "Site Visit Confirmed · Saturday 11:00 AM"
+      title: "Real Estate Buyer Qualification",
+      speaker: "Priya · Bangalore / Hyderabad",
+      duration: "0:38",
+      dialogue: [
+        { speaker: "Agent", text: "Namaste Rahul ji. I'm calling from Horizon Developers regarding your enquiry for the 3BHK residences at Whitefield. Did I catch you at a good time?" },
+        { speaker: "Prospect", text: "Yes, I was looking at the floor plans. What is the starting price?" },
+        { speaker: "Agent", text: "The 3BHK units start from 1.35 Cr all-inclusive. Possession is scheduled for March 2027. Would you be available this Saturday for a brief site visit?" }
+      ],
+      whatsappNote: "Location pin and brochure automatically dispatched to WhatsApp upon call completion."
     },
     telugu: {
-      agentName: "Kavya",
-      role: "Gated Community Advisor",
-      accent: "Natural Telugu Dialect",
-      duration: "0:34",
-      sampleLine: "Namaskaram Suresh garu! Nenu Kavya, Fortune Real Estate nundi call chestunnanu. 2BHK flat gated community amenities gurinchi enquiry pettaru kada?",
-      replyLine: "Avunandi, club house mariyu swimming pool unnayandi.",
-      outcome: "Visit Pass Delivered via WhatsApp"
+      title: "Gated Community Advisory",
+      speaker: "Kavya · Hyderabad",
+      duration: "0:42",
+      dialogue: [
+        { speaker: "Agent", text: "Namaskaram Suresh garu. Nenu Fortune Heights nundi call chestunnanu. Meeru 2BHK flat kosam website lo enquiry pettaru kada?" },
+        { speaker: "Prospect", text: "Avunandi, club house mariyu car parking amenities unnayandi?" },
+        { speaker: "Agent", text: "Kandippa unnayandi. Complete gated community with 100% power backup. Ee weekend direct-ga site visit plan cheddama?" }
+      ],
+      whatsappNote: "Brochure and route map sent to WhatsApp within 10 seconds of call end."
     },
     hindi: {
-      agentName: "Vikram",
-      role: "Personal Loan Approval Specialist",
-      accent: "Urban Hindi",
-      duration: "0:25",
-      sampleLine: "Namaste Vikas ji! Main Vikram bol raha hoon Apex FinServ se. Aapke personal loan par 10.5% pre-approved rate available hai. Kya main document checklist bhej doon?",
-      replyLine: "Haan WhatsApp kar do, main verify karke upload karta hoon.",
-      outcome: "Checklist Dispatched Mid-Call"
+      title: "Personal Loan Approval & KYC",
+      speaker: "Vikram · NCR / Mumbai",
+      duration: "0:32",
+      dialogue: [
+        { speaker: "Agent", text: "Namaste Vikas ji. Main Apex Capital se baat kar raha hoon. Aapke pre-approved business loan ke documentation ke regarding call kiya hai." },
+        { speaker: "Prospect", text: "Haan, interest rate kitna lagega aur tenure kya hai?" },
+        { speaker: "Agent", text: "Aapke profile par 10.75% annual reducing rate hai with 36 months tenure. Main aapke WhatsApp par digital checklist bhej raha hoon." }
+      ],
+      whatsappNote: "Instant UPI link and verification checklist dropped directly into borrower's WhatsApp."
     },
     tamil: {
-      agentName: "Ananya",
-      role: "Chennai Tech Parks Advisor",
-      accent: "Native Chennai Tamil",
-      duration: "0:30",
-      sampleLine: "Vanakkam Karthik sir! Naan Ananya, SkyTech Properties le irundhu pesuren. OMR project site visit indha Sunday schedule pannalaama?",
-      replyLine: "Kandippa, morning 10 AM-ku visit fix pannunga.",
-      outcome: "Sunday 10:00 AM Site Visit Booked"
+      title: "Automobile Test Drive Booking",
+      speaker: "Ananya · Chennai",
+      duration: "0:35",
+      dialogue: [
+        { speaker: "Agent", text: "Vanakkam Karthik sir. Vertex Motors-la irundhu pesuren. Pudhiya EV SUV test drive-kaaga enquiry pannirundheenga?" },
+        { speaker: "Prospect", text: "Aama, indha Sunday morning test drive vechikalaama?" },
+        { speaker: "Agent", text: "Kandippa sir. Sunday 11 AM-ku slot book pannirukken. Executive ungala direct-a contact pannuvaar." }
+      ],
+      whatsappNote: "Confirmation pass and dealer address shared via WhatsApp."
+    },
+    kannada: {
+      title: "Healthcare Appointment Confirmation",
+      speaker: "Sneha · Bengaluru",
+      duration: "0:29",
+      dialogue: [
+        { speaker: "Agent", text: "Namaskara Rajesh avare. MedLife Clinic indha call maadta iddeve. Naale doctor consultation confirm maadalu call maadidvi." },
+        { speaker: "Prospect", text: "Houdu, 4 PM slot confirm aagidya?" },
+        { speaker: "Agent", text: "Haudu sir, doctor available iddhaare. Appointment details nimma WhatsApp-ge kalisiddeve." }
+      ],
+      whatsappNote: "Prescription upload link and token number sent instantly."
     }
   };
 
-  const currentDemo = audioDemos[selectedLang];
+  const current = voiceDemos[activeLang];
 
   return (
-    <div className="min-h-screen bg-[#06080e] text-slate-100 ambient-glow relative overflow-x-hidden">
-      {/* Top Gradient Progress Accent */}
-      <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 fixed top-0 left-0 z-50" />
+    <div className="min-h-screen bg-[#08070c] text-[#e4e2eb] subtle-mesh font-sans selection:bg-[#7c5cfc]/30 selection:text-[#d3c8ff]">
+      {/* Top Hairline Indicator */}
+      <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#7c5cfc]/60 to-transparent fixed top-0 left-0 z-50" />
 
-      {/* Floating Glassmorphic Header */}
-      <header className="fixed top-4 left-0 right-0 z-40 max-w-6xl mx-auto px-4">
-        <div className="glass-pill rounded-full px-6 py-3 flex items-center justify-between shadow-2xl">
+      {/* Navigation */}
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#08070c]/80 backdrop-blur-md border-b border-white/[0.06]">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-              <PhoneCall className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-[#7c5cfc]/15 border border-[#7c5cfc]/30 flex items-center justify-center text-[#7c5cfc]">
+              <Phone className="w-4 h-4" />
             </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-extrabold text-base tracking-tight text-white">KallOS</span>
-              <span className="text-[10px] text-emerald-400 uppercase font-bold tracking-widest">Voice</span>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-sm tracking-tight text-white">Outpero</span>
+              <span className="text-[10px] text-[#e6c875] bg-[#e6c875]/10 px-2 py-0.5 rounded border border-[#e6c875]/20 font-medium">India</span>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-slate-300">
-            <a href="#features" className="hover:text-emerald-400 transition">Calling Engines</a>
-            <a href="#voice-demo" className="hover:text-emerald-400 transition">Voice Simulator</a>
-            <a href="#specialists" className="hover:text-emerald-400 transition">Specialists</a>
-            <a href="#pricing" className="hover:text-emerald-400 transition">Pricing</a>
+          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-[#9490a5]">
+            <a href="#how-it-works" className="hover:text-white transition">Product</a>
+            <a href="#voices" className="hover:text-white transition">Voices & Dialects</a>
+            <a href="#use-cases" className="hover:text-white transition">Use Cases</a>
+            <a href="#pricing" className="hover:text-white transition">Pricing</a>
           </nav>
 
           <div className="flex items-center gap-3">
             <button
               onClick={onOpenConsole}
-              className="px-4 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-xs font-semibold text-slate-200 border border-slate-700 transition"
+              className="text-xs font-medium text-[#9490a5] hover:text-white px-3 py-1.5 transition"
             >
               Sign In
             </button>
             <button
               onClick={onOpenConsole}
-              className="px-5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-lg shadow-emerald-500/25 flex items-center gap-1.5"
+              className="text-xs font-medium bg-white text-[#08070c] hover:bg-[#e4e2eb] px-4 py-2 rounded-lg transition font-medium flex items-center gap-1.5 shadow-sm"
             >
-              Launch Console <ArrowRight className="w-3.5 h-3.5" />
+              Start Free <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="pt-36 pb-20 px-4 max-w-6xl mx-auto text-center space-y-8 relative">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold tracking-wide shadow-inner">
-          <Zap className="w-3.5 h-3.5" />
-          The 18-Second Speed-to-Lead Telecalling Cloud
+      <section className="pt-36 pb-20 px-6 max-w-5xl mx-auto text-center space-y-6">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#7c5cfc]/10 border border-[#7c5cfc]/25 text-[#c2b4ff] text-xs font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#7c5cfc]" />
+          Engineered for Indian Telecalling Workflows
         </div>
 
-        <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight max-w-4xl mx-auto leading-[1.1]">
-          Turn Inbound Web & Meta Leads Into Live Phone Calls In{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
-            &lt;18 Seconds
-          </span>
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-white max-w-3xl mx-auto leading-[1.15]">
+          Autonomous voice agents that speak the way India speaks.
         </h1>
 
-        <p className="text-base sm:text-lg md:text-xl text-slate-400 max-w-2xl mx-auto font-normal leading-relaxed">
-          Autonomous AI Voice Agents that speak fluent Hinglish, Telugu, Tamil, and Hindi. Never drop a warm buyer while your sales team is busy or after-hours.
+        <p className="text-base sm:text-lg text-[#9490a5] max-w-2xl mx-auto font-normal leading-relaxed">
+          Call every incoming web lead in under 30 seconds. Conduct fluid, multi-turn sales conversations in Hinglish, Telugu, Tamil, and Hindi. Log every outcome straight to your CRM.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-3.5 pt-3">
           <button
             onClick={onOpenConsole}
-            className="px-8 py-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all shadow-xl shadow-emerald-500/25 flex items-center gap-2 hover:scale-[1.02]"
+            className="px-6 py-3 rounded-lg bg-[#7c5cfc] hover:bg-[#6c48f8] text-white font-medium text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-[#7c5cfc]/20"
           >
-            Deploy Your First Agent Free <ArrowRight className="w-4 h-4" />
+            Deploy an Agent in 5 Minutes <ArrowRight className="w-4 h-4" />
           </button>
           <a
-            href="#voice-demo"
-            className="px-8 py-4 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-sm transition flex items-center gap-2"
+            href="#voices"
+            className="px-6 py-3 rounded-lg bg-[#121118] hover:bg-[#181622] text-[#d1cedd] border border-white/[0.08] font-medium text-xs sm:text-sm transition"
           >
-            Hear Sample Calls (Audio)
+            Listen to Voice Samples
           </a>
         </div>
 
-        {/* Live Voice Stage Simulator */}
-        <div id="voice-demo" className="pt-12">
-          <div className="glass-panel rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto shadow-2xl text-left relative overflow-hidden border border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-md shadow-emerald-500/10">
-                  <Radio className="w-5 h-5 animate-pulse" />
-                </div>
-                <div>
-                  <div className="font-bold text-base text-white">{currentDemo.agentName} · {currentDemo.role}</div>
-                  <div className="text-xs text-emerald-400/90 font-mono flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
-                    {currentDemo.accent} · Ultra-Low Latency (&lt;480ms)
-                  </div>
-                </div>
-              </div>
+        <div className="pt-6 flex items-center justify-center gap-8 text-xs text-[#6e6a80]">
+          <span>Pay-per-minute billing</span>
+          <span>•</span>
+          <span>No monthly seat fees</span>
+          <span>•</span>
+          <span>50 free minutes on signup</span>
+        </div>
+      </section>
 
-              {/* Language Pills */}
-              <div className="flex items-center gap-1 bg-slate-950 p-1.5 rounded-full border border-white/10">
-                {(['hinglish', 'telugu', 'hindi', 'tamil'] as const).map(lang => (
-                  <button
-                    key={lang}
-                    onClick={() => {
-                      setSelectedLang(lang);
-                      setIsPlaying(false);
-                    }}
-                    className={`px-3.5 py-1 rounded-full text-xs font-semibold capitalize transition ${
-                      selectedLang === lang
-                        ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
-              </div>
+      {/* Voice Showcase Stage */}
+      <section id="voices" className="py-16 px-6 max-w-4xl mx-auto">
+        <div className="surface-card rounded-2xl p-6 sm:p-8 border border-white/[0.08] shadow-2xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
+            <div>
+              <div className="text-xs uppercase tracking-wider text-[#9490a5] font-medium">Interactive Demo</div>
+              <h2 className="text-lg font-semibold text-white mt-0.5">{current.title}</h2>
+              <div className="text-xs text-[#7c5cfc] mt-0.5">{current.speaker}</div>
             </div>
 
-            {/* Conversation Bubbles */}
-            <div className="space-y-4 mb-6 font-sans">
-              <div className="bg-emerald-950/40 border border-emerald-600/30 rounded-2xl p-4 text-xs sm:text-sm text-emerald-100 rounded-tl-none leading-relaxed">
-                <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  <span>🤖 AI Telecaller</span> · <span className="text-slate-400 font-mono">{currentDemo.duration}</span>
-                </div>
-                "{currentDemo.sampleLine}"
-              </div>
-
-              <div className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 text-xs sm:text-sm text-slate-200 rounded-tr-none ml-auto max-w-[85%] leading-relaxed">
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">
-                  👤 Prospective Customer
-                </div>
-                "{currentDemo.replyLine}"
-              </div>
-            </div>
-
-            {/* Simulated Audio Bar & Outcome Pill */}
-            <div className="bg-slate-950/90 rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
+            {/* Language Pills */}
+            <div className="flex items-center gap-1 bg-[#08070c] p-1 rounded-lg border border-white/[0.06]">
+              {(['hinglish', 'telugu', 'hindi', 'tamil', 'kannada'] as const).map(lang => (
                 <button
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  className="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center transition shadow-lg shadow-emerald-500/25"
+                  key={lang}
+                  onClick={() => {
+                    setActiveLang(lang);
+                    setIsPlaying(false);
+                  }}
+                  className={`px-3 py-1 rounded text-xs font-medium capitalize transition ${
+                    activeLang === lang
+                      ? 'bg-[#1a1824] text-white border border-white/[0.1]'
+                      : 'text-[#9490a5] hover:text-white'
+                  }`}
                 >
-                  {isPlaying ? <Pause className="w-4 h-4 fill-slate-950" /> : <Play className="w-4 h-4 fill-slate-950 ml-0.5" />}
+                  {lang}
                 </button>
+              ))}
+            </div>
+          </div>
 
-                {/* Animated Equalizer Waveform */}
-                <div className="flex items-center gap-1 h-6 px-2">
-                  {[12, 24, 18, 8, 22, 14, 26, 16, 10, 20, 14, 24].map((h, i) => (
-                    <span
-                      key={i}
-                      className={`w-1 rounded-full bg-emerald-400 transition-all duration-300 ${isPlaying ? 'wave-bar' : ''}`}
-                      style={{ height: isPlaying ? undefined : `${h * 0.4}px`, animationDelay: `${i * 0.1}s` }}
-                    />
-                  ))}
+          {/* Dialogue Transcript */}
+          <div className="space-y-3 font-sans">
+            {current.dialogue.map((item, idx) => (
+              <div
+                key={idx}
+                className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                  item.speaker === 'Agent'
+                    ? 'bg-[#14121d] border border-[#7c5cfc]/20 text-[#eae7f5]'
+                    : 'bg-[#0b0a10] border border-white/[0.06] text-[#b8b4c7] ml-4'
+                }`}
+              >
+                <div className="text-[10px] uppercase font-semibold text-[#8b879c] mb-1">
+                  {item.speaker === 'Agent' ? 'Outpero Voice Agent' : 'Customer'}
                 </div>
+                "{item.text}"
               </div>
+            ))}
+          </div>
 
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-950/80 px-3.5 py-1.5 rounded-full border border-emerald-500/30">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{currentDemo.outcome}</span>
+          {/* Audio Player Bar */}
+          <div className="bg-[#08070c] p-3.5 rounded-xl border border-white/[0.06] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIsPlaying(!isPlaying)}
+                className="w-8 h-8 rounded-full bg-white text-[#08070c] hover:bg-[#e4e2eb] flex items-center justify-center transition"
+              >
+                {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
+              </button>
+              <div className="text-xs text-[#9490a5] font-mono">
+                {isPlaying ? 'Streaming audio...' : 'Click to preview audio'}
               </div>
             </div>
+
+            <div className="text-xs text-[#9490a5]">
+              Duration: <span className="text-white font-mono">{current.duration}</span>
+            </div>
+          </div>
+
+          <div className="text-[11px] text-[#6e6a80] border-t border-white/[0.06] pt-3 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>{current.whatsappNote}</span>
           </div>
         </div>
       </section>
 
-      {/* 3 Dialing Engines */}
-      <section id="features" className="py-20 px-4 max-w-6xl mx-auto space-y-12">
-        <div className="text-center space-y-3">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Three Autonomous Dialing Engines</h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">Engineered to replace slow human manual calling with sub-18s instant execution</p>
+      {/* 3 Core Calling Modes */}
+      <section id="how-it-works" className="py-20 px-6 max-w-5xl mx-auto space-y-12">
+        <div className="text-center space-y-2">
+          <div className="text-xs uppercase tracking-wider text-[#7c5cfc] font-semibold">Capabilities</div>
+          <h2 className="text-3xl font-semibold tracking-tight text-white">Three deployment modes for every workflow</h2>
+          <p className="text-xs sm:text-sm text-[#9490a5]">Operate proactive outbound, scheduled campaigns, and inbound support in one unified platform.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-panel p-8 rounded-3xl space-y-4 hover:border-emerald-500/50 transition-all group">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-xl group-hover:scale-110 transition">
-              ⚡
-            </div>
-            <h3 className="text-xl font-bold">Instant Inbound Closer</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Catches webhooks from Meta Ads, 99acres, and Google Ads. Automatically dials the lead in under 18 seconds while their phone is still in their hand.
+          <div className="surface-card p-6 rounded-2xl space-y-3">
+            <div className="text-xs font-semibold text-white">Instant Lead Follow-Up</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Connects to Meta Ads, Google Forms, and 99acres via webhook. Places an outbound call within 30 seconds of lead capture while intent is highest.
             </p>
-            <div className="pt-2 text-xs text-emerald-400 font-semibold space-y-1.5">
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> 74% higher pickup rate vs manual</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> Autonomous Cal.com appointment booking</div>
+            <div className="text-[11px] text-[#7c5cfc] font-medium pt-2">
+              Sub-30s speed-to-lead • Cal.com demo booking
             </div>
           </div>
 
-          <div className="glass-panel p-8 rounded-3xl space-y-4 hover:border-cyan-500/50 transition-all group">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-bold text-xl group-hover:scale-110 transition">
-              📣
-            </div>
-            <h3 className="text-xl font-bold">Smart Campaign Bulk Dialer</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Upload spreadsheets with 5,000+ past or cold leads. Runs up to 100 simultaneous calls with strict TRAI 9 AM–9 PM window compliance and DLT protection.
+          <div className="surface-card p-6 rounded-2xl space-y-3">
+            <div className="text-xs font-semibold text-white">Bulk Campaign Calling</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Upload spreadsheets of older or cold lists. Dials hundreds of contacts concurrently with automatic Answering Machine Detection and TRAI-compliant calling hours.
             </p>
-            <div className="pt-2 text-xs text-cyan-400 font-semibold space-y-1.5">
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> Answering Machine Detection (AMD)</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> Never billed for ringing or busy calls</div>
+            <div className="text-[11px] text-[#7c5cfc] font-medium pt-2">
+              High-concurrency dialing • Never billed for ringing
             </div>
           </div>
 
-          <div className="glass-panel p-8 rounded-3xl space-y-4 hover:border-purple-500/50 transition-all group">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center font-bold text-xl group-hover:scale-110 transition">
-              📞
-            </div>
-            <h3 className="text-xl font-bold">24/7 Dedicated Receptionist</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Attach a dedicated +91 phone number. Never miss an after-hours buyer, answer complex multi-turn queries, and warm-transfer VIPs to senior sales reps.
+          <div className="surface-card p-6 rounded-2xl space-y-3">
+            <div className="text-xs font-semibold text-white">24/7 Inbound Receptionist</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Assign a dedicated Indian business number. Handles customer queries round-the-clock, answers FAQs, and performs live warm transfers to human agents.
             </p>
-            <div className="pt-2 text-xs text-purple-400 font-semibold space-y-1.5">
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> Unlimited concurrent channel lines</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5" /> Live supervisor whisper & barge-in</div>
+            <div className="text-[11px] text-[#7c5cfc] font-medium pt-2">
+              Unlimited concurrent lines • Live agent barge-in
             </div>
           </div>
         </div>
       </section>
 
-      {/* Pre-trained Specialist Personas */}
-      <section id="specialists" className="py-20 px-4 max-w-6xl mx-auto space-y-12">
-        <div className="text-center space-y-3">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Pre-Trained Industry Specialists</h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">Deploy specialized AI telecallers trained on thousands of successful Indian sales calls</p>
+      {/* Target Industries */}
+      <section id="use-cases" className="py-16 px-6 max-w-5xl mx-auto space-y-8">
+        <div className="text-center space-y-2">
+          <div className="text-xs uppercase tracking-wider text-[#7c5cfc] font-semibold">Industries</div>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">Built for India's high-volume sales teams</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass-panel p-6 rounded-3xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-500 flex items-center justify-center font-bold text-emerald-400">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-base">Priya</h4>
-                  <p className="text-xs text-slate-400">Real Estate Closer</p>
-                </div>
-              </div>
-              <span className="text-xs bg-emerald-950 text-emerald-400 px-3 py-1 rounded-full border border-emerald-700/60 font-semibold">
-                71% Visit Rate
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Trained for Indian developers & brokers (Hyderabad, Bengaluru, MMR, NCR). Pre-screens budget (1 Cr+), unit requirements, and locks physical weekend visits.
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="surface-card p-5 rounded-xl space-y-2">
+            <div className="text-sm font-semibold text-white">Real Estate Developers</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Qualify property enquiries instantly. Confirm preferred unit sizes, budget eligibility, and book physical site visits on weekends.
             </p>
           </div>
 
-          <div className="glass-panel p-6 rounded-3xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-500 flex items-center justify-center font-bold text-amber-400">
-                  <Landmark className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-base">Vikram</h4>
-                  <p className="text-xs text-slate-400">Loan & EMI Recovery</p>
-                </div>
-              </div>
-              <span className="text-xs bg-amber-950 text-amber-400 px-3 py-1 rounded-full border border-amber-700/60 font-semibold">
-                48% Recovery
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Engineered for NBFCs & Fintech lenders. Respectfully reminds borrowers of overdue installments and drops instant UPI payment QR codes on WhatsApp mid-call.
+          <div className="surface-card p-5 rounded-xl space-y-2">
+            <div className="text-sm font-semibold text-white">NBFCs & Lending Institutions</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Pre-screen loan applicants, collect documentation details, and automate polite EMI reminder calls with instant payment links.
             </p>
           </div>
 
-          <div className="glass-panel p-6 rounded-3xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-cyan-500/20 border border-cyan-500 flex items-center justify-center font-bold text-cyan-400">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-base">Neha</h4>
-                  <p className="text-xs text-slate-400">D2C COD Confirmation</p>
-                </div>
-              </div>
-              <span className="text-xs bg-cyan-950 text-cyan-400 px-3 py-1 rounded-full border border-cyan-700/60 font-semibold">
-                -34% RTO Rate
-              </span>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Eliminates expensive Return to Origin (RTO) freight costs by automatically confirming delivery address and recipient availability for high-ticket COD orders.
+          <div className="surface-card p-5 rounded-xl space-y-2">
+            <div className="text-sm font-semibold text-white">D2C & E-Commerce</div>
+            <p className="text-xs text-[#9490a5] leading-relaxed">
+              Call buyers to confirm high-value Cash on Delivery (COD) orders before dispatch, dramatically cutting expensive return-to-origin (RTO) losses.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Pay-Per-Minute ROI Slider */}
-      <section id="pricing" className="py-20 px-4 max-w-4xl mx-auto space-y-8">
-        <div className="glass-panel p-8 sm:p-12 rounded-3xl space-y-8 border border-white/10 shadow-2xl">
-          <div className="text-center space-y-2">
-            <h2 className="text-3xl font-extrabold tracking-tight">Pay-Per-Connected-Minute Billing</h2>
-            <p className="text-slate-400 text-xs sm:text-sm">No monthly user seats. Never billed for ringing or unanswered calls.</p>
-          </div>
+      {/* Transparent Pricing Table */}
+      <section id="pricing" className="py-20 px-6 max-w-4xl mx-auto space-y-10">
+        <div className="text-center space-y-2">
+          <div className="text-xs uppercase tracking-wider text-[#7c5cfc] font-semibold">Pricing</div>
+          <h2 className="text-3xl font-semibold tracking-tight text-white">Simple, pay-per-minute billing</h2>
+          <p className="text-xs sm:text-sm text-[#9490a5]">No monthly user licenses. You only pay for connected conversation minutes.</p>
+        </div>
 
-          <div className="space-y-4 bg-slate-950/80 p-6 rounded-2xl border border-white/10">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-300 font-semibold">Select Estimated Monthly Call Minutes:</span>
-              <span className="font-extrabold text-emerald-400 font-mono text-xl">{minutes.toLocaleString()} mins</span>
-            </div>
-            <input
-              type="range"
-              min="200"
-              max="10000"
-              step="100"
-              value={minutes}
-              onChange={(e) => setMinutes(Number(e.target.value))}
-              className="w-full accent-emerald-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
-            />
-          </div>
-
+        <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-950 border border-white/10 space-y-2">
-              <div className="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Standard Voice (₹5.00/min)</div>
-              <div className="text-3xl font-extrabold text-white">₹ {(minutes * 5).toLocaleString()}</div>
-              <p className="text-xs text-slate-400">Metro Hinglish & Urban Hindi. Perfect for national campaign speed-to-lead.</p>
+            <div className="bg-[#08070c] p-6 rounded-xl border border-white/[0.06] space-y-3">
+              <div className="text-xs font-semibold text-white">Standard Voice</div>
+              <div className="text-3xl font-semibold text-white font-mono">₹ 5.00 <span className="text-xs text-[#9490a5] font-sans">/ connected min</span></div>
+              <p className="text-xs text-[#9490a5] leading-relaxed">
+                Hinglish and North Indian Hindi. Optimized for high-volume lead qualification and national outreach.
+              </p>
+              <div className="text-[11px] text-[#6e6a80] pt-2">Billed per second after first 30s.</div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 space-y-2 relative overflow-hidden">
-              <div className="text-[11px] text-emerald-400 uppercase font-bold tracking-wider">Multi-Lingual Premium (₹6.80/min)</div>
-              <div className="text-3xl font-extrabold text-emerald-400">₹ {(minutes * 6.8).toLocaleString()}</div>
-              <p className="text-xs text-slate-300">Telugu, Tamil, Kannada, Marathi & native dialects. Zero-shot dialect switching.</p>
+            <div className="bg-[#12111b] p-6 rounded-xl border border-[#7c5cfc]/30 space-y-3">
+              <div className="text-xs font-semibold text-[#c5b8ff]">Regional & Multi-Lingual</div>
+              <div className="text-3xl font-semibold text-white font-mono">₹ 6.80 <span className="text-xs text-[#9490a5] font-sans">/ connected min</span></div>
+              <p className="text-xs text-[#9490a5] leading-relaxed">
+                Telugu, Tamil, Kannada, Marathi, and regional accents. Fluid code-switching between vernacular and English.
+              </p>
+              <div className="text-[11px] text-[#7c5cfc] pt-2">Includes automated WhatsApp confirmation dispatch.</div>
             </div>
           </div>
 
-          <div className="text-center pt-4">
+          {/* Add-ons Row */}
+          <div className="border-t border-white/[0.06] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#9490a5]">
+            <div className="flex items-center gap-2">
+              <Check className="w-3.5 h-3.5 text-[#7c5cfc]" />
+              <span>Dedicated +91 Business Number: <strong>₹ 649 / month</strong></span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Check className="w-3.5 h-3.5 text-[#7c5cfc]" />
+              <span>Free Signup Balance: <strong>50 trial minutes included</strong></span>
+            </div>
+          </div>
+
+          <div className="text-center pt-2">
             <button
               onClick={onOpenConsole}
-              className="px-8 py-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-xl shadow-emerald-500/25"
+              className="px-8 py-3 rounded-lg bg-[#7c5cfc] hover:bg-[#6c48f8] text-white font-medium text-xs sm:text-sm transition shadow-lg shadow-[#7c5cfc]/20"
             >
-              Get Started with 50 Free Minutes →
+              Start Free Trial (No Credit Card Required) →
             </button>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="py-12 border-t border-white/10 text-xs text-slate-500 max-w-6xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
+      <footer className="border-t border-white/[0.06] py-12 px-6 max-w-6xl mx-auto text-xs text-[#6e6a80] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>TRAI TCCCP & DLT Compliance Certified · DPDP Act Compliant</span>
+          <Shield className="w-3.5 h-3.5 text-[#7c5cfc]" />
+          <span>TRAI TCCCP Compliant · DLT-Registered Telecom Integration · DPDP Act Compliant</span>
         </div>
         <div>
-          © 2026 KallOS Cloud Inc. Engineered for high-conversion Indian telecalling.
+          © 2026 Outpero Systems. Built for Indian enterprise sales workflows.
         </div>
       </footer>
     </div>
