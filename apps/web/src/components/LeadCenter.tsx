@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap } from 'lucide-react';
-import { getLeads, insertLead } from '../lib/supabase';
+import { api } from '../lib/api';
 import { motion } from 'framer-motion';
 
 interface Lead {
@@ -63,17 +63,17 @@ export const LeadCenter: React.FC = () => {
 
   useEffect(() => {
     async function loadLeads() {
-      const dbLeads = await getLeads();
+      const dbLeads = await api.getLeads();
       if (dbLeads && dbLeads.length > 0) {
         const mapped = dbLeads.map((l: any) => ({
           id: l.id,
-          name: l.first_name || 'Enquiry Lead',
-          phone: l.phone_number,
-          source: l.lead_source || 'Inbound Webhook',
-          property: l.custom_variables?.property || 'Real Estate Enquiry',
-          budget: l.custom_variables?.budget || 'Flexible',
+          name: l.first_name || l.name || 'Enquiry Lead',
+          phone: l.phone_number || l.phone,
+          source: l.lead_source || l.source || 'Inbound Webhook',
+          property: l.custom_variables?.property || l.property || 'Real Estate Enquiry',
+          budget: l.custom_variables?.budget || l.budget || 'Flexible',
           status: (l.status || 'pending') as any,
-          time: new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          time: l.created_at ? new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (l.time || 'Just now')
         }));
         setLeads(mapped);
       }
@@ -83,18 +83,21 @@ export const LeadCenter: React.FC = () => {
 
   const handleSimulateUpload = async () => {
     setIsUploading(true);
-    const newLead: Lead = {
-      id: `L-${Date.now().toString().slice(-3)}`,
+    const newLead = {
       name: 'Deepak Patel',
       phone: '+91 98223 34455',
       source: 'CSV Batch Pipeline',
       property: '3BHK Financial District',
-      budget: '₹ 1.8 Cr',
+      budget: '₹ 1.8 Cr'
+    };
+    await api.ingestLead(newLead);
+    const formattedLead: Lead = {
+      id: `L-${Date.now().toString().slice(-3)}`,
+      ...newLead,
       status: 'pending',
       time: 'Just now'
     };
-    await insertLead(newLead);
-    setLeads(prev => [newLead, ...prev]);
+    setLeads(prev => [formattedLead, ...prev]);
     setIsUploading(false);
   };
 
@@ -102,23 +105,16 @@ export const LeadCenter: React.FC = () => {
     setCallingLeadId(leadId);
     const targetLead = leads.find(l => l.id === leadId);
     try {
-      await fetch('http://localhost:3001/api/v1/calls/trigger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadId,
-          toNumber: targetLead?.phone || '+91 98765 43210',
-          agentId: 'priya'
-        })
+      await api.triggerCall({
+        leadId,
+        toNumber: targetLead?.phone || '+91 98765 43210',
+        agentId: 'priya'
       });
-      await fetch('http://localhost:3001/api/v1/whatsapp/dispatch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leadPhone: targetLead?.phone || '+91 98765 43210',
-          passType: 'VIP_Walkthrough_Pass',
-          visitDate: 'Saturday 11:30 AM'
-        })
+      await api.dispatchWhatsApp({
+        leadPhone: targetLead?.phone || '+91 98765 43210',
+        passType: 'VIP_Walkthrough_Pass',
+        visitDate: 'Saturday 11:30 AM',
+        property: targetLead?.property || 'Horizon Residences Whitefield'
       });
     } catch (e) {
       console.warn('API call trigger note:', e);

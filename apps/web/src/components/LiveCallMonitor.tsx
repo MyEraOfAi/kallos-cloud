@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Mic, PhoneOff, UserCheck, Radio, Volume2, ShieldAlert, Activity, PhoneCall, VolumeX } from 'lucide-react';
 import { TranscriptEntry } from '../types';
 import { supabase } from '../lib/supabase';
+import { api } from '../lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const INITIAL_TRANSCRIPTS: TranscriptEntry[] = [
@@ -19,6 +20,7 @@ export const LiveCallMonitor: React.FC = () => {
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
   const [callDuration, setCallDuration] = useState<number>(48);
+  const [activeSessionId, setActiveSessionId] = useState<string>('CALL_ACTIVE_1');
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -59,11 +61,19 @@ export const LiveCallMonitor: React.FC = () => {
     window.speechSynthesis.speak(utterance);
   };
 
-  // Start Real-Time Spoken Phone Call via Microphone
-  const handleStartCall = () => {
+  // Start Real-Time Spoken Phone Call via Microphone & Backend Trunk
+  const handleStartCall = async () => {
     setIsCallActive(true);
     setCallDuration(1);
     
+    try {
+      const resp = await api.triggerCall({
+        toNumber: '+91 98765 43210',
+        agentId: 'priya'
+      });
+      if (resp?.sessionId) setActiveSessionId(resp.sessionId);
+    } catch (e) {}
+
     const openingGreeting = "Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi 2 minute baat kar sakte hain?";
     const initialEntry: TranscriptEntry = {
       role: 'agent',
@@ -117,6 +127,13 @@ export const LiveCallMonitor: React.FC = () => {
     } else if (u.includes('yes') || u.includes('sure') || u.includes('saturday') || u.includes('okay') || u.includes('haan')) {
       agentReply = "Confirmed for Saturday 11:30 AM! I have just dispatched your digital gate pass and location pin to your WhatsApp. See you there!";
       setSentiment(0.98);
+      // Dispatch WhatsApp pass via API
+      api.dispatchWhatsApp({
+        leadPhone: '+91 98765 43210',
+        passType: 'VIP_Walkthrough_Pass',
+        visitDate: 'Saturday 11:30 AM',
+        property: 'Horizon Residences Whitefield'
+      });
     } else if (u.includes('no') || u.includes('busy') || u.includes('later')) {
       agentReply = "Understood! I have dropped the complete PDF brochure and floor plans on your WhatsApp so you can review anytime. Have a great day!";
       setSentiment(0.55);
@@ -132,7 +149,7 @@ export const LiveCallMonitor: React.FC = () => {
     speakAsAgent(agentReply);
   };
 
-  // Hang Up and Save Call Record to Supabase
+  // Hang Up and Save Call Record to Supabase & API Gateway
   const handleHangUp = async () => {
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch (e) {}
@@ -141,6 +158,19 @@ export const LiveCallMonitor: React.FC = () => {
     setIsCallActive(false);
     setIsAiSpeaking(false);
 
+    const outcome = sentiment > 0.8 ? 'booked_appointment' : 'follow_up_requested';
+    
+    // Finalize session via Backend API
+    try {
+      await api.endCall(activeSessionId, {
+        durationSeconds: callDuration,
+        fullTranscript: transcripts,
+        outcome,
+        sentimentScore: sentiment
+      });
+    } catch (e) {}
+
+    // Save session to live Supabase database directly
     if (supabase) {
       try {
         await supabase.from('call_sessions').insert({
@@ -149,7 +179,7 @@ export const LiveCallMonitor: React.FC = () => {
           to_number: '+91 98765 43210',
           duration_seconds: callDuration,
           full_transcript: transcripts,
-          outcome: sentiment > 0.8 ? 'booked_appointment' : 'follow_up_requested',
+          outcome,
           sentiment_score: sentiment,
           cost_inr: (callDuration / 60) * 5.0
         });

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Play, Pause, Download, Volume2, ShieldCheck } from 'lucide-react';
-import { getCallSessions } from '../lib/supabase';
+import { api } from '../lib/api';
 import { motion } from 'framer-motion';
 
 interface CallRecord {
@@ -64,7 +64,7 @@ export const CallLogs: React.FC = () => {
 
   useEffect(() => {
     async function loadSessions() {
-      const dbSessions = await getCallSessions();
+      const dbSessions = await api.getCalls();
       if (dbSessions && dbSessions.length > 0) {
         const mapped: CallRecord[] = dbSessions.map((s: any) => ({
           id: s.id.slice(0, 12).toUpperCase(),
@@ -72,7 +72,7 @@ export const CallLogs: React.FC = () => {
           phone: s.to_number || '+91 98765 43210',
           agentName: s.outcome === 'booked_appointment' ? 'Priya (Real Estate Closer)' : 'Kavya (Telugu Property Closer)',
           duration: `${Math.floor((s.duration_seconds || 0) / 60)}m ${(s.duration_seconds || 0) % 60}s`,
-          date: new Date(s.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          date: s.started_at ? new Date(s.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today',
           direction: s.direction || 'outbound',
           sentiment: s.outcome === 'booked_appointment' ? 'High Buyer Intent' : 'Warm Prospect',
           sentimentScore: s.sentiment_score || 0.88,

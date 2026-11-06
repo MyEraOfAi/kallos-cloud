@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CreditCard, Check, ShieldCheck, ArrowUpRight, Zap, Receipt, Wallet, Sparkles, Building2, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { api } from '../lib/api';
 
 export const BillingModal: React.FC = () => {
   const [balance, setBalance] = useState(12450);
@@ -23,39 +24,47 @@ export const BillingModal: React.FC = () => {
 
   const [transactions, setTransactions] = useState(recentTransactions);
 
+  useEffect(() => {
+    async function fetchBillingData() {
+      const wallet = await api.getWallet();
+      if (wallet?.balanceInr) setBalance(wallet.balanceInr);
+      const txs = await api.getTransactions();
+      if (txs && txs.length > 0) setTransactions(txs);
+    }
+    fetchBillingData();
+  }, []);
+
   const handleSimulatePayment = async () => {
     setIsProcessing(true);
-    let orderId = `RZP_${Date.now().toString().slice(-6)}`;
     try {
-      const res = await fetch('http://localhost:3001/api/v1/billing/razorpay/order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: selectedPack,
-          packId: selectedPack === 15000 ? 'enterprise_fleet' : selectedPack === 5000 ? 'growth_scale' : 'starter'
-        })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        orderId = data.orderId;
-      }
-    } catch (e) {
-      console.warn('Billing API note:', e);
-    }
+      const packId = selectedPack === 15000 ? 'enterprise_fleet' : selectedPack === 5000 ? 'growth_scale' : 'starter';
+      const order = await api.createRazorpayOrder(selectedPack, packId);
+      const orderId = order?.orderId || `order_${Date.now()}`;
+      const fakePaymentId = `pay_${Date.now()}_mock`;
 
-    setBalance(prev => prev + selectedPack);
-    const newTx = {
-      id: orderId,
-      type: 'Razorpay Instant Top-up',
-      desc: `Prepaid Calling Credits · Pack ₹ ${selectedPack.toLocaleString('en-IN')}`,
-      amount: `+ ₹ ${selectedPack.toLocaleString('en-IN')}.00`,
-      time: 'Just now',
-      status: 'Completed'
-    };
-    setTransactions(prev => [newTx, ...prev]);
-    setIsProcessing(false);
-    setSuccessMsg(`Successfully credited ₹ ${selectedPack.toLocaleString('en-IN')} to your KallOS calling balance! Order ID: ${orderId}`);
-    setTimeout(() => setSuccessMsg(''), 6000);
+      const verifyRes = await api.verifyPayment(orderId, fakePaymentId, selectedPack);
+      if (verifyRes?.newBalanceInr) {
+        setBalance(verifyRes.newBalanceInr);
+      } else {
+        setBalance(prev => prev + selectedPack);
+      }
+
+      const newTx = {
+        id: `TXN-${Date.now().toString().slice(-4)}`,
+        type: 'Razorpay Instant Top-up',
+        desc: `Prepaid Calling Credits · Pack ₹ ${selectedPack.toLocaleString('en-IN')}`,
+        amount: `+ ₹ ${selectedPack.toLocaleString('en-IN')}.00`,
+        time: 'Just now',
+        status: 'Completed'
+      };
+      setTransactions(prev => [newTx, ...prev]);
+      setSuccessMsg(`Successfully credited ₹ ${selectedPack.toLocaleString('en-IN')} to your KallOS calling balance! Order ID: ${orderId}`);
+    } catch (e) {
+      console.warn('Payment execution note:', e);
+    } finally {
+      setIsProcessing(false);
+      setTimeout(() => setSuccessMsg(''), 6000);
+    }
   };
 
   return (
