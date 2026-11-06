@@ -3,9 +3,9 @@ import json
 import base64
 import os
 import io
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, JSONResponse
 import httpx
 import edge_tts
 from dotenv import load_dotenv
@@ -43,10 +43,11 @@ async def health_check():
     return {
         "status": "healthy",
         "service": "kallos-voice-engine",
+        "version": "1.0.0",
         "providers": {
             "edge_neural_tts": "available (zero-key)",
-            "openai_llm": "configured" if bool(OPENAI_API_KEY and "sk-" in OPENAI_API_KEY) else "smart-fallback",
-            "sarvam_tts": "configured" if bool(SARVAM_API_KEY) else "edge-tts-routed"
+            "openai_llm": "configured" if bool(OPENAI_API_KEY and "sk-" in OPENAI_API_KEY) else "smart-heuristic-closer",
+            "sarvam_tts": "configured" if bool(SARVAM_API_KEY and len(SARVAM_API_KEY) > 10) else "edge-tts-routed"
         }
     }
 
@@ -75,11 +76,11 @@ class IntelligentAgentResponder:
             try:
                 url = "https://api.openai.com/v1/chat/completions"
                 headers = {"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"}
-                messages = [{"role": "system", "content": agent_config["system_prompt"]}] + conversation_history
+                messages = [{"role": "system", "content": agent_config.get("system_prompt", "You are an AI sales closer.")}] + conversation_history
                 body = {
                     "model": "gpt-4o-mini",
                     "messages": messages,
-                    "max_tokens": 80,
+                    "max_tokens": 90,
                     "temperature": 0.5
                 }
                 async with httpx.AsyncClient() as client:
@@ -125,15 +126,26 @@ class IntelligentAgentResponder:
             else:
                 return "I'm Priya from Horizon Residences Whitefield. We have brand new 3BHK corner units available. Would you like to schedule a quick walkthrough this weekend?"
 
+@app.post("/api/v1/voice/respond")
+async def generate_response(payload: dict):
+    user_message = payload.get("message", "")
+    agent_config = payload.get("agent", {
+        "language": "hinglish",
+        "system_prompt": "You are Priya, a senior telecalling closer."
+    })
+    history = payload.get("history", [])
+
+    reply = await IntelligentAgentResponder.respond(history, user_message, agent_config)
+    return {"reply": reply, "language": agent_config.get("language")}
+
 @app.websocket("/ws/call/{agent_id}")
 async def voice_websocket_endpoint(websocket: WebSocket, agent_id: str):
     await websocket.accept()
     
-    # Default agent configuration
     agent_config = {
         "id": agent_id,
         "name": "Priya",
-        "system_prompt": "You are Priya, a polite and consultative senior sales specialist for Horizon Residences Whitefield. Answer pricing questions for 3BHK units (1.35 Cr), highlight private deck amenities, and secure an in-person physical walkthrough on Saturday at 11:30 AM. Speak natural, fluent Hinglish.",
+        "system_prompt": "You are Priya, a consultative senior sales specialist for Horizon Residences Whitefield. Answer pricing questions for 3BHK units (1.35 Cr), highlight private deck amenities, and secure an in-person physical walkthrough on Saturday at 11:30 AM. Speak natural, fluent Hinglish.",
         "first_message": "Namaste! Main Priya baat kar rahi hoon Horizon Residences Whitefield se. Kya aapne humare 3BHK luxury apartments ke regarding enquiry submit kiya tha?",
         "language": "hinglish",
         "voice_id": "sarvam_meera_metro"
@@ -147,7 +159,6 @@ async def voice_websocket_endpoint(websocket: WebSocket, agent_id: str):
         greeting_text = agent_config["first_message"]
         conversation_history.append({"role": "assistant", "content": greeting_text})
         
-        # Synthesize audio with edge-tts
         communicate = edge_tts.Communicate(greeting_text, selected_voice, rate="+5%")
         audio_bytes = io.BytesIO()
         async for chunk in communicate.stream():
@@ -164,13 +175,20 @@ async def voice_websocket_endpoint(websocket: WebSocket, agent_id: str):
     except Exception as e:
         print(f"Error in initial greeting: {e}")
 
-    # Listen for user interactions over WebSocket
+    # Listen for user interactions or media streams over WebSocket
     try:
         while True:
             raw_msg = await websocket.receive_text()
             data = json.loads(raw_msg)
             event = data.get("event")
 
+            # Barge-in interruption
+            if event == "interrupt":
+                print(f"[VAD] User interrupted AI voice for agent {agent_id}. Halting current speech.")
+                await websocket.send_json({"event": "cleared", "message": "Speech canceled due to barge-in."})
+                continue
+
+            # Incoming user text from STT or speech recognition
             if event == "user_transcript":
                 user_text = data.get("text", "").strip()
                 if not user_text:
@@ -178,7 +196,6 @@ async def voice_websocket_endpoint(websocket: WebSocket, agent_id: str):
 
                 conversation_history.append({"role": "user", "content": user_text})
                 
-                # Generate intelligent response
                 reply_text = await IntelligentAgentResponder.respond(
                     conversation_history, user_text, agent_config
                 )
@@ -199,8 +216,14 @@ async def voice_websocket_endpoint(websocket: WebSocket, agent_id: str):
                     "audio": f"data:audio/mp3;base64,{audio_b64}"
                 })
 
+            # Twilio / Exotel Media Stream chunk support
+            elif event == "media":
+                media_payload = data.get("media", {}).get("payload")
+                # Telephony stream acknowledged
+                await websocket.send_json({"event": "media_ack", "timestamp": data.get("media", {}).get("timestamp")})
+
     except WebSocketDisconnect:
-        print(f"Call session for agent {agent_id} disconnected.")
+        print(f"Call session for agent {agent_id} closed.")
     except Exception as e:
         print(f"WebSocket session error: {e}")
 
