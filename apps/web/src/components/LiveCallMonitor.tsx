@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Mic, PhoneOff, UserCheck, Radio, Volume2, ShieldAlert, Activity, PhoneCall, VolumeX } from 'lucide-react';
 import { TranscriptEntry } from '../types';
 import { supabase } from '../lib/supabase';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const INITIAL_TRANSCRIPTS: TranscriptEntry[] = [
   { role: 'agent', text: 'Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aapne 3BHK premium apartment ke liye enquiry submit ki thi?', timestamp: '10:02:11' },
@@ -47,7 +48,6 @@ export const LiveCallMonitor: React.FC = () => {
     utterance.rate = 1.05;
     utterance.pitch = 1.0;
 
-    // Pick a natural Indian or English voice if available
     const voices = window.speechSynthesis.getVoices();
     const indianVoice = voices.find(v => v.lang.includes('IN') || v.name.includes('India')) || voices[0];
     if (indianVoice) utterance.voice = indianVoice;
@@ -73,13 +73,12 @@ export const LiveCallMonitor: React.FC = () => {
     setTranscripts([initialEntry]);
     speakAsAgent(openingGreeting);
 
-    // Initialize speech recognition if supported
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.lang = 'en-IN'; // Metro Indian Hinglish/English
+      recognition.lang = 'en-IN';
 
       recognition.onresult = (event: any) => {
         const lastResult = event.results[event.results.length - 1];
@@ -109,7 +108,6 @@ export const LiveCallMonitor: React.FC = () => {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const userEntry: TranscriptEntry = { role: 'user', text: userText, timestamp: time };
 
-    // Intelligent Instant Closer Logic
     let agentReply = "The 3BHK corner units start at 1.35 Crore all-inclusive with private terrace access. Would Saturday at 11:30 AM work for an in-person walkthrough?";
     const u = userText.toLowerCase();
 
@@ -143,7 +141,6 @@ export const LiveCallMonitor: React.FC = () => {
     setIsCallActive(false);
     setIsAiSpeaking(false);
 
-    // Save session to live Supabase database
     if (supabase) {
       try {
         await supabase.from('call_sessions').insert({
@@ -165,32 +162,32 @@ export const LiveCallMonitor: React.FC = () => {
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 font-sans">
       {/* Live Telephony Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#121520] via-[#0E1017] to-[#0A0C12] border border-white/[0.09] p-6 shadow-2xl relative overflow-hidden group">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/[0.06] rounded-full blur-3xl pointer-events-none" />
+      <div className="rounded-3xl bg-gradient-to-r from-[#0C101C] via-[#090D18] to-[#070A14] border border-white/[0.08] p-6 shadow-2xl relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/[0.05] rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className={`relative w-12 h-12 rounded-2xl flex items-center justify-center border shadow-lg transition-all ${
               isCallActive 
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
-                : 'bg-white/[0.04] border-white/[0.08] text-slate-500'
+                : 'bg-white/[0.03] border-white/[0.07] text-slate-500'
             }`}>
               <Radio className={`w-6 h-6 ${isCallActive ? 'animate-pulse text-emerald-400' : 'text-slate-500'}`} />
               {isCallActive && (
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#0E1017] animate-ping" />
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#090D18] animate-ping" />
               )}
             </div>
 
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-extrabold text-white tracking-tight">Rahul Sharma</h2>
-                <span className="font-mono text-xs text-amber-400/90 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20 font-medium">
+                <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">Rahul Sharma</h2>
+                <span className="font-mono text-xs text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/25 font-medium tabular-nums">
                   +91 98765 43210
                 </span>
-                <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${
+                <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border font-mono ${
                   isCallActive 
                     ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' 
-                    : 'bg-white/[0.05] text-slate-400 border-white/[0.1]'
+                    : 'bg-white/[0.04] text-slate-400 border-white/[0.08]'
                 }`}>
                   {isCallActive ? 'Connected (Live Voice)' : 'Standby'}
                 </span>
@@ -198,21 +195,21 @@ export const LiveCallMonitor: React.FC = () => {
               <div className="text-xs text-slate-400 mt-1 flex items-center gap-2">
                 <span>Agent: <strong className="text-slate-200">Priya (Hinglish Closer)</strong></span>
                 <span className="text-slate-600">·</span>
-                <span className="text-amber-400/80">Metro Dialect</span>
+                <span className="text-cyan-400/90 font-mono text-[11px]">Metro Dialect</span>
                 <span className="text-slate-600">·</span>
-                <span className="font-mono text-slate-300">Duration: {callDuration}s</span>
+                <span className="font-mono text-slate-300 tabular-nums">Duration: {callDuration}s</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+          <div className="flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.07]">
             <div className="flex flex-col items-end">
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1">
-                <Activity className="w-3 h-3 text-amber-400" /> Buyer Intent Radar
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1 font-mono">
+                <Activity className="w-3 h-3 text-cyan-400" /> Buyer Intent Radar
               </span>
-              <div className="text-base font-extrabold text-emerald-400 font-mono tracking-tight flex items-center gap-1.5 mt-0.5">
+              <div className="text-base font-extrabold text-emerald-400 font-mono tracking-tight flex items-center gap-1.5 mt-0.5 tabular-nums">
                 <span>{(sentiment * 100).toFixed(0)}%</span>
-                <span className="text-xs font-sans text-slate-300">
+                <span className="text-xs font-sans text-slate-300 font-normal">
                   {sentiment > 0.8 ? '· High Intent' : '· Warm Followup'}
                 </span>
               </div>
@@ -220,121 +217,147 @@ export const LiveCallMonitor: React.FC = () => {
 
             {/* Audio Waveform Equalizer */}
             <div className="flex items-end gap-1 h-8 px-2 py-1 bg-black/40 rounded-xl border border-white/[0.06]">
-              <span className={`w-1 bg-amber-400 rounded-full ${isAiSpeaking ? 'eq-bar-1' : 'h-1'}`} />
-              <span className={`w-1 bg-amber-300 rounded-full ${isAiSpeaking ? 'eq-bar-2' : 'h-2'}`} />
-              <span className={`w-1 bg-amber-500 rounded-full ${isAiSpeaking ? 'eq-bar-3' : 'h-1'}`} />
-              <span className={`w-1 bg-amber-400 rounded-full ${isAiSpeaking ? 'eq-bar-4' : 'h-3'}`} />
-              <span className={`w-1 bg-amber-200 rounded-full ${isAiSpeaking ? 'eq-bar-5' : 'h-1'}`} />
+              <span className={`w-1 bg-cyan-400 rounded-full ${isAiSpeaking ? 'eq-bar-1' : 'h-1'}`} />
+              <span className={`w-1 bg-teal-300 rounded-full ${isAiSpeaking ? 'eq-bar-2' : 'h-2'}`} />
+              <span className={`w-1 bg-iris-400 rounded-full ${isAiSpeaking ? 'eq-bar-3' : 'h-1'}`} />
+              <span className={`w-1 bg-cyan-300 rounded-full ${isAiSpeaking ? 'eq-bar-4' : 'h-3'}`} />
+              <span className={`w-1 bg-emerald-400 rounded-full ${isAiSpeaking ? 'eq-bar-5' : 'h-1'}`} />
             </div>
           </div>
         </div>
       </div>
 
       {/* Transcript Console Terminal */}
-      <div className="rounded-3xl bg-[#0D0F16] border border-white/[0.08] p-6 shadow-2xl relative overflow-hidden flex flex-col justify-between h-[380px]">
-        <div className="flex items-center justify-between pb-4 border-b border-white/[0.07] text-xs">
-          <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-amber-400" /> Full-Duplex Spoken Pipeline (Neural Audio Stream)
+      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 shadow-2xl relative overflow-hidden flex flex-col justify-between h-[380px]">
+        <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] text-xs">
+          <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-2 font-mono">
+            <Volume2 className="w-4 h-4 text-cyan-400" /> Full-Duplex Neural Audio Stream
           </span>
-          <span className="text-slate-400 font-mono text-[11px]">
-            {isAiSpeaking ? '🔊 Agent Speaking' : isCallActive ? '🎙️ Listening to Your Mic...' : 'Session Idle'}
+          <span className="text-slate-400 font-mono text-[11px] flex items-center gap-1.5">
+            {isAiSpeaking ? (
+              <span className="text-cyan-300 flex items-center gap-1 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" /> Agent Speaking
+              </span>
+            ) : isCallActive ? (
+              <span className="text-emerald-400 flex items-center gap-1 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" /> Listening to Mic...
+              </span>
+            ) : (
+              'Session Standby'
+            )}
           </span>
         </div>
 
         <div className="space-y-4 overflow-y-auto pr-2 py-4 flex-1 scrollbar-thin">
-          {transcripts.map((msg, idx) => (
-            <div key={idx} className={`flex ${msg.role === 'agent' ? 'justify-start' : 'justify-end'}`}>
-              <div className={`max-w-[75%] flex flex-col ${msg.role === 'agent' ? 'items-start' : 'items-end'}`}>
-                <div className="flex items-center gap-2 text-[10px] text-slate-400 mb-1 font-mono">
-                  <span>{msg.role === 'agent' ? 'AI Voice Agent (Priya)' : 'Lead (Rahul Sharma)'}</span>
-                  <span className="text-slate-600">·</span>
-                  <span>{msg.timestamp}</span>
-                </div>
-                <div
-                  className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border transition-all ${
-                    msg.role === 'agent'
-                      ? 'bg-[#151926] text-slate-100 rounded-tl-none border-amber-500/25 shadow-sm'
-                      : 'bg-emerald-950/40 text-emerald-100 rounded-tr-none border-emerald-500/30'
-                  }`}
-                >
-                  {msg.text}
-                </div>
-              </div>
-            </div>
-          ))}
-          <div ref={bottomRef} />
-        </div>
+          <AnimatePresence>
+            {transcripts.map((msg, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className={`flex ${msg.role === 'agent' ? 'justify-start' : 'justify-end'}`}
+              >
+                <div className={`max-w-[75%] flex flex-col ${msg.role === 'agent' ? 'items-start' : 'items-end'}`}>
+                  <div className="flex items-center gap-2 text-[10px] text-slate-400 mb-1 font-mono">
+                    <span>{msg.role === 'agent' ? 'AI Voice Agent (Priya)' : 'Lead (Rahul Sharma)'}</span>
+                    <span className="text-slate-600">·</span>
+                    <span className="tabular-nums">{msg.timestamp}</span>
+                  </div>
 
-        <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-400 font-mono">
-          <span>Telemetry: End-to-end voice latency &lt;350ms · Supabase Sync: Ready</span>
-          <span className="text-emerald-400">Zero packet loss</span>
+                  <div className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                    msg.role === 'agent'
+                      ? 'bg-[#10162A] text-slate-100 border border-cyan-500/25 rounded-tl-none shadow-md'
+                      : 'bg-[#06080F] text-slate-200 border border-white/[0.08] rounded-tr-none'
+                  }`}>
+                    {msg.text}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          <div ref={bottomRef} />
         </div>
       </div>
 
-      {/* Primary Supervisor Action Bar */}
+      {/* Control Actions Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         {/* Toggle Call Button */}
         {!isCallActive ? (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleStartCall}
-            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 text-slate-950 shadow-lg shadow-amber-500/25 hover:scale-[1.02]"
+            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 font-heading"
           >
             <PhoneCall className="w-4 h-4 fill-slate-950" />
             <span>Start Live Audio Call</span>
-          </button>
+          </motion.button>
         ) : (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleHangUp}
-            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25"
+            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 font-heading"
           >
             <PhoneOff className="w-4 h-4" />
             <span>Hang Up & Save Call</span>
-          </button>
+          </motion.button>
         )}
 
         {/* Whisper Coach Button */}
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => setIsWhispering(!isWhispering)}
-          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
+          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-heading ${
             isWhispering
-              ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/25'
-              : 'bg-[#0E1017] hover:bg-[#151824] text-slate-300 border-white/[0.08] hover:border-amber-500/30'
+              ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-lg shadow-cyan-500/25'
+              : 'bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-cyan-500/30'
           }`}
         >
           <Mic className="w-4 h-4" />
           <span>{isWhispering ? 'Whispering Active' : 'Whisper to Agent'}</span>
-        </button>
+        </motion.button>
 
         {/* Barge-In Takeover Button */}
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => setIsBargedIn(!isBargedIn)}
-          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
+          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-heading ${
             isBargedIn
               ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/25 animate-pulse'
-              : 'bg-[#0E1017] hover:bg-[#151824] text-slate-300 border-white/[0.08] hover:border-rose-500/30'
+              : 'bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-rose-500/30'
           }`}
         >
           <UserCheck className="w-4 h-4" />
           <span>{isBargedIn ? 'Human Takeover (Active)' : 'Barge-In Takeover'}</span>
-        </button>
+        </motion.button>
 
         {/* Audio Mute/Listen Toggle */}
-        <button
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => setIsMuted(!isMuted)}
-          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border bg-[#0E1017] hover:bg-[#151824] text-slate-300 border-white/[0.08] hover:border-white/[0.15]`}
+          className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-white/[0.15] font-heading"
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-slate-400" />}
           <span>{isMuted ? 'Unmute Audio' : 'Mute Audio Feed'}</span>
-        </button>
+        </motion.button>
       </div>
 
       {isWhispering && (
-        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+        <motion.div
+          initial={{ opacity: 0, y: -5 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-200 text-xs flex items-center gap-2"
+        >
+          <ShieldAlert className="w-4 h-4 text-cyan-400 shrink-0" />
           <span>
             <strong>Whisper Coach Mode:</strong> Your microphone input is routed exclusively to the agent's internal reasoning loop. The customer cannot hear your voice.
           </span>
-        </div>
+        </motion.div>
       )}
     </div>
   );

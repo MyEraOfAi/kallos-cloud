@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CreditCard, Check, ShieldCheck, ArrowUpRight, Zap, Receipt, Wallet, Sparkles, Building2, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export const BillingModal: React.FC = () => {
   const [balance, setBalance] = useState(12450);
@@ -60,11 +61,11 @@ export const BillingModal: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-8 font-sans pb-16">
       {/* View Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Wallet & Calling Credits</h1>
-            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">Wallet & Calling Credits</h1>
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
               Live Billing
             </span>
           </div>
@@ -74,36 +75,38 @@ export const BillingModal: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0F1118] border border-white/[0.08] text-xs">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0C101C] border border-white/[0.07] text-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-slate-300 font-medium">Auto-Recharge: <strong className="text-white">Active (₹ 2,000 threshold)</strong></span>
+            <span className="text-slate-300 font-medium">Auto-Recharge: <strong className="text-white font-mono">Active (₹ 2,000 threshold)</strong></span>
           </div>
         </div>
       </div>
 
       {/* Success Notification Alert */}
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs font-medium flex items-center justify-between shadow-gold-glow animate-fade-in">
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-200 text-xs font-medium flex items-center justify-between shadow-[0_0_20px_-3px_rgba(6,182,212,0.2)]"
+        >
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>{successMsg}</span>
           </div>
-          <span className="text-[11px] font-mono text-amber-400/80">Ref: RZP_ORDER_{Date.now().toString().slice(-6)}</span>
-        </div>
+          <span className="text-[11px] font-mono text-cyan-400/80">Ref: RZP_ORDER_{Date.now().toString().slice(-6)}</span>
+        </motion.div>
       )}
 
       {/* Main Balance & Unit Rates Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left: Metallic Wallet Balance Card */}
-        <div className="md:col-span-7 rounded-3xl bg-gradient-to-br from-[#121520] via-[#0D0F16] to-[#08090D] border border-white/[0.09] p-7 shadow-2xl relative overflow-hidden flex flex-col justify-between group">
-          {/* Ambient Lighting Orbs */}
-          <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/[0.07] rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/[0.12] transition-all duration-700" />
-          <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-amber-400/[0.03] rounded-full blur-2xl pointer-events-none" />
+        <div className="md:col-span-7 rounded-3xl bg-gradient-to-br from-[#0C1120] via-[#090D18] to-[#06080F] border border-white/[0.08] p-7 shadow-2xl relative overflow-hidden flex flex-col justify-between group">
+          <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/[0.06] rounded-full blur-3xl pointer-events-none group-hover:bg-cyan-500/[0.1] transition-all duration-700" />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-amber-400" /> Available Calling Balance
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 font-mono">
+                <Wallet className="w-4 h-4 text-cyan-400" /> Available Calling Balance
               </span>
               <span className="text-[10px] font-mono font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/25 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -112,224 +115,238 @@ export const BillingModal: React.FC = () => {
             </div>
 
             <div className="flex items-baseline gap-3">
-              <span className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight font-mono">
+              <span className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight font-mono tabular-nums">
                 ₹ {balance.toLocaleString('en-IN')}
               </span>
-              <span className="text-xs font-semibold text-amber-400/90 font-mono">INR</span>
+              <span className="text-xs font-semibold text-cyan-400/90 font-mono">INR</span>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-xs text-slate-300">
-              <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400/20" />
-              <span>
-                Capacity: <strong className="text-white font-mono">{Math.floor(balance / 5).toLocaleString('en-IN')} talk minutes</strong> remaining across active lines
-              </span>
+            <p className="text-xs text-slate-400 mt-2 font-mono">
+              Equivalent to ≈ <strong className="text-slate-200">{(balance / 5).toFixed(0)} minutes</strong> of standard telecalling capacity.
+            </p>
+
+            {/* Usage Progress Bar */}
+            <div className="mt-6 space-y-2">
+              <div className="flex justify-between text-[11px] font-mono text-slate-400">
+                <span>Monthly Calling Quota Used</span>
+                <span className="text-cyan-400 font-semibold tabular-nums">1,510 / 4,000 mins (37.7%)</span>
+              </div>
+              <div className="h-2 w-full bg-white/[0.06] rounded-full overflow-hidden p-0.5">
+                <div className="h-full bg-gradient-to-r from-cyan-500 via-teal-400 to-iris-400 rounded-full w-[38%]" />
+              </div>
             </div>
           </div>
 
-          {/* Usage Progress Bar */}
-          <div className="mt-8 pt-6 border-t border-white/[0.07] space-y-2 relative z-10">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Current Monthly Burn</span>
-              <span className="text-slate-200 font-mono">₹ 4,230 consumed of ₹ 16,680 budgeted</span>
+          <div className="pt-6 border-t border-white/[0.06] mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-mono">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+              <span>Razorpay 256-Bit TLS Bank Encrypted</span>
             </div>
-            <div className="h-2 w-full bg-white/[0.05] rounded-full overflow-hidden p-0.5 border border-white/[0.05]">
-              <div 
-                className="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 rounded-full transition-all duration-500 shadow-sm shadow-amber-500/30" 
-                style={{ width: '25%' }} 
-              />
-            </div>
+            <span className="text-[11px] text-slate-500">Auto-settles via UPI / NetBanking</span>
           </div>
         </div>
 
-        {/* Right: Transparent Unit Rates Card */}
-        <div className="md:col-span-5 rounded-3xl bg-[#0E1017]/90 backdrop-blur-xl border border-white/[0.08] p-6 flex flex-col justify-between space-y-5">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-amber-400" /> Transparent Unit Rates
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">TRAI / GST Regulated</span>
+        {/* Right: Transparent Telephony Unit Rates */}
+        <div className="md:col-span-5 rounded-3xl bg-[#090D18] border border-white/[0.07] p-7 space-y-5 shadow-2xl flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 font-mono">
+                <Zap className="w-4 h-4 text-cyan-400" /> Micro-Unit Calling Rates
+              </h2>
+              <span className="text-[10px] font-mono text-cyan-400 font-semibold">TRAI Compliant</span>
             </div>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-white/[0.12] transition">
+            <div className="space-y-3 font-mono text-xs">
+              <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-slate-200">Standard Voice</div>
-                  <div className="text-[10px] text-slate-400">Authentic Hinglish & Hindi Closer</div>
+                  <div className="font-bold text-white">Standard Voice Rate</div>
+                  <div className="text-[10px] text-slate-400">Metro Hinglish & Urban Hindi</div>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono font-bold text-sm text-white">₹ 5.00</span>
-                  <span className="text-[10px] text-slate-400 block font-mono">/ min connected</span>
+                  <div className="font-extrabold text-cyan-400 text-sm tabular-nums">₹ 5.00</div>
+                  <div className="text-[10px] text-slate-500">/ connected min</div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-amber-500/30 transition">
+              <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-slate-200">Regional Voice Engines</div>
-                  <div className="text-[10px] text-slate-400">Telugu, Tamil, Kannada, Marathi</div>
+                  <div className="font-bold text-white">Regional Dialects</div>
+                  <div className="text-[10px] text-slate-400">Telugu, Tamil, Kannada</div>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono font-bold text-sm text-amber-400">₹ 6.80</span>
-                  <span className="text-[10px] text-slate-400 block font-mono">/ min connected</span>
+                  <div className="font-extrabold text-cyan-400 text-sm tabular-nums">₹ 6.80</div>
+                  <div className="text-[10px] text-slate-500">/ connected min</div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-white/[0.12] transition">
+              <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-slate-200">Dedicated Virtual Line</div>
-                  <div className="text-[10px] text-slate-400">+91 80 / +91 40 City DID</div>
+                  <div className="font-bold text-white">Unanswered & Busy Calls</div>
+                  <div className="text-[10px] text-slate-400">AMD Filtered Rings</div>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono font-bold text-sm text-slate-300">₹ 649</span>
-                  <span className="text-[10px] text-slate-400 block font-mono">/ month</span>
+                  <div className="font-extrabold text-emerald-400 text-sm tabular-nums">₹ 0.00</div>
+                  <div className="text-[10px] text-slate-500">Never Charged</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-400 flex items-center gap-2 pt-2 border-t border-white/[0.06]">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Zero charges for ringing, voicemail drops, or call dropouts.</span>
+          <div className="text-[11px] text-slate-400 border-t border-white/[0.06] pt-4 font-mono">
+            * Calls billed strictly per second after initial 30s connection.
           </div>
         </div>
       </div>
 
-      {/* Instant Recharge Selection */}
-      <div className="space-y-4 pt-2">
+      {/* Instant Recharge Calling Pack Selector */}
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Instant Balance Top-Up</h2>
-            <p className="text-xs text-slate-400">Select a pre-paid allocation to recharge via Razorpay corporate checkout</p>
-          </div>
-          <span className="text-xs text-amber-400/90 font-medium flex items-center gap-1.5 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Instant auto-activation
-          </span>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 font-mono">
+            <CreditCard className="w-4 h-4 text-cyan-400" /> Instant Calling Credit Packs
+          </h2>
+          <span className="text-xs text-slate-400 font-mono">Instant top-up with zero convenience fee</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {rechargePacks.map((pack) => {
             const isSelected = selectedPack === pack.amount;
             return (
-              <div
+              <motion.div
                 key={pack.amount}
+                whileHover={{ y: -3 }}
                 onClick={() => setSelectedPack(pack.amount)}
-                className={`p-6 rounded-3xl border transition-all duration-200 cursor-pointer relative flex flex-col justify-between group ${
+                className={`p-6 rounded-3xl border transition-all duration-300 cursor-pointer relative overflow-hidden flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-gradient-to-b from-[#181C2A] to-[#11131E] border-amber-500/70 shadow-xl shadow-amber-500/15 -translate-y-1'
-                    : 'bg-[#0E1017] border-white/[0.08] hover:border-amber-500/30 hover:bg-[#131622] hover:-translate-y-0.5'
+                    ? 'bg-[#101524] border-cyan-500/60 shadow-xl shadow-cyan-500/10'
+                    : 'bg-[#090D18] border-white/[0.07] hover:border-white/[0.15] hover:bg-[#0E1220]'
                 }`}
               >
                 {pack.popular && (
-                  <span className="absolute -top-3 right-6 text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-amber-300 text-slate-950 px-3 py-0.5 rounded-full shadow-lg shadow-amber-500/25">
-                    Recommended Scale
+                  <span className="absolute top-4 right-4 text-[9px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 px-2.5 py-0.5 rounded-full font-mono">
+                    Most Popular
                   </span>
                 )}
 
-                <div className="space-y-2">
-                  <div className="text-xs text-slate-400 font-semibold">{pack.label}</div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
+                <div>
+                  <div className="text-xs font-mono font-semibold text-slate-400 uppercase tracking-wider">{pack.label}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">{pack.subtitle}</div>
+
+                  <div className="mt-4 flex items-baseline gap-1 font-mono">
+                    <span className="text-3xl font-extrabold text-white tracking-tight tabular-nums">
                       ₹ {pack.amount.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-xs text-slate-400 font-medium">+ GST</span>
+                    <span className="text-xs text-slate-400 font-normal">INR</span>
                   </div>
-                  <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5 pt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span>{pack.minutes}</span>
-                  </div>
-                  <div className="text-[11px] text-slate-400">{pack.subtitle}</div>
-                  {pack.bonus && (
-                    <div className="text-[11px] font-medium text-amber-400 pt-1.5 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                      <span>{pack.bonus}</span>
+
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-300 font-mono">
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>{pack.minutes}</span>
                     </div>
-                  )}
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Effective {pack.perMin}</span>
+                    </div>
+                    {pack.bonus && (
+                      <div className="flex items-center gap-2 text-cyan-300 font-semibold pt-1">
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>{pack.bonus}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between text-xs pt-4 border-t border-white/[0.07]">
-                  <span className="text-slate-400 font-mono text-[11px]">{pack.perMin}</span>
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
-                    isSelected 
-                      ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm shadow-amber-500/50' 
-                      : 'border-white/[0.15] bg-white/[0.04]'
+                <div className="mt-6 pt-4 border-t border-white/[0.06]">
+                  <div className={`w-full py-2.5 rounded-xl text-center text-xs font-bold transition font-heading ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 shadow-md shadow-cyan-500/20'
+                      : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
                   }`}>
-                    {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                    {isSelected ? 'Selected Calling Pack' : 'Choose Pack'}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
-
-        {/* Action Button Bar */}
-        <div className="pt-3 p-4 rounded-2xl bg-[#0E1017] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs text-slate-400 flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-amber-400" />
-            <span>Supported: UPI (Google Pay, PhonePe, Paytm), Netbanking, Corporate Cards & GST Tax Invoicing</span>
-          </div>
-
-          <button
-            onClick={handleSimulatePayment}
-            disabled={isProcessing}
-            className="px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 hover:from-amber-400 hover:to-amber-200 text-slate-950 font-extrabold text-xs transition-all shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 flex items-center gap-2"
-          >
-            {isProcessing ? (
-              <>
-                <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-950 border-t-transparent animate-spin" />
-                <span>Authorizing Razorpay Gateway...</span>
-              </>
-            ) : (
-              <>
-                <span>Pay ₹ {selectedPack.toLocaleString('en-IN')} & Recharge Calling Balance</span>
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-              </>
-            )}
-          </button>
-        </div>
       </div>
 
-      {/* Transaction History Ledger */}
-      <div className="space-y-4 pt-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-amber-400" /> Recent Telephony Invoices & Debits
-            </h2>
-            <p className="text-xs text-slate-400">Itemized ledger of connected talk-time and automatic wallet credits</p>
+      {/* Pay / Checkout CTA Bar */}
+      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 font-bold">
+            <Building2 className="w-6 h-6" />
           </div>
-          <button className="text-xs text-amber-400 hover:text-amber-300 font-semibold transition hover:underline">
+          <div>
+            <div className="font-extrabold text-base text-white font-heading">
+              Recharge with ₹ {selectedPack.toLocaleString('en-IN')} (Prepaid Calling)
+            </div>
+            <div className="text-xs text-slate-400 font-mono">
+              Auto-dispatches digital GST tax invoice to company email · No hidden maintenance fees
+            </div>
+          </div>
+        </div>
+
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={handleSimulatePayment}
+          disabled={isProcessing}
+          className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-xl shadow-cyan-500/25 font-heading"
+        >
+          {isProcessing ? (
+            <span>Generating Razorpay Order...</span>
+          ) : (
+            <>
+              <span>Pay ₹ {selectedPack.toLocaleString('en-IN')} & Recharge Calling Balance</span>
+              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+            </>
+          )}
+        </motion.button>
+      </div>
+
+      {/* Invoices & Micro-Transactions Ledger */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 font-mono">
+            <Receipt className="w-4 h-4 text-cyan-400" /> Recent Telephony Invoices & Debits
+          </h2>
+          <button
+            onClick={() => alert('Downloading GST Invoices (.PDF)...')}
+            className="text-xs font-mono text-cyan-400 hover:underline flex items-center gap-1"
+          >
             Download Tax Invoices (.PDF)
           </button>
         </div>
 
-        <div className="rounded-3xl bg-[#0E1017] border border-white/[0.08] overflow-hidden shadow-xl">
+        <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden shadow-2xl">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#090B10] border-b border-white/[0.08] text-slate-400 text-[10px] uppercase font-bold tracking-wider">
+            <thead className="bg-[#06080F] border-b border-white/[0.07] text-slate-400 uppercase font-mono tracking-wider text-[10px]">
               <tr>
-                <th className="p-4 pl-6">Transaction ID</th>
-                <th className="p-4">Type & Description</th>
-                <th className="p-4">Timestamp</th>
-                <th className="p-4">Amount</th>
-                <th className="p-4 pr-6 text-right">Settlement</th>
+                <th className="py-4 px-6">Transaction ID</th>
+                <th className="py-4 px-6">Type & Description</th>
+                <th className="py-4 px-6">Timestamp</th>
+                <th className="py-4 px-6 font-mono">Amount</th>
+                <th className="py-4 px-6 text-right">Settlement</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05]">
+            <tbody className="divide-y divide-white/[0.06] text-slate-200">
               {transactions.map((tx) => (
                 <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="p-4 pl-6 font-mono font-medium text-slate-300">{tx.id}</td>
-                  <td className="p-4">
-                    <div className="font-semibold text-slate-100">{tx.type}</div>
+                  <td className="py-4 px-6 font-mono text-slate-400 font-semibold">{tx.id}</td>
+                  <td className="py-4 px-6">
+                    <div className="font-bold text-white text-xs font-heading">{tx.type}</div>
                     <div className="text-[11px] text-slate-400 mt-0.5">{tx.desc}</div>
                   </td>
-                  <td className="p-4 text-slate-400 font-mono text-[11px]">{tx.time}</td>
-                  <td className="p-4 font-mono font-bold text-slate-100">{tx.amount}</td>
-                  <td className="p-4 pr-6 text-right">
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase ${
-                      tx.status === 'Completed' 
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25' 
-                        : 'bg-white/[0.04] text-slate-300 border border-white/[0.06]'
-                    }`}>
-                      {tx.status}
+                  <td className="py-4 px-6 text-slate-400 font-mono text-[11px]">{tx.time}</td>
+                  <td className="py-4 px-6 font-mono font-bold text-xs tabular-nums">
+                    <span className={tx.amount.startsWith('+') ? 'text-emerald-400' : 'text-slate-200'}>
+                      {tx.amount}
+                    </span>
+                  </td>
+                  <td className="py-4 px-6 text-right font-mono text-[11px]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
+                      <CheckCircle2 className="w-3 h-3" /> {tx.status}
                     </span>
                   </td>
                 </tr>

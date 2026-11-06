@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap, Filter } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap } from 'lucide-react';
 import { getLeads, insertLead } from '../lib/supabase';
+import { motion } from 'framer-motion';
 
 interface Lead {
   id: string;
@@ -120,133 +121,129 @@ export const LeadCenter: React.FC = () => {
         })
       });
     } catch (e) {
-      console.warn('Gateway dispatch note:', e);
+      console.warn('API call trigger note:', e);
     }
-    setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'meeting_booked' } : l));
-    setCallingLeadId(null);
+
+    setTimeout(() => {
+      setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'meeting_booked' } : l));
+      setCallingLeadId(null);
+    }, 2000);
   };
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 font-sans pb-16">
-      {/* View Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Lead Center & Queue</h1>
-            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">
-              Live Ingestion
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">Lead Center & Queue</h1>
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+              CRM Sync Active
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1.5">
-            Auto-dispatch leads from Facebook Ads, 99acres, Housing.com, or CSV pipelines to AI agents in &lt;18 seconds.
+          <p className="text-xs text-slate-400 mt-1.5 max-w-xl">
+            Real-time inbound lead ingestion via Meta Webhooks, 99acres & CSV batch pipelines with sub-18s instant dialing.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleSimulateUpload}
             disabled={isUploading}
-            className="px-4 py-2.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] text-white border border-white/[0.1] font-semibold text-xs flex items-center gap-2 transition hover:border-amber-500/35"
+            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-md shadow-cyan-500/20 font-heading"
           >
-            <UploadCloud className="w-4 h-4 text-amber-400" />
-            <span>{isUploading ? 'Ingesting CSV File...' : 'Upload Lead CSV'}</span>
-          </button>
+            <UploadCloud className="w-4 h-4" />
+            <span>{isUploading ? 'Ingesting Leads...' : 'Upload Lead CSV'}</span>
+          </motion.button>
         </div>
       </div>
 
-      {/* Webhook Endpoint Banner */}
-      <div className="p-4 rounded-3xl bg-[#0E1017] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+      {/* Webhook & Ingestion Pipeline Status Banner */}
+      <div className="rounded-2xl bg-[#090D18] border border-white/[0.07] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center">
-            <Zap className="w-4 h-4" />
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center">
+            <Zap className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-white flex items-center gap-2">
-              <span>Your Inbound Instant Call Webhook URL</span>
-              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Active</span>
-            </div>
-            <code className="text-[11px] text-amber-400/90 font-mono mt-0.5 block">
-              https://api.kallos.cloud/v1/leads/ingest?key=live_sec_789412
-            </code>
+            <div className="text-xs font-bold text-white font-heading">Live Webhook Catch URL</div>
+            <div className="text-xs text-cyan-400 font-mono mt-0.5">http://localhost:3001/api/v1/leads/webhook</div>
           </div>
         </div>
-
-        <div className="text-[11px] text-slate-400">
-          Latency: <strong className="text-white font-mono">14.2s</strong> from form submit to customer ring
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-400 bg-white/[0.03] px-3.5 py-1.5 rounded-full border border-white/[0.07]">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span>Meta Ads Webhook Listening</span>
         </div>
       </div>
 
       {/* Leads Table */}
-      <div className="rounded-3xl bg-[#0E1017] border border-white/[0.08] overflow-hidden shadow-2xl">
-        <div className="p-4 border-b border-white/[0.07] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="font-semibold text-slate-300">All Ingested Leads ({leads.length})</span>
-          </div>
-          <span className="text-[11px] text-slate-500 font-mono">Auto-refreshed every 5s</span>
-        </div>
-
-        <table className="w-full text-left text-xs">
-          <thead className="bg-[#090B10] border-b border-white/[0.08] text-slate-400 text-[10px] uppercase font-bold tracking-wider">
-            <tr>
-              <th className="p-4 pl-6">Prospect Name</th>
-              <th className="p-4">Phone & Ingestion Channel</th>
-              <th className="p-4">Requirement & Budget</th>
-              <th className="p-4">Call Outcome</th>
-              <th className="p-4 pr-6 text-right">Telephony Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/[0.05]">
-            {leads.map((lead) => (
-              <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors">
-                <td className="p-4 pl-6">
-                  <div className="font-bold text-white text-sm">{lead.name}</div>
-                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">{lead.time}</div>
-                </td>
-                <td className="p-4">
-                  <div className="font-mono text-slate-200 font-medium">{lead.phone}</div>
-                  <div className="text-[11px] text-amber-400/80 mt-0.5">{lead.source}</div>
-                </td>
-                <td className="p-4">
-                  <div className="font-medium text-slate-200">{lead.property}</div>
-                  <div className="text-[11px] text-slate-400 font-mono">{lead.budget}</div>
-                </td>
-                <td className="p-4">
-                  {lead.status === 'meeting_booked' && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
-                      <CheckCircle2 className="w-3 h-3" /> Walkthrough Booked
-                    </span>
-                  )}
-                  {lead.status === 'called_interested' && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25">
-                      <Clock className="w-3 h-3" /> Warm Prospect
-                    </span>
-                  )}
-                  {lead.status === 'pending' && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/25 animate-pulse">
-                      <Zap className="w-3 h-3" /> Queued for Dialing
-                    </span>
-                  )}
-                  {lead.status === 'unreachable' && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-white/[0.04] text-slate-400 border border-white/[0.08]">
-                      <AlertCircle className="w-3 h-3" /> Scheduled for Retry
-                    </span>
-                  )}
-                </td>
-                <td className="p-4 pr-6 text-right">
-                  <button
-                    onClick={() => handleTriggerInstantCall(lead.id)}
-                    disabled={callingLeadId === lead.id}
-                    className="px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-white/[0.1] hover:border-amber-400 text-xs font-semibold transition-all inline-flex items-center gap-1.5"
-                  >
-                    <Phone className="w-3 h-3" />
-                    <span>{callingLeadId === lead.id ? 'Connecting Carrier...' : 'Call with AI'}</span>
-                  </button>
-                </td>
+      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden shadow-2xl">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#06080F] border-b border-white/[0.07] text-slate-400 uppercase font-mono tracking-wider text-[10px]">
+              <tr>
+                <th className="py-4 px-6">Prospect Name</th>
+                <th className="py-4 px-6">Phone & Ingestion Channel</th>
+                <th className="py-4 px-6">Requirement & Budget</th>
+                <th className="py-4 px-6">Call Outcome</th>
+                <th className="py-4 px-6 text-right">Telephony Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06] text-slate-200">
+              {leads.map((lead) => (
+                <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-4 px-6">
+                    <div className="font-bold text-white text-sm font-heading">{lead.name}</div>
+                    <div className="text-[10px] text-slate-500 font-mono mt-0.5">{lead.time}</div>
+                  </td>
+                  <td className="py-4 px-6 font-mono">
+                    <div className="text-slate-200 tabular-nums">{lead.phone}</div>
+                    <div className="text-[10px] text-cyan-400/80">{lead.source}</div>
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="font-medium text-slate-200">{lead.property}</div>
+                    <div className="text-[10px] text-emerald-400 font-mono tabular-nums">{lead.budget}</div>
+                  </td>
+                  <td className="py-4 px-6 font-mono text-[11px]">
+                    {lead.status === 'meeting_booked' && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-semibold">
+                        <CheckCircle2 className="w-3 h-3" /> Walkthrough Booked
+                      </span>
+                    )}
+                    {lead.status === 'called_interested' && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-semibold">
+                        <Clock className="w-3 h-3" /> Warm Followup
+                      </span>
+                    )}
+                    {lead.status === 'pending' && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/25 font-semibold">
+                        <Clock className="w-3 h-3" /> Queued for Dialing
+                      </span>
+                    )}
+                    {lead.status === 'unreachable' && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/25 font-semibold">
+                        <AlertCircle className="w-3 h-3" /> Unreachable / Busy
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-4 px-6 text-right">
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => handleTriggerInstantCall(lead.id)}
+                      disabled={callingLeadId === lead.id}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm font-heading"
+                    >
+                      <Phone className="w-3 h-3 fill-slate-950" />
+                      <span>{callingLeadId === lead.id ? 'Connecting...' : 'Call with AI'}</span>
+                    </motion.button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

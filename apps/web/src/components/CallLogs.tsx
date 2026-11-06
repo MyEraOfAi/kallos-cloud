@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Play, Pause, Download, Volume2, ShieldCheck, MessageSquare, Sparkles } from 'lucide-react';
+import { Play, Pause, Download, Volume2, ShieldCheck } from 'lucide-react';
 import { getCallSessions } from '../lib/supabase';
+import { motion } from 'framer-motion';
 
 interface CallRecord {
   id: string;
@@ -91,153 +92,158 @@ export const CallLogs: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-8 font-sans pb-16">
       {/* View Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Call Records & Transcripts</h1>
-            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">Call Records & Transcripts</h1>
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
               Carrier Telemetry
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1.5">
-            100% compliance recorded calls with dual-channel audio separation, automated transcription, and TRAI DLT verification.
+          <p className="text-xs text-slate-400 mt-1.5 max-w-xl">
+            Audit full conversational transcripts, AI sentiment scores, duration analytics, and carrier audio recordings.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button className="px-4 py-2 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] text-white border border-white/[0.1] font-semibold text-xs flex items-center gap-2 transition hover:border-amber-500/35">
-            <Download className="w-3.5 h-3.5 text-amber-400" />
-            <span>Export CSV & Audio (.WAV)</span>
-          </button>
-        </div>
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => alert('Exporting call telemetry and audio transcripts...')}
+          className="px-4 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-white border border-white/[0.08] font-semibold text-xs flex items-center gap-2 transition hover:border-cyan-500/35 font-heading"
+        >
+          <Download className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Export CSV & Audio (.WAV)</span>
+        </motion.button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Left Column: Call History List */}
-        <div className="md:col-span-5 space-y-3">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-            <span>Recent Completed Calls ({calls.length})</span>
-            <span className="text-emerald-400 font-mono text-[10px]">100% Delivered</span>
+        {/* Call Sessions List */}
+        <div className="md:col-span-5 space-y-2.5">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between font-mono">
+            <span>Recent Sessions ({calls.length})</span>
+            <span className="text-emerald-400 font-mono text-[10px] flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              100% Synced
+            </span>
           </div>
 
           <div className="space-y-2.5">
             {calls.map((call) => {
               const isSelected = selectedCall.id === call.id;
               return (
-                <div
+                <motion.div
                   key={call.id}
+                  whileHover={{ scale: 1.01 }}
                   onClick={() => setSelectedCall(call)}
                   className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#151926] border-amber-500/60 shadow-lg shadow-amber-500/10 -translate-y-0.5'
-                      : 'bg-[#0E1017] border-white/[0.08] hover:border-white/[0.15] hover:bg-[#121520]'
+                      ? 'bg-[#101524] border-cyan-500/50 shadow-lg shadow-cyan-500/10'
+                      : 'bg-[#090D18] border-white/[0.07] hover:border-white/[0.15] hover:bg-[#0E1220]'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-sm text-white">{call.leadName}</span>
-                    <span className="font-mono text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 font-semibold">
-                      {call.cost}
-                    </span>
+                    <span className="font-bold text-sm text-white font-heading">{call.leadName}</span>
+                    <span className="text-xs font-mono font-bold text-cyan-400 tabular-nums">{call.cost}</span>
                   </div>
 
-                  <div className="text-xs text-slate-400 flex items-center gap-2 font-mono">
-                    <span>{call.phone}</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-slate-300">{call.duration}</span>
+                  <div className="flex items-center justify-between text-xs text-slate-400 mb-2 font-mono">
+                    <span className="text-[11px] tabular-nums">{call.phone}</span>
+                    <span className="text-slate-500">{call.duration} · {call.date}</span>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-[11px] pt-2 border-t border-white/[0.06]">
-                    <span className="text-slate-400">{call.date}</span>
-                    <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                      <Sparkles className="w-2.5 h-2.5" /> {call.sentiment}
+                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[10px] font-mono">
+                    <span className="text-slate-400 truncate max-w-[170px]">{call.agentName}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
+                      {call.sentiment}
                     </span>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
         </div>
 
-        {/* Right Column: Audio Recording Player & High-Definition Transcript */}
-        <div className="md:col-span-7 rounded-3xl bg-[#0E1017] border border-white/[0.08] p-6 space-y-6 shadow-2xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
-              <div>
-                <h3 className="font-bold text-base text-white">{selectedCall.leadName}</h3>
-                <div className="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-2">
-                  <span>{selectedCall.phone}</span>
-                  <span className="text-slate-600">·</span>
-                  <span>Agent: <strong className="text-slate-200">{selectedCall.agentName}</strong></span>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <span className="text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
-                  {(selectedCall.sentimentScore * 100).toFixed(0)}% Intent
+        {/* Call Transcript & Audio Player Details */}
+        <div className="md:col-span-7 rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 sm:p-7 space-y-6 shadow-2xl relative">
+          {/* Active Call Header */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-bold text-white font-heading">{selectedCall.leadName}</h3>
+                <span className="text-xs font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 tabular-nums">
+                  {selectedCall.phone}
                 </span>
               </div>
+              <div className="text-xs text-slate-400 mt-1 font-mono">
+                Session ID: <strong className="text-slate-300">{selectedCall.id}</strong> · {selectedCall.agentName}
+              </div>
             </div>
 
-            {/* Audio Waveform Player Bar */}
-            <div className="mt-5 p-4 rounded-2xl bg-[#121520] border border-white/[0.08] flex items-center gap-4">
-              <button
+            <div className="flex items-center gap-2">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setIsPlaying(!isPlaying)}
-                className="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-bold shadow-md shadow-amber-500/20 transition-all hover:scale-105 shrink-0"
+                className="w-10 h-10 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 flex items-center justify-center transition shadow-sm"
               >
-                {isPlaying ? <Pause className="w-4 h-4 fill-slate-950" /> : <Play className="w-4 h-4 fill-slate-950 ml-0.5" />}
-              </button>
-
-              <div className="flex-1 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                  <span>{isPlaying ? '0:24' : '0:00'}</span>
-                  <span className="flex items-center gap-1.5 text-amber-400">
-                    <Volume2 className="w-3.5 h-3.5" /> Dual-Channel Stereo (Agent L / Lead R)
-                  </span>
-                  <span>{selectedCall.duration}</span>
-                </div>
-
-                {/* Simulated Waveform Bars */}
-                <div className="h-6 flex items-center gap-1">
-                  {Array.from({ length: 48 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className={`w-1 rounded-full transition-all duration-150 ${
-                        i < 16 && isPlaying ? 'bg-amber-400' : 'bg-white/[0.1]'
-                      }`}
-                      style={{
-                        height: `${Math.max(4, Math.sin(i * 0.4) * 20 + (i % 3) * 3)}px`
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Synchronized Transcript */}
-            <div className="mt-5 space-y-3.5 max-h-72 overflow-y-auto pr-2 scrollbar-thin">
-              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 flex items-center gap-1.5">
-                <MessageSquare className="w-3 h-3 text-amber-400" /> Full Spoken Transcript
-              </div>
-
-              {selectedCall.transcript.map((line, idx) => (
-                <div key={idx} className={`flex gap-3 text-xs leading-relaxed ${line.role === 'agent' ? 'text-slate-200' : 'text-amber-200'}`}>
-                  <span className="font-mono text-slate-500 text-[10px] shrink-0 pt-0.5">{line.time}</span>
-                  <div>
-                    <strong className={`font-semibold mr-1.5 ${line.role === 'agent' ? 'text-white' : 'text-amber-400'}`}>
-                      {line.role === 'agent' ? 'Priya:' : 'Lead:'}
-                    </strong>
-                    <span>{line.text}</span>
-                  </div>
-                </div>
-              ))}
+                {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+              </motion.button>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> DLT Hash Verified · TRAI Registered Telemarketer
+          {/* Audio Waveform Simulator */}
+          <div className="bg-[#06080F] p-4 rounded-2xl border border-white/[0.06] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+              <Volume2 className="w-4 h-4 text-cyan-400" />
+              <span>{isPlaying ? '0:24 / ' + selectedCall.duration : '0:00 / ' + selectedCall.duration}</span>
+            </div>
+            <div className="flex-1 flex items-center gap-0.5 h-6 px-3">
+              {[4, 12, 8, 16, 24, 18, 10, 22, 14, 28, 18, 8, 20, 12, 16, 26, 14, 10, 20, 8, 14, 18, 12, 6].map((h, i) => (
+                <span
+                  key={i}
+                  className={`flex-1 rounded-full transition-all ${
+                    i < 8 && isPlaying ? 'bg-cyan-400' : 'bg-slate-800'
+                  }`}
+                  style={{ height: `${h}px` }}
+                />
+              ))}
+            </div>
+            <span className="text-[10px] font-mono uppercase text-cyan-400 font-bold tracking-wider">
+              HD Stereo
             </span>
-            <span className="font-mono text-amber-400">WhatsApp Notification: Delivered</span>
+          </div>
+
+          {/* Transcript Dialogue */}
+          <div className="space-y-3 font-sans max-h-[300px] overflow-y-auto pr-2 scrollbar-thin">
+            {selectedCall.transcript.map((t, idx) => (
+              <div
+                key={idx}
+                className={`p-3.5 rounded-2xl text-xs leading-relaxed ${
+                  t.role === 'agent'
+                    ? 'bg-[#10162A] text-slate-100 border border-cyan-500/20 rounded-tl-none shadow-sm'
+                    : 'bg-[#06080F] text-slate-200 border border-white/[0.07] rounded-tr-none ml-6'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
+                  <span className={t.role === 'agent' ? 'text-cyan-400 font-bold' : 'text-slate-400 font-bold'}>
+                    {t.role === 'agent' ? 'Priya (AI Voice)' : selectedCall.leadName}
+                  </span>
+                  <span className="tabular-nums">{t.time}</span>
+                </div>
+                {t.text}
+              </div>
+            ))}
+          </div>
+
+          {/* Compliance & WhatsApp Dispatch Footer */}
+          <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-mono text-[11px]">
+            <div className="flex items-center gap-1.5 text-emerald-400">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>TRAI Verified Trunk · DPDP Compliant</span>
+            </div>
+            <div className="text-slate-500">
+              Sentiment Score: <strong className="text-cyan-300 font-bold tabular-nums">{(selectedCall.sentimentScore * 100).toFixed(0)}%</strong>
+            </div>
           </div>
         </div>
       </div>
