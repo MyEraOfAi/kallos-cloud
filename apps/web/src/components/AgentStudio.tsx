@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Check, Volume2, Save, Plus, Bot, Play } from 'lucide-react';
 import { api } from '../lib/api';
+import { voiceAudio } from '../lib/voiceAudio';
 import { motion } from 'framer-motion';
 
 interface Agent {
@@ -85,20 +86,28 @@ export const AgentStudio: React.FC = () => {
   };
 
   const handleTestVoice = () => {
-    setIsPlayingVoice(true);
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(selectedAgent.first_message);
-      utterance.rate = selectedAgent.speed || 1.05;
-      const voices = window.speechSynthesis.getVoices();
-      const indianVoice = voices.find(v => v.lang.includes('IN') || v.name.includes('India')) || voices[0];
-      if (indianVoice) utterance.voice = indianVoice;
-      utterance.onend = () => setIsPlayingVoice(false);
-      utterance.onerror = () => setIsPlayingVoice(false);
-      window.speechSynthesis.speak(utterance);
-    } else {
-      setTimeout(() => setIsPlayingVoice(false), 2500);
+    if (isPlayingVoice) {
+      voiceAudio.stopAll();
+      setIsPlayingVoice(false);
+      return;
     }
+
+    setIsPlayingVoice(true);
+
+    // Map selected dialect to studio-mastered neural audio
+    const audioMap: Record<string, string> = {
+      hinglish: '/audio/hinglish_demo.mp3',
+      telugu: '/audio/telugu_demo.mp3',
+      hindi: '/audio/hindi_demo.mp3',
+      tamil: '/audio/tamil_demo.mp3',
+      kannada: '/audio/kannada_demo.mp3',
+    };
+
+    const targetAudio = audioMap[selectedAgent.language.toLowerCase()] || '/audio/hinglish_demo.mp3';
+
+    voiceAudio.playAudio(targetAudio, () => {
+      setIsPlayingVoice(false);
+    });
   };
 
   return (

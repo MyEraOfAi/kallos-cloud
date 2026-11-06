@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, LayoutDashboard, Users, History, CreditCard, Globe, ChevronRight, Zap, Sparkles } from 'lucide-react';
+import { Mic, LayoutDashboard, Users, History, CreditCard, Globe, ChevronRight, Zap, Sparkles, Megaphone, Network } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface SidebarProps {
@@ -11,6 +11,8 @@ const nav = [
   { id: 'cockpit', icon: LayoutDashboard, label: 'Live Cockpit', badge: 'Active' },
   { id: 'agents', icon: Mic, label: 'Agent Studio' },
   { id: 'leads', icon: Users, label: 'Lead Center' },
+  { id: 'campaigns', icon: Megaphone, label: 'Bulk Campaigns' },
+  { id: 'integrations', icon: Network, label: 'Integrations' },
   { id: 'history', icon: History, label: 'Call History' },
   { id: 'billing', icon: CreditCard, label: 'Wallet & Billing' },
 ];

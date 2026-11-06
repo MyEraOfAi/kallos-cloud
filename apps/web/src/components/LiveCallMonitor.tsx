@@ -3,6 +3,7 @@ import { Mic, PhoneOff, UserCheck, Radio, Volume2, ShieldAlert, Activity, PhoneC
 import { TranscriptEntry } from '../types';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/api';
+import { voiceAudio } from '../lib/voiceAudio';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const INITIAL_TRANSCRIPTS: TranscriptEntry[] = [
@@ -41,24 +42,13 @@ export const LiveCallMonitor: React.FC = () => {
     return () => clearInterval(timer);
   }, [isCallActive]);
 
-  // Helper to synthesize agent's speech using browser speech engine
-  const speakAsAgent = (text: string) => {
-    if (isMuted || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-
-    const voices = window.speechSynthesis.getVoices();
-    const indianVoice = voices.find(v => v.lang.includes('IN') || v.name.includes('India')) || voices[0];
-    if (indianVoice) utterance.voice = indianVoice;
-
-    utterance.onstart = () => setIsAiSpeaking(true);
-    utterance.onend = () => setIsAiSpeaking(false);
-    utterance.onerror = () => setIsAiSpeaking(false);
-
-    window.speechSynthesis.speak(utterance);
+  // Helper to synthesize agent's speech using studio-grade neural voice clips
+  const speakAsAgent = (audioPath: string) => {
+    if (isMuted) return;
+    setIsAiSpeaking(true);
+    voiceAudio.playAudio(audioPath, () => {
+      setIsAiSpeaking(false);
+    });
   };
 
   // Start Real-Time Spoken Phone Call via Microphone & Backend Trunk
@@ -66,6 +56,9 @@ export const LiveCallMonitor: React.FC = () => {
     setIsCallActive(true);
     setCallDuration(1);
     
+    // Play telecom ringback tone
+    voiceAudio.startRinging();
+
     try {
       const resp = await api.triggerCall({
         toNumber: '+91 98765 43210',
@@ -74,14 +67,19 @@ export const LiveCallMonitor: React.FC = () => {
       if (resp?.sessionId) setActiveSessionId(resp.sessionId);
     } catch (e) {}
 
-    const openingGreeting = "Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi 2 minute baat kar sakte hain?";
-    const initialEntry: TranscriptEntry = {
-      role: 'agent',
-      text: openingGreeting,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    };
-    setTranscripts([initialEntry]);
-    speakAsAgent(openingGreeting);
+    // Simulate 1.6s ring before pick up
+    setTimeout(async () => {
+      await voiceAudio.playPickup();
+
+      const openingGreeting = "Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi do minute baat kar sakte hain?";
+      const initialEntry: TranscriptEntry = {
+        role: 'agent',
+        text: openingGreeting,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+      setTranscripts([initialEntry]);
+      speakAsAgent('/audio/agent_priya_intro.mp3');
+    }, 1600);
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -118,15 +116,18 @@ export const LiveCallMonitor: React.FC = () => {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const userEntry: TranscriptEntry = { role: 'user', text: userText, timestamp: time };
 
-    let agentReply = "The 3BHK corner units start at 1.35 Crore all-inclusive with private terrace access. Would Saturday at 11:30 AM work for an in-person walkthrough?";
+    let agentReply = "Hamare 3BHK corner apartments 1.35 Crore all-inclusive se start hote hain with double parking. Kya Saturday 11:30 AM walkthrough finalize karein?";
+    let audioFile = '/audio/agent_priya_pricing.mp3';
     const u = userText.toLowerCase();
 
     if (u.includes('price') || u.includes('cost') || u.includes('budget') || u.includes('kitna') || u.includes('rate')) {
-      agentReply = "Our 3BHK corner apartments start from 1.35 Crore all-inclusive with double parking. Shall we schedule a site visit this Saturday?";
-      setSentiment(0.88);
+      agentReply = "Hamare 3BHK corner apartments 1.35 Crore all-inclusive se start hote hain with double parking. Kya Saturday 11:30 AM walkthrough finalize karein?";
+      audioFile = '/audio/agent_priya_pricing.mp3';
+      setSentiment(0.92);
     } else if (u.includes('yes') || u.includes('sure') || u.includes('saturday') || u.includes('okay') || u.includes('haan')) {
-      agentReply = "Confirmed for Saturday 11:30 AM! I have just dispatched your digital gate pass and location pin to your WhatsApp. See you there!";
-      setSentiment(0.98);
+      agentReply = "Bahut badhiya! Maine Saturday 11:30 AM ka VIP slot book kar diya hai aur digital pass aapke WhatsApp par bhej diya hai. Dhanyavaad!";
+      audioFile = '/audio/agent_priya_confirm.mp3';
+      setSentiment(0.99);
       // Dispatch WhatsApp pass via API
       api.dispatchWhatsApp({
         leadPhone: '+91 98765 43210',
@@ -135,8 +136,9 @@ export const LiveCallMonitor: React.FC = () => {
         property: 'Horizon Residences Whitefield'
       });
     } else if (u.includes('no') || u.includes('busy') || u.includes('later')) {
-      agentReply = "Understood! I have dropped the complete PDF brochure and floor plans on your WhatsApp so you can review anytime. Have a great day!";
-      setSentiment(0.55);
+      agentReply = "Koi baat nahi sir, main samajh sakti hoon. Maine property brochure aur pricing sheet aapke WhatsApp par bhej di hai. Have a wonderful day!";
+      audioFile = '/audio/agent_priya_busy.mp3';
+      setSentiment(0.60);
     }
 
     const agentEntry: TranscriptEntry = {
@@ -146,7 +148,7 @@ export const LiveCallMonitor: React.FC = () => {
     };
 
     setTranscripts(prev => [...prev, userEntry, agentEntry]);
-    speakAsAgent(agentReply);
+    speakAsAgent(audioFile);
   };
 
   // Hang Up and Save Call Record to Supabase & API Gateway
@@ -154,7 +156,7 @@ export const LiveCallMonitor: React.FC = () => {
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch (e) {}
     }
-    window.speechSynthesis?.cancel();
+    voiceAudio.stopAll();
     setIsCallActive(false);
     setIsAiSpeaking(false);
 

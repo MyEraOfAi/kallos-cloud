@@ -6,6 +6,8 @@ import { AgentStudio } from './components/AgentStudio';
 import { LeadCenter } from './components/LeadCenter';
 import { CallLogs } from './components/CallLogs';
 import { BillingModal } from './components/BillingModal';
+import { CampaignsManager } from './components/CampaignsManager';
+import { IntegrationsHub } from './components/IntegrationsHub';
 import { Globe, Database, Radio } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -100,6 +102,8 @@ export function App() {
               )}
               {currentTab === 'agents' && <AgentStudio />}
               {currentTab === 'leads' && <LeadCenter />}
+              {currentTab === 'campaigns' && <CampaignsManager />}
+              {currentTab === 'integrations' && <IntegrationsHub />}
               {currentTab === 'history' && <CallLogs />}
               {currentTab === 'billing' && <BillingModal />}
             </motion.div>
