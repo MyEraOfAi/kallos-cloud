@@ -1,32 +1,68 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
+import { db } from '../services/db.js';
 
 export const billingRouter: Router = Router();
 
-// In-memory ledger fallback for fast local demonstration
-let currentWalletBalance = 12450.00;
-const transactionLedger: any[] = [
-  { id: 'TXN-9021', type: 'Outbound Call Usage', desc: '14 Calls · Real Estate Instant Lead Qualifier', amount: '- ₹ 84.50', time: '12 mins ago', status: 'Settled' },
-  { id: 'TXN-9020', type: 'Inbound Reception', desc: '8 Calls · Dedicated Bangalore Virtual Line', amount: '- ₹ 54.40', time: '1 hr ago', status: 'Settled' },
-  { id: 'TXN-9019', type: 'Razorpay Auto-Recharge', desc: 'UPI Auto-debit · Axis Bank · Ref 849102', amount: '+ ₹ 5,000.00', time: 'Yesterday, 4:30 PM', status: 'Completed' },
-  { id: 'TXN-9018', type: 'Number Rental', desc: 'Dedicated +91 80 4567 8901 (Monthly recurring)', amount: '- ₹ 649.00', time: '01 Nov 2026', status: 'Settled' }
-];
+// Ensure billing table exists in SQLite
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wallet (
+    id TEXT PRIMARY KEY,
+    balance_inr REAL DEFAULT 500.0,
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    desc TEXT NOT NULL,
+    amount TEXT NOT NULL,
+    status TEXT DEFAULT 'Completed',
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
+// Initialize welcome trial credits if wallet is empty
+const walletRow = db.prepare('SELECT balance_inr FROM wallet WHERE id = ?').get('primary') as { balance_inr: number } | undefined;
+if (!walletRow) {
+  db.prepare('INSERT INTO wallet (id, balance_inr) VALUES (?, ?)').run('primary', 500.0);
+  db.prepare(`
+    INSERT INTO transactions (id, type, desc, amount, status)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(
+    'TXN-INIT-01',
+    'Platform Onboarding Credit',
+    'Free Trial Calling Credits for Real Estate Pilot',
+    '+ ₹ 500.00',
+    'Completed'
+  );
+}
+
+function getWalletBalance(): number {
+  const row = db.prepare('SELECT balance_inr FROM wallet WHERE id = ?').get('primary') as { balance_inr: number } | undefined;
+  return row ? row.balance_inr : 0;
+}
+
+function updateWalletBalance(newBal: number) {
+  db.prepare('UPDATE wallet SET balance_inr = ?, updated_at = datetime("now") WHERE id = ?').run(newBal, 'primary');
+}
 
 // GET /api/v1/billing/wallet - Current calling credits
 billingRouter.get('/wallet', (_req: Request, res: Response) => {
-  const standardMinsAvailable = Math.floor(currentWalletBalance / 5.00);
-  const regionalMinsAvailable = Math.floor(currentWalletBalance / 6.80);
+  const balance = getWalletBalance();
+  const standardMinsAvailable = Math.floor(balance / 5.00);
+  const regionalMinsAvailable = Math.floor(balance / 6.80);
 
   return res.json({
-    balanceInr: currentWalletBalance,
+    balanceInr: balance,
     currency: 'INR',
     minutesAvailable: {
       standardVoice: standardMinsAvailable,
       regionalVoice: regionalMinsAvailable
     },
     autoRecharge: {
-      enabled: true,
-      thresholdInr: 2000.00,
+      enabled: false,
+      thresholdInr: 1000.00,
       rechargeAmountInr: 5000.00
     }
   });
@@ -72,31 +108,43 @@ billingRouter.post('/razorpay/verify', (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Invalid payment signature verification failed' });
   }
 
-  // Credit user wallet balance
-  currentWalletBalance += Number(amount);
-  const newTx = {
-    id: `TXN-${Date.now().toString().slice(-4)}`,
-    type: 'Razorpay Instant Top-up',
-    desc: `Prepaid Calling Credits · Order ${razorpay_order_id || 'Direct'}`,
-    amount: `+ ₹ ${Number(amount).toLocaleString('en-IN')}.00`,
-    time: 'Just now',
-    status: 'Completed'
-  };
-  transactionLedger.unshift(newTx);
+  // Credit user wallet balance in SQLite
+  const current = getWalletBalance();
+  const updatedBalance = current + Number(amount);
+  updateWalletBalance(updatedBalance);
 
-  console.log(`[Billing] Credited ₹${amount} to wallet. New Balance: ₹${currentWalletBalance}`);
+  const txId = `TXN-${Date.now().toString().slice(-4)}`;
+  db.prepare(`
+    INSERT INTO transactions (id, type, desc, amount, status)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(
+    txId,
+    'Razorpay Instant Top-up',
+    `Prepaid Calling Credits • Order ${razorpay_order_id || 'Direct'}`,
+    `+ ₹ ${Number(amount).toLocaleString('en-IN')}.00`,
+    'Completed'
+  );
+
+  console.log(`[Billing] Credited ₹${amount} to wallet. New Balance: ₹${updatedBalance}`);
 
   return res.json({
     status: 'verified',
-    newBalanceInr: currentWalletBalance,
-    transaction: newTx
+    newBalanceInr: updatedBalance,
+    transaction: {
+      id: txId,
+      type: 'Razorpay Instant Top-up',
+      amount: `+ ₹ ${Number(amount).toLocaleString('en-IN')}.00`,
+      time: 'Just now',
+      status: 'Completed'
+    }
   });
 });
 
 // GET /api/v1/billing/transactions - Ledger transactions
 billingRouter.get('/transactions', (_req: Request, res: Response) => {
+  const rows = db.prepare('SELECT id, type, desc, amount, status, created_at as time FROM transactions ORDER BY created_at DESC LIMIT 50').all();
   return res.json({
-    count: transactionLedger.length,
-    transactions: transactionLedger
+    count: rows.length,
+    transactions: rows
   });
 });

@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { dbGetLeads, dbInsertLead, dbUpdateLeadStatus } from '../services/supabase.js';
+import { getLeads, insertLead, updateLeadStatus, deleteLead, clearAllLeads } from '../services/db.js';
 
 export const leadsRouter: Router = Router();
 
@@ -51,24 +51,21 @@ leadsRouter.post('/webhook', async (req: Request, res: Response) => {
     const cleanedPhone = phone.replace(/[^\d+]/g, '');
     const formattedPhone = cleanedPhone.startsWith('+') ? cleanedPhone : `+91${cleanedPhone.slice(-10)}`;
 
-    const savedLead = await dbInsertLead({
-      phone_number: formattedPhone,
-      first_name: name || 'Prospective Buyer',
-      lead_source: source,
-      custom_variables: {
-        property: property || 'Residential 3BHK',
-        budget: budget || '₹ 1.25 Cr - 1.50 Cr',
-        ingested_at: new Date().toISOString()
-      },
+    const savedLead = insertLead({
+      name: name || 'Prospective Buyer',
+      phone: formattedPhone,
+      source,
+      property: property || '3BHK Luxury Residence',
+      budget: budget || '₹1.25 Cr - ₹1.75 Cr',
       status: 'pending'
     });
 
-    console.log(`[Webhook] Ingested Lead: ${name || 'Lead'} (${formattedPhone}) via ${source} -> Queued for <18s auto-dialer.`);
+    console.log(`[Webhook] Ingested Real Lead: ${name || 'Lead'} (${formattedPhone}) via ${source} -> Queued for <18s auto-dialer.`);
 
     return res.status(201).json({
       status: 'queued',
       message: 'Lead ingested and queued for autonomous dialing (<18s target)',
-      lead: savedLead || { phone: formattedPhone, name, source },
+      lead: savedLead,
       speed_to_lead_sla: '<18s'
     });
   } catch (err: any) {
@@ -77,34 +74,47 @@ leadsRouter.post('/webhook', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/v1/leads - Fetch all leads with optional filtering
-leadsRouter.get('/', async (req: Request, res: Response) => {
+// GET /api/v1/leads - Fetch real client leads with optional status filter
+leadsRouter.get('/', (req: Request, res: Response) => {
   try {
     const status = req.query.status as string | undefined;
-    const limit = Number(req.query.limit) || 50;
+    const limit = Number(req.query.limit) || 100;
 
-    const leads = await dbGetLeads(limit, status);
-    if (leads) {
-      return res.json({ count: leads.length, leads });
+    const leads = getLeads(status, limit);
+    return res.json({ count: leads.length, leads });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/v1/leads - Manual Lead Intake
+leadsRouter.post('/', (req: Request, res: Response) => {
+  try {
+    const { name, phone, property, budget, source } = req.body;
+    if (!phone) {
+      return res.status(400).json({ error: 'Phone number is required' });
     }
 
-    // Fallback sample data if DB is temporarily disconnected
-    return res.json({
-      count: 4,
-      leads: [
-        { id: 'L-101', name: 'Rahul Sharma', phone: '+91 98765 43210', source: 'Meta Ads Webhook', property: '3BHK Whitefield Premium', budget: '₹ 1.35 Cr', status: 'meeting_booked', time: '2 mins ago' },
-        { id: 'L-102', name: 'Suresh Reddy', phone: '+91 99887 76655', source: '99acres Portal Lead', property: '2BHK Gachibowli Gated', budget: '₹ 85 Lakhs', status: 'called_interested', time: '14 mins ago' },
-        { id: 'L-103', name: 'Pooja Verma', phone: '+91 98112 23344', source: 'Google Ads Search Form', property: 'Luxury Villa Kokapet', budget: '₹ 2.5 Cr', status: 'pending', time: 'Just now' },
-        { id: 'L-104', name: 'Ankit Gupta', phone: '+91 97654 32109', source: 'Housing.com API', property: 'Commercial Office Space', budget: '₹ 3.0 Cr', status: 'unreachable', time: '1 hr ago' }
-      ]
+    const cleanedPhone = phone.replace(/[^\d+]/g, '');
+    const formattedPhone = cleanedPhone.startsWith('+') ? cleanedPhone : `+91${cleanedPhone.slice(-10)}`;
+
+    const lead = insertLead({
+      name: name || 'Direct Prospect',
+      phone: formattedPhone,
+      source: source || 'Dashboard Manual Entry',
+      property: property || '3BHK Luxury Residence',
+      budget: budget || '₹1.25 Cr - ₹1.75 Cr',
+      status: 'pending'
     });
+
+    return res.status(201).json({ status: 'created', lead });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
 });
 
 // POST /api/v1/leads/batch - Bulk CSV Pipeline Upload
-leadsRouter.post('/batch', async (req: Request, res: Response) => {
+leadsRouter.post('/batch', (req: Request, res: Response) => {
   try {
     const { items } = req.body;
     if (!Array.isArray(items) || items.length === 0) {
@@ -112,15 +122,20 @@ leadsRouter.post('/batch', async (req: Request, res: Response) => {
     }
 
     let insertedCount = 0;
+    const insertedLeads = [];
     for (const item of items) {
       if (item.phone) {
-        await dbInsertLead({
-          phone_number: item.phone,
-          first_name: item.name || 'Batch Lead',
-          lead_source: 'CSV Bulk Upload',
-          custom_variables: { property: item.property, budget: item.budget },
+        const cleanedPhone = String(item.phone).replace(/[^\d+]/g, '');
+        const formattedPhone = cleanedPhone.startsWith('+') ? cleanedPhone : `+91${cleanedPhone.slice(-10)}`;
+        const lead = insertLead({
+          name: item.name || 'Batch Lead',
+          phone: formattedPhone,
+          source: item.source || 'CSV Bulk Upload',
+          property: item.property || '3BHK Luxury Residence',
+          budget: item.budget || '₹1.25 Cr - ₹1.75 Cr',
           status: 'pending'
         });
+        insertedLeads.push(lead);
         insertedCount++;
       }
     }
@@ -128,7 +143,8 @@ leadsRouter.post('/batch', async (req: Request, res: Response) => {
     return res.status(201).json({
       status: 'success',
       inserted: insertedCount,
-      message: `Successfully ingested ${insertedCount} leads into autonomous queue`
+      leads: insertedLeads,
+      message: `Successfully ingested ${insertedCount} real client leads into autonomous queue`
     });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -136,13 +152,33 @@ leadsRouter.post('/batch', async (req: Request, res: Response) => {
 });
 
 // PATCH /api/v1/leads/:id/status
-leadsRouter.patch('/:id/status', async (req: Request, res: Response) => {
+leadsRouter.patch('/:id/status', (req: Request, res: Response) => {
   try {
-    const { status } = req.body;
+    const { status, notes, visit_date } = req.body;
     if (!status) return res.status(400).json({ error: 'status is required' });
 
-    const updated = await dbUpdateLeadStatus(String(req.params.id), status);
+    const updated = updateLeadStatus(String(req.params.id), status, notes, visit_date);
     return res.json({ status: 'updated', lead: updated });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/v1/leads/:id
+leadsRouter.delete('/:id', (req: Request, res: Response) => {
+  try {
+    deleteLead(String(req.params.id));
+    return res.json({ status: 'deleted', id: req.params.id });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/v1/leads - Clear all leads
+leadsRouter.delete('/', (_req: Request, res: Response) => {
+  try {
+    clearAllLeads();
+    return res.json({ status: 'cleared', message: 'All leads removed' });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }

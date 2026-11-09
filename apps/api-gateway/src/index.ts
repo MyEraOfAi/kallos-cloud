@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
+import { initDatabase } from './services/db.js';
 import { isSupabaseLive } from './services/supabase.js';
 import { leadsRouter } from './routes/leads.js';
 import { agentsRouter } from './routes/agents.js';
@@ -14,6 +15,9 @@ import { settingsRouter } from './routes/settings.js';
 import { voiceRouter } from './routes/voice.js';
 
 dotenv.config();
+
+// Initialize Embedded Database for Real Client Data Persistence
+initDatabase();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
