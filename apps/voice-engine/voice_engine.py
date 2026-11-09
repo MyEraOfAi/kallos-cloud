@@ -55,17 +55,82 @@ async def health_check():
 async def text_to_speech(payload: dict):
     text = payload.get("text", "Namaste! Main KallOS AI Voice Assistant hoon.")
     voice_key = payload.get("voice", "hinglish")
+    lang_code = "hi-IN"
+    if "telugu" in voice_key: lang_code = "te-IN"
+    elif "tamil" in voice_key: lang_code = "ta-IN"
+    elif "kannada" in voice_key: lang_code = "kn-IN"
+    elif "hinglish" in voice_key: lang_code = "en-IN"
+
+    # 1. Tier 1: Sarvam AI High-Fidelity Indian Vernacular TTS
+    if SARVAM_API_KEY and len(SARVAM_API_KEY) > 10:
+        try:
+            url = "https://api.sarvam.ai/text-to-speech"
+            headers = {"api-subscription-key": SARVAM_API_KEY, "Content-Type": "application/json"}
+            body = {
+                "inputs": [text],
+                "target_language_code": lang_code,
+                "speaker": "meera",
+                "pitch": 0,
+                "pace": 1.05,
+                "loudness": 1.5,
+                "speech_sample_rate": 16000,
+                "enable_preprocessing": True,
+                "model": "bulbul:v1"
+            }
+            async with httpx.AsyncClient() as client:
+                res = await client.post(url, headers=headers, json=body, timeout=5.0)
+                if res.status_code == 200:
+                    audios = res.json().get("audios", [])
+                    if audios:
+                        audio_data = base64.b64decode(audios[0])
+                        return Response(content=audio_data, media_type="audio/wav")
+        except Exception as e:
+            print(f"[VoiceEngine] Sarvam TTS error, falling back: {e}")
+
+    # 2. Tier 2: OpenAI High-Definition Neural TTS
+    if OPENAI_API_KEY and OPENAI_API_KEY.startswith("sk-"):
+        try:
+            url = "https://api.openai.com/v1/audio/speech"
+            headers = {"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"}
+            body = {
+                "model": "tts-1",
+                "input": text,
+                "voice": "nova",
+                "response_format": "mp3",
+                "speed": 1.05
+            }
+            async with httpx.AsyncClient() as client:
+                res = await client.post(url, headers=headers, json=body, timeout=6.0)
+                if res.status_code == 200:
+                    return Response(content=res.content, media_type="audio/mp3")
+        except Exception as e:
+            print(f"[VoiceEngine] OpenAI TTS error, falling back: {e}")
+
+    # 3. Tier 3: Zero-Key High-Fidelity Indian TTS Fallback
+    try:
+        lang_short = lang_code.split("-")[0]
+        if lang_code == "en-IN": lang_short = "en-IN"
+        url = f"https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl={lang_short}&q={httpx.URL(text)}"
+        headers = {"User-Agent": "Mozilla/5.0"}
+        async with httpx.AsyncClient() as client:
+            res = await client.get(url, headers=headers, timeout=4.0)
+            if res.status_code == 200:
+                return Response(content=res.content, media_type="audio/mp3")
+    except Exception as e:
+        print(f"[VoiceEngine] Google TTS fallback note: {e}")
+
+    # Edge TTS fallback
     selected_voice = VOICE_MAP.get(voice_key, "en-IN-NeerjaExpressiveNeural")
-    
-    communicate = edge_tts.Communicate(text, selected_voice, rate="+5%", pitch="+0Hz")
-    audio_buffer = io.BytesIO()
-    
-    async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
-            audio_buffer.write(chunk["data"])
-            
-    audio_buffer.seek(0)
-    return Response(content=audio_buffer.read(), media_type="audio/mp3")
+    try:
+        communicate = edge_tts.Communicate(text, selected_voice, rate="+5%", pitch="+0Hz")
+        audio_buffer = io.BytesIO()
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio_buffer.write(chunk["data"])
+        audio_buffer.seek(0)
+        return Response(content=audio_buffer.read(), media_type="audio/mp3")
+    except Exception:
+        return JSONResponse({"status": "error", "message": "TTS synthesis failed"}, status_code=500)
 
 class IntelligentAgentResponder:
     """Conversational reasoning engine with fallback when OpenAI key is absent."""

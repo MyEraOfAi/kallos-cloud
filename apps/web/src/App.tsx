@@ -8,6 +8,7 @@ import { CallLogs } from './components/CallLogs';
 import { BillingModal } from './components/BillingModal';
 import { CampaignsManager } from './components/CampaignsManager';
 import { IntegrationsHub } from './components/IntegrationsHub';
+import { SettingsCenter } from './components/SettingsCenter';
 import { Globe, Database, Radio } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -106,6 +107,7 @@ export function App() {
               {currentTab === 'integrations' && <IntegrationsHub />}
               {currentTab === 'history' && <CallLogs />}
               {currentTab === 'billing' && <BillingModal />}
+              {currentTab === 'settings' && <SettingsCenter />}
             </motion.div>
           </AnimatePresence>
         </main>

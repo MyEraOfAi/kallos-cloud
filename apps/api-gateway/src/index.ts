@@ -10,6 +10,8 @@ import { callsRouter } from './routes/calls.js';
 import { billingRouter } from './routes/billing.js';
 import { whatsappRouter } from './routes/whatsapp.js';
 import { telephonyRouter } from './routes/telephony.js';
+import { settingsRouter } from './routes/settings.js';
+import { voiceRouter } from './routes/voice.js';
 
 dotenv.config();
 
@@ -39,6 +41,8 @@ app.use('/api/v1/calls', callsRouter);
 app.use('/api/v1/billing', billingRouter);
 app.use('/api/v1/whatsapp', whatsappRouter);
 app.use('/api/v1/telephony', telephonyRouter);
+app.use('/api/v1/settings', settingsRouter);
+app.use('/api/v1/voice', voiceRouter);
 
 // Create HTTP Server & Attach WebSocket for Live Telemetry
 const server = http.createServer(app);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, LayoutDashboard, Users, History, CreditCard, Globe, ChevronRight, Zap, Sparkles, Megaphone, Network } from 'lucide-react';
+import { Mic, LayoutDashboard, Users, History, CreditCard, Globe, ChevronRight, Zap, Sparkles, Megaphone, Network, Key } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface SidebarProps {
@@ -15,6 +15,7 @@ const nav = [
   { id: 'integrations', icon: Network, label: 'Integrations' },
   { id: 'history', icon: History, label: 'Call History' },
   { id: 'billing', icon: CreditCard, label: 'Wallet & Billing' },
+  { id: 'settings', icon: Key, label: 'API Keys & Telecom' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => {

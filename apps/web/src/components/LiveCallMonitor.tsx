@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, PhoneOff, UserCheck, Radio, Volume2, ShieldAlert, Activity, PhoneCall, VolumeX } from 'lucide-react';
+import { Mic, PhoneOff, UserCheck, Radio, Volume2, ShieldAlert, Activity, PhoneCall, VolumeX, CheckCircle2, MessageSquare, Sliders } from 'lucide-react';
 import { TranscriptEntry } from '../types';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/api';
@@ -20,8 +20,13 @@ export const LiveCallMonitor: React.FC = () => {
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
-  const [callDuration, setCallDuration] = useState<number>(48);
+  const [callDuration, setCallDuration] = useState<number>(0);
   const [activeSessionId, setActiveSessionId] = useState<string>('CALL_ACTIVE_1');
+  const [targetName, setTargetName] = useState<string>('Rahul Sharma');
+  const [targetPhone, setTargetPhone] = useState<string>('+91 98765 43210');
+  const [selectedAgentName, setSelectedAgentName] = useState<string>('Priya');
+  const [selectedDialect, setSelectedDialect] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada'>('hinglish');
+  const [isPassDispatched, setIsPassDispatched] = useState<boolean>(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -55,30 +60,55 @@ export const LiveCallMonitor: React.FC = () => {
   const handleStartCall = async () => {
     setIsCallActive(true);
     setCallDuration(1);
+    setIsPassDispatched(false);
     
     // Play telecom ringback tone
     voiceAudio.startRinging();
 
     try {
       const resp = await api.triggerCall({
-        toNumber: '+91 98765 43210',
-        agentId: 'priya'
+        toNumber: targetPhone,
+        agentId: selectedAgentName.toLowerCase()
       });
       if (resp?.sessionId) setActiveSessionId(resp.sessionId);
     } catch (e) {}
+
+    const audioMap: Record<string, { audio: string; text: string }> = {
+      hinglish: {
+        audio: '/audio/agent_priya_intro.mp3',
+        text: `Namaste ${targetName.split(' ')[0]} ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi do minute baat kar sakte hain?`
+      },
+      telugu: {
+        audio: '/audio/telugu_demo.mp3',
+        text: `Namaskaram ${targetName.split(' ')[0]} garu! Nenu Kavya ni, Fortune Heights nundi call chestunnanu. 2BHK flat kosam query pettaru kada?`
+      },
+      hindi: {
+        audio: '/audio/hindi_demo.mp3',
+        text: `Namaste ${targetName.split(' ')[0]} ji! Main Vikram bol raha hoon Apex Capital se. Aapke loan documentation ke regarding call kiya hai.`
+      },
+      tamil: {
+        audio: '/audio/tamil_demo.mp3',
+        text: `Vanakkam ${targetName.split(' ')[0]} sir! Naan Ananya pesuren Vertex Motors-la irundhu. EV SUV test drive slot confirm pannikkalaama?`
+      },
+      kannada: {
+        audio: '/audio/kannada_demo.mp3',
+        text: `Namaskara ${targetName.split(' ')[0]} avare! Sneha illi, MedLife Clinic indha call maadta iddeve. Doctor consultation confirm maadalu call maadidvi.`
+      }
+    };
+
+    const scenario = audioMap[selectedDialect] || audioMap.hinglish;
 
     // Simulate 1.6s ring before pick up
     setTimeout(async () => {
       await voiceAudio.playPickup();
 
-      const openingGreeting = "Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi do minute baat kar sakte hain?";
       const initialEntry: TranscriptEntry = {
         role: 'agent',
-        text: openingGreeting,
+        text: scenario.text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       };
       setTranscripts([initialEntry]);
-      speakAsAgent('/audio/agent_priya_intro.mp3');
+      speakAsAgent(scenario.audio);
     }, 1600);
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -128,9 +158,10 @@ export const LiveCallMonitor: React.FC = () => {
       agentReply = "Bahut badhiya! Maine Saturday 11:30 AM ka VIP slot book kar diya hai aur digital pass aapke WhatsApp par bhej diya hai. Dhanyavaad!";
       audioFile = '/audio/agent_priya_confirm.mp3';
       setSentiment(0.99);
+      setIsPassDispatched(true);
       // Dispatch WhatsApp pass via API
       api.dispatchWhatsApp({
-        leadPhone: '+91 98765 43210',
+        leadPhone: targetPhone,
         passType: 'VIP_Walkthrough_Pass',
         visitDate: 'Saturday 11:30 AM',
         property: 'Horizon Residences Whitefield'
@@ -193,6 +224,57 @@ export const LiveCallMonitor: React.FC = () => {
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 font-sans">
+      {/* Dial Setup & Target Configuration Bar */}
+      <div className="p-4 rounded-2xl bg-[#0A0D18] border border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+            <Sliders className="w-3.5 h-3.5 text-cyan-400" /> Outbound Target:
+          </span>
+          <input
+            type="text"
+            value={targetName}
+            disabled={isCallActive}
+            onChange={(e) => setTargetName(e.target.value)}
+            placeholder="Lead Name"
+            className="bg-white/[0.04] border border-white/[0.1] rounded-xl px-3 py-1.5 text-white w-32 focus:outline-none focus:border-cyan-400"
+          />
+          <input
+            type="text"
+            value={targetPhone}
+            disabled={isCallActive}
+            onChange={(e) => setTargetPhone(e.target.value)}
+            placeholder="+91 Mobile Number"
+            className="bg-white/[0.04] border border-white/[0.1] rounded-xl px-3 py-1.5 text-cyan-300 w-40 focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 text-[10px] uppercase">Dialect:</span>
+          <select
+            value={selectedDialect}
+            disabled={isCallActive}
+            onChange={(e: any) => {
+              setSelectedDialect(e.target.value);
+              const names: Record<string, string> = {
+                hinglish: 'Priya',
+                telugu: 'Kavya',
+                hindi: 'Vikram',
+                tamil: 'Ananya',
+                kannada: 'Sneha'
+              };
+              setSelectedAgentName(names[e.target.value] || 'Priya');
+            }}
+            className="bg-[#070A14] border border-white/[0.1] rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-cyan-400"
+          >
+            <option value="hinglish">Priya (Hinglish Closer)</option>
+            <option value="telugu">Kavya (Telugu Specialist)</option>
+            <option value="hindi">Vikram (Urban Hindi)</option>
+            <option value="tamil">Ananya (Chennai Tamil)</option>
+            <option value="kannada">Sneha (Bengaluru Kannada)</option>
+          </select>
+        </div>
+      </div>
+
       {/* Live Telephony Banner */}
       <div className="rounded-3xl bg-gradient-to-r from-[#0C101C] via-[#090D18] to-[#070A14] border border-white/[0.08] p-6 shadow-2xl relative overflow-hidden group">
         <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/[0.05] rounded-full blur-3xl pointer-events-none" />
@@ -212,9 +294,9 @@ export const LiveCallMonitor: React.FC = () => {
 
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">Rahul Sharma</h2>
+                <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">{targetName}</h2>
                 <span className="font-mono text-xs text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/25 font-medium tabular-nums">
-                  +91 98765 43210
+                  {targetPhone}
                 </span>
                 <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border font-mono ${
                   isCallActive 
@@ -225,9 +307,9 @@ export const LiveCallMonitor: React.FC = () => {
                 </span>
               </div>
               <div className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-                <span>Agent: <strong className="text-slate-200">Priya (Hinglish Closer)</strong></span>
+                <span>Agent: <strong className="text-slate-200">{selectedAgentName} ({selectedDialect})</strong></span>
                 <span className="text-slate-600">·</span>
-                <span className="text-cyan-400/90 font-mono text-[11px]">Metro Dialect</span>
+                <span className="text-cyan-400/90 font-mono text-[11px]">Regional Accent</span>
                 <span className="text-slate-600">·</span>
                 <span className="font-mono text-slate-300 tabular-nums">Duration: {callDuration}s</span>
               </div>
@@ -311,6 +393,50 @@ export const LiveCallMonitor: React.FC = () => {
           <div ref={bottomRef} />
         </div>
       </div>
+
+      {/* Interactive In-Call Test Responses & WhatsApp Pass Notification */}
+      {isCallActive && (
+        <div className="p-4 rounded-2xl bg-[#080B14] border border-cyan-500/25 space-y-3">
+          <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between">
+            <span>Click to test agent objection handling or speak into microphone:</span>
+            <span className="text-cyan-400 font-bold">Natural Voice Audio Active</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button
+              onClick={() => handleUserSpoke("Corner 3BHK flats ka price kitna hai all-inclusive?")}
+              className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-slate-200 text-left font-mono hover:border-cyan-400 transition"
+            >
+              "3BHK Price kitna hai?"
+            </button>
+            <button
+              onClick={() => handleUserSpoke("Haan Saturday 11:30 AM walkthrough slot finalize kar dijiye.")}
+              className="p-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-xs text-cyan-300 text-left font-mono transition"
+            >
+              "Saturday 11:30 AM confirm"
+            </button>
+            <button
+              onClick={() => handleUserSpoke("Main abhi meeting mein hoon, baad mein brochure dekhunga.")}
+              className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-slate-300 text-left font-mono hover:border-slate-500 transition"
+            >
+              "Abhi busy hoon, baad mein"
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isPassDispatched && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>WhatsApp VIP Gate Pass & Location Pin Dispatched to {targetPhone}</span>
+          </div>
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        </motion.div>
+      )}
 
       {/* Control Actions Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
