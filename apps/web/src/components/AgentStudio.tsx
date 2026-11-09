@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Check, Volume2, Save, Plus, Bot, Play } from 'lucide-react';
+import { Check, Volume2, Save, Plus, Bot, Play, X, Sparkles } from 'lucide-react';
 import { api } from '../lib/api';
 import { voiceAudio } from '../lib/voiceAudio';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Agent {
   id: string;
@@ -56,6 +56,80 @@ export const AgentStudio: React.FC = () => {
   const [selectedAgent, setSelectedAgent] = useState<Agent>(agents[0]);
   const [isSaved, setIsSaved] = useState(false);
   const [isPlayingVoice, setIsPlayingVoice] = useState(false);
+  const [isHireModalOpen, setIsHireModalOpen] = useState(false);
+
+  const cannedTemplates = [
+    {
+      title: 'Real Estate: New Enquiries',
+      role: 'Property Site Visit Closer',
+      mode: 'instant_lead' as const,
+      lang: 'hinglish',
+      prompt: 'Call every new property enquiry within 18 seconds. Ask which area they are looking in, budget range, and whether for self-use or investment. Secure Saturday 11:30 AM site walkthrough and dispatch WhatsApp digital gate pass.',
+      firstMessage: 'Namaste! Main Horizon Residences Whitefield se Priya baat kar rahi hoon. Aapne humare 3BHK flats ke regarding query daali thi. Kya aap 2 minute baat kar sakte hain?'
+    },
+    {
+      title: 'Real Estate: Post-Visit Followup',
+      role: 'Client Feedback Specialist',
+      mode: 'bulk_campaign' as const,
+      lang: 'hinglish',
+      prompt: 'Call buyers who visited the project recently. Ask their thoughts on layout, price, and handover date. If comparing with other builders, resolve concerns and offer a personalized pricing sheet.',
+      firstMessage: 'Namaste! Main Horizon Residences se bol rahi hoon. Aapne recently hamara site visit kiya tha, main feedback lene ke liye call kar rahi hoon.'
+    },
+    {
+      title: 'Real Estate: Wake Up Old List',
+      role: 'Cold List Re-Activator',
+      mode: 'bulk_campaign' as const,
+      lang: 'hinglish',
+      prompt: 'Call previous enquiries who went quiet. Remind them of their initial search, check if they have finalized elsewhere or are still actively looking. Keep calls brief and courteous.',
+      firstMessage: 'Hello, main Whitefield Residences se bol rahi hoon. Aapne kuch time pehle apartment ke regarding enquiry ki thi, kya aap abhi bhi active property search me hain?'
+    },
+    {
+      title: 'BFSI: Loan Approval & KYC',
+      role: 'Credit Advisor & Document Collector',
+      mode: 'instant_lead' as const,
+      lang: 'hindi',
+      prompt: 'Call business owners with pre-approved loans. Inform them of 10.75% reducing interest rates, verify monthly turnover, and dispatch digital KYC checklist to WhatsApp.',
+      firstMessage: 'Namaste! Main Apex Capital se bol raha hoon. Aapke pre-approved business loan ke documentation ke regarding call kiya hai.'
+    },
+    {
+      title: 'Automobile: EV SUV Test Drive',
+      role: 'Showroom VIP Experience Executive',
+      mode: 'instant_lead' as const,
+      lang: 'tamil',
+      prompt: 'Call prospective EV SUV buyers, answer range & battery warranty questions, and reserve a test-drive slot for Sunday 11:00 AM.',
+      firstMessage: 'Vanakkam sir! Naan Vertex Motors-la irundhu pesuren. Pudhiya EV SUV test drive-kaaga enquiry pannirundheenga. Indha Sunday slot confirm pannikkalaama?'
+    },
+    {
+      title: 'E-Commerce: COD Order Verification',
+      role: 'RTO Prevention & Address Verifier',
+      mode: 'bulk_campaign' as const,
+      lang: 'hinglish',
+      prompt: 'Verify shipping address for Cash on Delivery orders over ₹2,500. Confirm recipient availability and estimated delivery slot to prevent delivery failure.',
+      firstMessage: 'Namaste! Main aapke recent online order ke verification ke regarding call kar rahi hoon. Kya delivery address confirm kar sakte hain?'
+    }
+  ];
+
+  const [hireForm, setHireForm] = useState({
+    name: 'Ananya',
+    role: 'Property Site Visit Closer',
+    mode: 'instant_lead' as 'instant_lead' | 'bulk_campaign' | 'inbound_receptionist',
+    language: 'hinglish',
+    system_prompt: cannedTemplates[0].prompt,
+    first_message: cannedTemplates[0].firstMessage,
+    voice_id: 'sarvam_meera_metro',
+    speed: 1.05
+  });
+
+  const handleHireSubmit = async () => {
+    const created: Agent = {
+      id: String(Date.now()),
+      ...hireForm
+    };
+    setAgents(prev => [created, ...prev]);
+    setSelectedAgent(created);
+    await api.saveAgent(created);
+    setIsHireModalOpen(false);
+  };
 
   useEffect(() => {
     async function loadAgents() {
@@ -129,25 +203,11 @@ export const AgentStudio: React.FC = () => {
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          onClick={() => {
-            const newAgent: Agent = {
-              id: String(Date.now()),
-              name: 'New Agent',
-              role: 'Custom Lead Qualifier',
-              mode: 'instant_lead',
-              language: 'hinglish',
-              system_prompt: 'You are an AI representative. Qualify the prospect and book a meeting.',
-              first_message: 'Namaste! Kya main aapse 2 minute baat kar sakta hoon?',
-              voice_id: 'sarvam_meera_metro',
-              speed: 1.0
-            };
-            setAgents([...agents, newAgent]);
-            setSelectedAgent(newAgent);
-          }}
-          className="px-4 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-white border border-white/[0.08] font-semibold text-xs flex items-center gap-2 transition hover:border-cyan-500/35 font-heading"
+          onClick={() => setIsHireModalOpen(true)}
+          className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-cyan-500/25 font-heading"
         >
-          <Plus className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Hire New Specialist</span>
+          <Plus className="w-3.5 h-3.5 text-slate-950" />
+          <span>Hire AI Voice Employee</span>
         </motion.button>
       </div>
 
@@ -315,9 +375,28 @@ export const AgentStudio: React.FC = () => {
 
           {/* System Prompt Instruction */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
-              Persona & Objective Instructions
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                Persona & Objective Instructions
+              </label>
+              {/* Pre-call variables chips */}
+              <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400">
+                <span>Inject:</span>
+                {['{lead_name}', '{property}', '{budget}', '{date}'].map(v => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setSelectedAgent({
+                      ...selectedAgent,
+                      system_prompt: selectedAgent.system_prompt + ` ${v}`
+                    })}
+                    className="px-1.5 py-0.5 rounded bg-white/[0.04] hover:bg-cyan-500/15 hover:text-cyan-300 text-slate-400 transition"
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
             <textarea
               rows={5}
               value={selectedAgent.system_prompt}
@@ -328,6 +407,165 @@ export const AgentStudio: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Hire AI Voice Employee Wizard Modal (Outpero Hire Flow) */}
+      <AnimatePresence>
+        {isHireModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-2xl bg-[#0A0E1A] border border-cyan-500/40 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto scrollbar-thin"
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                    <Bot className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-white font-heading">
+                      Hire a New AI Voice Employee
+                    </h3>
+                    <p className="text-xs text-slate-400 font-mono">
+                      Outpero zero-code deployment: pick a brief template or customize instructions
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsHireModalOpen(false)}
+                  className="p-1 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Canned Templates Row */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-mono text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Choose Canned Brief Template:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {cannedTemplates.map((tpl, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setHireForm({
+                        ...hireForm,
+                        role: tpl.role,
+                        mode: tpl.mode,
+                        language: tpl.lang,
+                        system_prompt: tpl.prompt,
+                        first_message: tpl.firstMessage
+                      })}
+                      className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] hover:border-cyan-500/30 text-left transition space-y-1 group"
+                    >
+                      <div className="font-bold text-xs text-white group-hover:text-cyan-300 font-heading">
+                        {tpl.title}
+                      </div>
+                      <div className="text-[10px] text-slate-400 font-mono truncate">
+                        {tpl.role} · {tpl.lang}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Form Inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-semibold">Employee Name</label>
+                  <input
+                    type="text"
+                    value={hireForm.name}
+                    onChange={(e) => setHireForm({ ...hireForm, name: e.target.value })}
+                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    placeholder="e.g. Priya, Rahul, Kavya"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-semibold">Operating Channel Mode</label>
+                  <select
+                    value={hireForm.mode}
+                    onChange={(e: any) => setHireForm({ ...hireForm, mode: e.target.value })}
+                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="instant_lead">⚡ Instant Lead Follow-Up (&lt;18s)</option>
+                    <option value="bulk_campaign">📣 Bulk Outbound Campaign Dialer</option>
+                    <option value="inbound_receptionist">📞 24/7 Dedicated Receptionist</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-semibold">Language Dialect</label>
+                  <select
+                    value={hireForm.language}
+                    onChange={(e) => setHireForm({ ...hireForm, language: e.target.value })}
+                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400 capitalize"
+                  >
+                    <option value="hinglish">Hinglish (Metro Conversational)</option>
+                    <option value="hindi">Hindi (Standard Respectful)</option>
+                    <option value="telugu">Telugu (Native AP/TS Dialect)</option>
+                    <option value="tamil">Tamil (Chennai Conversational)</option>
+                    <option value="kannada">Kannada (Bengaluru Urban)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-slate-300 font-semibold">Display Role</label>
+                  <input
+                    type="text"
+                    value={hireForm.role}
+                    onChange={(e) => setHireForm({ ...hireForm, role: e.target.value })}
+                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    placeholder="e.g. Real Estate Closer"
+                  />
+                </div>
+              </div>
+
+              {/* Opening Greeting */}
+              <div className="space-y-1.5 text-xs font-mono">
+                <label className="text-slate-300 font-semibold">Opening Greeting</label>
+                <input
+                  type="text"
+                  value={hireForm.first_message}
+                  onChange={(e) => setHireForm({ ...hireForm, first_message: e.target.value })}
+                  className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              {/* System Prompt */}
+              <div className="space-y-1.5 text-xs font-mono">
+                <label className="text-slate-300 font-semibold">Agent Brief & Instructions</label>
+                <textarea
+                  rows={4}
+                  value={hireForm.system_prompt}
+                  onChange={(e) => setHireForm({ ...hireForm, system_prompt: e.target.value })}
+                  className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl p-3.5 text-white focus:outline-none focus:border-cyan-400 leading-relaxed font-sans"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setIsHireModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-mono text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleHireSubmit}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/25"
+                >
+                  Hire Employee
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

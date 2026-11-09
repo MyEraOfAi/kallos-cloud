@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap, Play } from 'lucide-react';
 import { api } from '../lib/api';
 import { motion } from 'framer-motion';
 
@@ -60,6 +60,20 @@ export const LeadCenter: React.FC = () => {
 
   const [isUploading, setIsUploading] = useState(false);
   const [callingLeadId, setCallingLeadId] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'meeting_booked' | 'called_interested'>('all');
+  const [isQueueDialing, setIsQueueDialing] = useState(false);
+
+  const handleDialQueue = async () => {
+    setIsQueueDialing(true);
+    const pending = leads.filter(l => l.status === 'pending');
+    for (const l of pending) {
+      await api.triggerCall({ leadId: l.id, toNumber: l.phone, agentId: 'priya' });
+    }
+    setTimeout(() => {
+      setLeads(prev => prev.map(l => l.status === 'pending' ? { ...l, status: 'meeting_booked' } : l));
+      setIsQueueDialing(false);
+    }, 2500);
+  };
 
   useEffect(() => {
     async function loadLeads() {
@@ -146,11 +160,22 @@ export const LeadCenter: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            onClick={handleDialQueue}
+            disabled={isQueueDialing}
+            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-md shadow-emerald-500/20 font-heading disabled:opacity-50"
+          >
+            <Play className="w-3.5 h-3.5 fill-slate-950" />
+            <span>{isQueueDialing ? 'Dialing Active Queue...' : 'Auto-Dial Pending (<18s)'}</span>
+          </motion.button>
+
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={handleSimulateUpload}
             disabled={isUploading}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-md shadow-cyan-500/20 font-heading"
+            className="px-4 py-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-white border border-white/[0.08] font-semibold text-xs flex items-center gap-2 transition hover:border-cyan-500/35 font-heading"
           >
-            <UploadCloud className="w-4 h-4" />
+            <UploadCloud className="w-4 h-4 text-cyan-400" />
             <span>{isUploading ? 'Ingesting Leads...' : 'Upload Lead CSV'}</span>
           </motion.button>
         </div>
@@ -173,6 +198,29 @@ export const LeadCenter: React.FC = () => {
         </div>
       </div>
 
+      {/* Filters & Queue Status Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+        <div className="flex items-center gap-1.5 bg-[#0A0D18] p-1 rounded-xl border border-white/[0.08]">
+          {(['all', 'pending', 'meeting_booked', 'called_interested'] as const).map(tab => (
+            <button
+              key={tab}
+              onClick={() => setSelectedFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg capitalize transition ${
+                selectedFilter === tab
+                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {tab === 'all' ? 'All Leads' : tab === 'pending' ? 'Pending Queue (<18s)' : tab === 'meeting_booked' ? 'Walkthrough Booked' : 'Warm Leads'}
+            </button>
+          ))}
+        </div>
+
+        <span className="text-slate-500 text-[11px]">
+          Showing {leads.filter(l => selectedFilter === 'all' || l.status === selectedFilter).length} leads
+        </span>
+      </div>
+
       {/* Leads Table */}
       <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
@@ -187,7 +235,7 @@ export const LeadCenter: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06] text-slate-200">
-              {leads.map((lead) => (
+              {leads.filter(l => selectedFilter === 'all' || l.status === selectedFilter).map((lead) => (
                 <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors">
                   <td className="py-4 px-6">
                     <div className="font-bold text-white text-sm font-heading">{lead.name}</div>

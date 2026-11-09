@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Play, Pause, Download, Volume2, ShieldCheck } from 'lucide-react';
+import { Play, Pause, Download, Volume2, Search, Filter, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
+import { voiceAudio } from '../lib/voiceAudio';
 import { motion } from 'framer-motion';
 
 interface CallRecord {
@@ -61,6 +62,32 @@ export const CallLogs: React.FC = () => {
 
   const [selectedCall, setSelectedCall] = useState<CallRecord>(calls[0]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [filterQuery, setFilterQuery] = useState('');
+  const [selectedOutcome, setSelectedOutcome] = useState('all');
+
+  const handleTogglePlayback = () => {
+    if (isPlaying) {
+      voiceAudio.stopAll();
+      setIsPlaying(false);
+    } else {
+      setIsPlaying(true);
+      // Play audio based on agent language
+      const audioPath = selectedCall.agentName.toLowerCase().includes('telugu') 
+        ? '/audio/telugu_demo.mp3' 
+        : '/audio/agent_priya_intro.mp3';
+      voiceAudio.playAudio(audioPath, () => {
+        setIsPlaying(false);
+      });
+    }
+  };
+
+  const filteredCalls = calls.filter(c => {
+    const matchesSearch = c.leadName.toLowerCase().includes(filterQuery.toLowerCase()) || c.phone.includes(filterQuery);
+    const matchesOutcome = selectedOutcome === 'all' || 
+      (selectedOutcome === 'booked' && c.sentiment.toLowerCase().includes('intent')) ||
+      (selectedOutcome === 'warm' && c.sentiment.toLowerCase().includes('warm'));
+    return matchesSearch && matchesOutcome;
+  });
 
   useEffect(() => {
     async function loadSessions() {
@@ -118,17 +145,48 @@ export const CallLogs: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Call Sessions List */}
-        <div className="md:col-span-5 space-y-2.5">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between font-mono">
-            <span>Recent Sessions ({calls.length})</span>
+        <div className="md:col-span-5 space-y-3">
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+            <span>Recent Sessions ({filteredCalls.length})</span>
             <span className="text-emerald-400 font-mono text-[10px] flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               100% Synced
             </span>
           </div>
 
+          {/* Search & Filter Bar */}
+          <div className="space-y-2">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search by name or +91 phone..."
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                className="w-full bg-[#070A14] border border-white/[0.08] rounded-xl px-3.5 py-2 pl-9 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+              />
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+            </div>
+
+            <div className="flex items-center gap-1 text-[11px] font-mono">
+              <Filter className="w-3 h-3 text-slate-500 mr-1" />
+              {(['all', 'booked', 'warm'] as const).map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setSelectedOutcome(tab)}
+                  className={`px-2.5 py-1 rounded-lg capitalize transition ${
+                    selectedOutcome === tab
+                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab === 'all' ? 'All Outcomes' : tab === 'booked' ? 'Confirmed Visit' : 'Warm Followup'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-2.5">
-            {calls.map((call) => {
+            {filteredCalls.map((call) => {
               const isSelected = selectedCall.id === call.id;
               return (
                 <motion.div
@@ -183,7 +241,7 @@ export const CallLogs: React.FC = () => {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setIsPlaying(!isPlaying)}
+                onClick={handleTogglePlayback}
                 className="w-10 h-10 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 flex items-center justify-center transition shadow-sm"
               >
                 {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
