@@ -16,6 +16,7 @@ import {
 } from '../middleware/auth.js';
 import type { JwtVerificationOptions } from '../services/jwt.js';
 import { enqueueMemoryExtractionJob, processPendingMemoryJobs } from '../services/memory/jobWorker.js';
+import { checkUsageLimit, recordUsage } from '../services/billing/entitlementsService.js';
 
 export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
   const router: Router = Router();
@@ -24,6 +25,10 @@ export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerif
 
   router.post('/trigger', requireAuth, requireOrg, requirePermission('calls:trigger'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
+      const admission = checkUsageLimit(req.orgId!, 'monthly_call_minutes', 1, targetDb);
+      if (!admission.allowed) {
+        return res.status(402).json({ error: 'Monthly call minute limit reached', code: 'PLAN_LIMIT_EXCEEDED', ...admission });
+      }
       const { leadId, leadName, toNumber } = req.body || {};
       const destNumber = toNumber || '+919876543210';
       const virtualCallerId = process.env.EXOTEL_VIRTUAL_NUMBER || '+918045678901';
@@ -84,6 +89,19 @@ export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerif
       }
 
       const { jobId } = enqueueMemoryExtractionJob(req.orgId!, sessionId, targetDb);
+      const mins = Math.max(1, Math.ceil((Number(durationSeconds) || 0) / 60));
+      recordUsage(
+        req.orgId!,
+        {
+          usageType: 'monthly_call_minutes',
+          quantity: mins,
+          unit: 'minutes',
+          sourceType: 'call_session',
+          sourceId: sessionId,
+          idempotencyKey: `call_min:${sessionId}`,
+        },
+        targetDb
+      );
       setImmediate(() => {
         try {
           processPendingMemoryJobs(targetDb, 5);

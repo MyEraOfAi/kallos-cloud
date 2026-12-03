@@ -771,6 +771,200 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: '009_billing_subscriptions_and_entitlements',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS billing_plans (
+          id TEXT PRIMARY KEY,
+          code TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          description TEXT,
+          active INTEGER NOT NULL DEFAULT 1,
+          display_order INTEGER NOT NULL DEFAULT 0,
+          default_entitlements_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_prices (
+          id TEXT PRIMARY KEY,
+          plan_id TEXT NOT NULL REFERENCES billing_plans(id) ON DELETE CASCADE,
+          amount_minor INTEGER NOT NULL,
+          currency TEXT NOT NULL DEFAULT 'INR',
+          billing_interval TEXT NOT NULL CHECK(billing_interval IN ('month', 'year', 'one_time')),
+          interval_count INTEGER NOT NULL DEFAULT 1,
+          provider TEXT NOT NULL DEFAULT 'razorpay',
+          provider_plan_id TEXT,
+          effective_from TEXT NOT NULL DEFAULT (datetime('now')),
+          effective_until TEXT,
+          active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_customers (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT UNIQUE NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL DEFAULT 'razorpay',
+          provider_customer_id TEXT,
+          billing_name TEXT,
+          billing_email TEXT,
+          billing_phone TEXT,
+          billing_address TEXT,
+          tax_identifier TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS organization_subscriptions (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          plan_id TEXT NOT NULL REFERENCES billing_plans(id),
+          price_id TEXT NOT NULL REFERENCES billing_prices(id),
+          provider TEXT NOT NULL DEFAULT 'razorpay',
+          provider_customer_id TEXT,
+          provider_subscription_id TEXT UNIQUE,
+          status TEXT NOT NULL DEFAULT 'trialing'
+            CHECK(status IN ('trialing', 'active', 'past_due', 'halted', 'paused', 'cancelled', 'expired', 'incomplete', 'pending')),
+          billing_interval TEXT NOT NULL DEFAULT 'month',
+          currency TEXT NOT NULL DEFAULT 'INR',
+          amount_minor INTEGER NOT NULL DEFAULT 0,
+          current_period_start TEXT NOT NULL DEFAULT (datetime('now')),
+          current_period_end TEXT NOT NULL,
+          trial_start TEXT,
+          trial_end TEXT,
+          next_billing_at TEXT,
+          cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+          cancelled_at TEXT,
+          grace_period_end TEXT,
+          pending_plan_id TEXT REFERENCES billing_plans(id),
+          pending_price_id TEXT REFERENCES billing_prices(id),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_payments (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          subscription_id TEXT REFERENCES organization_subscriptions(id) ON DELETE SET NULL,
+          provider TEXT NOT NULL DEFAULT 'razorpay',
+          provider_order_id TEXT,
+          provider_payment_id TEXT UNIQUE,
+          amount_minor INTEGER NOT NULL,
+          currency TEXT NOT NULL DEFAULT 'INR',
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(status IN ('pending', 'authorized', 'captured', 'failed', 'refunded', 'partially_refunded', 'disputed')),
+          payment_method_category TEXT,
+          failure_code TEXT,
+          failure_description TEXT,
+          captured_at TEXT,
+          refunded_amount_minor INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_invoices (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          subscription_id TEXT REFERENCES organization_subscriptions(id) ON DELETE SET NULL,
+          payment_id TEXT REFERENCES billing_payments(id) ON DELETE SET NULL,
+          invoice_number TEXT UNIQUE NOT NULL,
+          currency TEXT NOT NULL DEFAULT 'INR',
+          subtotal_minor INTEGER NOT NULL,
+          tax_minor INTEGER NOT NULL DEFAULT 0,
+          total_minor INTEGER NOT NULL,
+          invoice_status TEXT NOT NULL DEFAULT 'issued'
+            CHECK(invoice_status IN ('draft', 'issued', 'paid', 'void', 'uncollectible')),
+          billing_period_start TEXT NOT NULL,
+          billing_period_end TEXT NOT NULL,
+          issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+          due_at TEXT,
+          paid_at TEXT,
+          document_reference TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_webhook_events (
+          id TEXT PRIMARY KEY,
+          provider TEXT NOT NULL DEFAULT 'razorpay',
+          provider_event_id TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          payload_hash TEXT NOT NULL,
+          processing_status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(processing_status IN ('pending', 'processed', 'failed', 'ignored')),
+          received_at TEXT NOT NULL DEFAULT (datetime('now')),
+          processed_at TEXT,
+          failure_reason TEXT,
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          UNIQUE(provider, provider_event_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_entitlements (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          feature_code TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          numeric_limit INTEGER,
+          effective_from TEXT NOT NULL DEFAULT (datetime('now')),
+          effective_until TEXT,
+          source TEXT NOT NULL DEFAULT 'plan',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, feature_code)
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_usage_records (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          usage_type TEXT NOT NULL,
+          quantity INTEGER NOT NULL,
+          unit TEXT NOT NULL,
+          period_start TEXT NOT NULL,
+          period_end TEXT NOT NULL,
+          source_type TEXT NOT NULL,
+          source_id TEXT,
+          idempotency_key TEXT,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, idempotency_key)
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_audit_logs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          actor TEXT,
+          action TEXT NOT NULL,
+          previous_value_json TEXT,
+          new_value_json TEXT,
+          source TEXT NOT NULL DEFAULT 'system',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS billing_jobs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          job_type TEXT NOT NULL CHECK(job_type IN ('reconcile_payment', 'webhook_process', 'grace_check', 'trial_expiry')),
+          payload_json TEXT NOT NULL DEFAULT '{}',
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processing', 'completed', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          max_attempts INTEGER NOT NULL DEFAULT 4,
+          last_error TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_bill_prices_plan ON billing_prices(plan_id, active);
+        CREATE INDEX IF NOT EXISTS idx_org_subs_org ON organization_subscriptions(organization_id, status);
+        CREATE INDEX IF NOT EXISTS idx_bill_pay_org ON billing_payments(organization_id, status);
+        CREATE INDEX IF NOT EXISTS idx_bill_pay_order ON billing_payments(provider_order_id);
+        CREATE INDEX IF NOT EXISTS idx_bill_inv_org ON billing_invoices(organization_id, issued_at);
+        CREATE INDEX IF NOT EXISTS idx_bill_ent_org ON billing_entitlements(organization_id, feature_code);
+        CREATE INDEX IF NOT EXISTS idx_bill_usage_period ON billing_usage_records(organization_id, usage_type, period_start, period_end);
+        CREATE INDEX IF NOT EXISTS idx_bill_audit_org ON billing_audit_logs(organization_id, created_at);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {

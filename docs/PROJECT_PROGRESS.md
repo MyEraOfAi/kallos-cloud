@@ -25,3 +25,10 @@
 - Availability, Booking & Voice: `availabilityService.ts` (IANA TZ/DST/buffers), `bookingService.ts` (idempotency/reconciliation/cutoffs), `schedulingWorker.ts`, `routes/scheduling.ts`, `routes/schedulingWebhooks.ts`, `voiceSchedulingTools.ts`.
 - UI: `AppointmentsCenter.tsx`, `IntegrationsHub.tsx` OAuth cards, `Sidebar.tsx`, `App.tsx`.
 - Verified (mocked provider adapters): `apps/api-gateway` `npm test` 23/23 passed (`[Batch 7 Eval] BookingSuccess=1.00 DuplicateRate=0.00 AvgLatencyMs=3.37`), Python `unittest` 6/6 passed, `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors.
+
+
+## Batch 8 — Razorpay Billing, Subscriptions, Usage Metering & Entitlements (Completed 2026-12-03)
+- Migration v9: `billing_plans`, `billing_prices`, `billing_customers`, `organization_subscriptions`, `billing_payments`, `billing_invoices`, `billing_webhook_events`, `billing_entitlements`, `billing_usage_records`, `billing_audit_logs`, `billing_jobs`.
+- Razorpay Provider & Canonical Ledger: `razorpayProvider.ts`, `subscriptionService.ts`, `entitlementsService.ts`, `routes/billing.ts`, `routes/billingWebhooks.ts`.
+- Server-Side Gates & UI: Enforced `voice_agents` and `monthly_call_minutes` limits in `agents.ts` and `calls.ts`; upgraded `BillingModal.tsx` with plan catalog, usage meters, and invoices.
+- Verified (mocked Razorpay adapter): `apps/api-gateway` `npm test` 25/25 passed, Python `unittest` 6/6 passed, `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors.

@@ -13,6 +13,7 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import type { JwtVerificationOptions } from '../services/jwt.js';
+import { checkUsageLimit } from '../services/billing/entitlementsService.js';
 
 export function createAgentsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
   const router: Router = Router();
@@ -33,6 +34,12 @@ export function createAgentsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVeri
       const { id, name, role, mode, language, voice_id, system_prompt, first_message } = req.body || {};
       if (!name || !system_prompt || !first_message) {
         return res.status(400).json({ error: 'name, system_prompt, and first_message are required' });
+      }
+      if (!id) {
+        const decision = checkUsageLimit(req.orgId!, 'voice_agents', 1, targetDb);
+        if (!decision.allowed) {
+          return res.status(402).json({ error: 'Plan limit exceeded for voice agents', code: 'PLAN_LIMIT_EXCEEDED', ...decision });
+        }
       }
       const saved = upsertAgent(
         req.orgId!,

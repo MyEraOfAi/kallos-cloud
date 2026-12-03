@@ -1,235 +1,236 @@
 import { useState, useEffect } from 'react';
-import { CreditCard, Check, ShieldCheck, Zap, Wallet, Sparkles, CheckCircle2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { CreditCard, ShieldCheck, AlertCircle, CheckCircle2, FileText, Gauge, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 
 export const BillingModal: React.FC = () => {
-  const [balance, setBalance] = useState(500);
-  const [selectedPack, setSelectedPack] = useState(5000);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
+  const [plans, setPlans] = useState<any[]>([]);
+  const [subData, setSubData] = useState<any>(null);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const rechargePacks = [
-    { amount: 1000, label: 'Starter Fleet', minutes: '200 call mins', perMin: '₹5.00/min', popular: false, subtitle: 'Ideal for pilot testing' },
-    { amount: 5000, label: 'Growth Scale', minutes: '1,000 call mins', perMin: '₹5.00/min', popular: true, bonus: 'Fast-Track DLT Header Approval', subtitle: 'Most chosen by agencies' },
-    { amount: 15000, label: 'Enterprise Fleet', minutes: '3,200 call mins', perMin: '₹4.68/min', popular: false, bonus: 'Dedicated SIP Trunk + Account Mgr', subtitle: 'High-volume teams' }
-  ];
-
-  const [transactions, setTransactions] = useState<any[]>([]);
-
-  useEffect(() => {
-    async function fetchBillingData() {
-      const wallet = await api.getWallet();
-      if (wallet && typeof wallet.balanceInr === 'number') setBalance(wallet.balanceInr);
-      const txs = await api.getTransactions();
-      if (Array.isArray(txs)) setTransactions(txs);
-    }
-    fetchBillingData();
-  }, []);
-
-  const handleSimulatePayment = async () => {
-    setIsProcessing(true);
+  const loadBilling = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const packId = selectedPack === 15000 ? 'enterprise_fleet' : selectedPack === 5000 ? 'growth_scale' : 'starter';
-      const order = await api.createRazorpayOrder(selectedPack, packId);
-      const orderId = order?.orderId || `order_${Date.now()}`;
-      const fakePaymentId = `pay_${Date.now()}_razorpay`;
-
-      const verifyRes = await api.verifyPayment(orderId, fakePaymentId, selectedPack);
-      if (verifyRes?.newBalanceInr !== undefined) {
-        setBalance(verifyRes.newBalanceInr);
-      } else {
-        setBalance(prev => prev + selectedPack);
-      }
-
-      setSuccessMsg(`Successfully added ₹${selectedPack.toLocaleString('en-IN')} to your calling wallet!`);
-      setTimeout(() => setSuccessMsg(''), 4000);
-
-      const refreshedTxs = await api.getTransactions();
-      if (Array.isArray(refreshedTxs)) setTransactions(refreshedTxs);
-    } catch (e) {
-      console.warn('Payment failed:', e);
+      const [pList, sData, invData] = await Promise.all([
+        api.getBillingPlans(),
+        api.getBillingSubscription(),
+        api.getBillingInvoices(),
+      ]);
+      setPlans(pList);
+      setSubData(sData);
+      setInvoices(invData?.invoices || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load billing details');
     } finally {
-      setIsProcessing(false);
+      setLoading(false);
     }
   };
 
+  useEffect(() => {
+    loadBilling();
+  }, []);
+
+  const handleUpgrade = async (planCode: string) => {
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const checkout = await api.initiatePlanCheckout(planCode, 'subscription');
+      setStatusMsg(
+        `Checkout initiated (${checkout.providerSubscriptionId}). Complete payment in Razorpay Checkout (${checkout.currency} ${(checkout.amountMinor / 100).toLocaleString('en-IN')}).`
+      );
+    } catch (err: any) {
+      setError(err?.message || 'Unable to initiate Razorpay checkout');
+    }
+  };
+
+  const handleCancel = async () => {
+    setError(null);
+    try {
+      await api.cancelBillingSubscription(true);
+      setStatusMsg('Subscription cancellation scheduled at period end.');
+      await loadBilling();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to schedule cancellation');
+    }
+  };
+
+  const subscription = subData?.subscription;
+  const activePlan = subData?.plan;
+  const usageMap = subData?.usage || {};
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6 font-sans pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+    <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
-              Calling Balance & Telecom Billing
+              Subscription, Usage & Billing
             </h1>
             <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
-              Razorpay Secured
+              Razorpay Verified
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Prepaid per-minute telecom billing. No monthly lock-in contracts. Standard ₹5.00/min includes STT, Indian Vernacular TTS, and TRAI carrier trunk fees.
+          <p className="text-xs text-slate-400 mt-1">
+            Canonical organization subscription, server-enforced plan entitlements, and immutable GST-ready invoice history.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20">
-          <ShieldCheck className="w-4 h-4" />
-          <span>GST 18% Tax Compliant</span>
-        </div>
-      </div>
-
-      {/* Wallet Balance Hero Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0D1528] via-[#090E1D] to-[#060810] border border-cyan-500/20 p-6 sm:p-8 shadow-2xl">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-slate-400 text-xs font-mono uppercase tracking-wider">
-              <Wallet className="w-4 h-4 text-cyan-400" />
-              <span>Available Prepaid Calling Balance</span>
-            </div>
-            <div className="text-3xl sm:text-4xl font-extrabold text-white font-mono flex items-baseline gap-2">
-              <span className="text-cyan-400">₹</span>
-              <span>{balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-300 font-mono">
-              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08]">
-                <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                ~{Math.floor(balance / 5.0)} Standard Mins
-              </span>
-              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08]">
-                <Sparkles className="w-3.5 h-3.5 text-teal-400" />
-                ~{Math.floor(balance / 6.8)} Regional Voice Mins
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start md:items-end gap-3">
-            <div className="text-right">
-              <div className="text-[11px] font-mono text-slate-400">Billing Mode</div>
-              <div className="text-sm font-bold text-white font-mono">Real-Time Pay-as-you-Go</div>
-            </div>
-            <div className="text-right">
-              <div className="text-[11px] font-mono text-slate-400">Carrier Trunk Engine</div>
-              <div className="text-xs font-mono text-cyan-300">Exotel PRI + WebRTC Hybrid</div>
-            </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadBilling}
+            className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh
+          </button>
+          <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20">
+            <ShieldCheck className="w-4 h-4" />
+            <span>INR Minor-Unit Ledger</span>
           </div>
         </div>
       </div>
 
-      {successMsg && (
-        <motion.div
-          initial={{ opacity: 0, y: -5 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{successMsg}</span>
-          </div>
-        </motion.div>
+      {error && (
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-mono flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
 
-      {/* Recharge Packs Grid */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold text-white font-heading">Select Calling Credit Top-up</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {rechargePacks.map((pack) => {
-            const isSelected = selectedPack === pack.amount;
-            return (
-              <motion.div
-                key={pack.amount}
-                whileHover={{ scale: 1.01 }}
-                onClick={() => setSelectedPack(pack.amount)}
-                className={`p-5 rounded-2xl cursor-pointer transition relative border flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-cyan-500/[0.08] border-cyan-400 shadow-lg shadow-cyan-500/20'
-                    : 'bg-[#090D18] border-white/[0.07] hover:border-white/[0.15]'
-                }`}
-              >
-                {pack.popular && (
-                  <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-cyan-500 text-slate-950 font-mono font-bold text-[9px] uppercase tracking-wider">
-                    Recommended
-                  </span>
-                )}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-white font-heading">{pack.label}</span>
-                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                      isSelected ? 'border-cyan-400 bg-cyan-400' : 'border-slate-600'
-                    }`}>
-                      {isSelected && <Check className="w-2.5 h-2.5 text-slate-950" />}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-2xl font-extrabold text-white font-mono">
-                      ₹ {pack.amount.toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-[11px] text-cyan-400 font-mono mt-0.5">{pack.minutes} ({pack.perMin})</div>
-                  </div>
-
-                  <p className="text-xs text-slate-400">{pack.subtitle}</p>
-
-                  {pack.bonus && (
-                    <div className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20">
-                      ★ {pack.bonus}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
+      {statusMsg && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-mono flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{statusMsg}</span>
         </div>
-      </div>
+      )}
 
-      {/* Payment Action Bar */}
-      <div className="p-5 rounded-2xl bg-[#090D18] border border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-slate-400">Selected Top-Up Amount</div>
-          <div className="text-lg font-bold text-white font-mono">₹ {selectedPack.toLocaleString('en-IN')} + GST</div>
-        </div>
-
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={handleSimulatePayment}
-          disabled={isProcessing}
-          className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-2 transition shadow-lg shadow-cyan-500/25 disabled:opacity-50 font-heading"
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>{isProcessing ? 'Processing Razorpay...' : `Pay ₹${selectedPack.toLocaleString('en-IN')} via UPI / Netbanking`}</span>
-        </motion.button>
-      </div>
-
-      {/* Transaction History Ledger */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold text-white font-heading">Ledger & Invoices</h3>
-        <div className="rounded-2xl bg-[#090D18] border border-white/[0.07] overflow-hidden">
-          {transactions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500 font-mono">
-              No transactions recorded yet.
+      {!loading && subscription && (
+        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-mono text-slate-400">Current Organization Plan</div>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl font-extrabold text-white font-heading">{activePlan?.name || 'Free Sandbox'}</span>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase border ${
+                subscription.status === 'active' || subscription.status === 'trialing'
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                  : 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+              }`}>
+                {subscription.status}
+              </span>
+              {subscription.cancel_at_period_end === 1 && (
+                <span className="text-[10px] font-mono text-rose-300">(Cancels at period end)</span>
+              )}
             </div>
-          ) : (
-            <div className="divide-y divide-white/[0.05]">
-              {transactions.map((tx: any) => (
-                <div key={tx.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono hover:bg-white/[0.02] transition">
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-white flex items-center gap-2">
-                      <span>{tx.type}</span>
-                      <span className="text-[10px] text-slate-500">({tx.id})</span>
-                    </div>
-                    <div className="text-[11px] text-slate-400">{tx.desc}</div>
-                  </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <span className={`font-bold ${tx.amount.startsWith('+') ? 'text-emerald-400' : 'text-slate-200'}`}>
-                      {tx.amount}
-                    </span>
-                    <span className="text-[10px] text-slate-500">{tx.time}</span>
-                  </div>
-                </div>
-              ))}
+            <div className="text-xs font-mono text-slate-400">
+              Period: {new Date(subscription.current_period_start).toLocaleDateString()} – {new Date(subscription.current_period_end).toLocaleDateString()}
             </div>
+          </div>
+
+          {subscription.status === 'active' && !subscription.cancel_at_period_end && (
+            <button
+              onClick={handleCancel}
+              className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-mono"
+            >
+              Cancel at Period End
+            </button>
           )}
         </div>
+      )}
+
+      {/* Usage Meters */}
+      {Object.keys(usageMap).length > 0 && (
+        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
+            <Gauge className="w-4 h-4 text-cyan-400" />
+            <span>Plan Usage & Entitlements</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {Object.entries(usageMap)
+              .filter(([, u]: any) => u.limit !== null)
+              .map(([code, u]: any) => {
+                const pct = u.limit > 0 ? Math.min(100, Math.round((u.currentUsage / u.limit) * 100)) : 0;
+                return (
+                  <div key={code} className="p-3.5 rounded-xl bg-[#06080F] border border-white/[0.06] space-y-2 text-xs font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-300">{code}</span>
+                      <span className="text-white font-bold">{u.currentUsage} / {u.limit}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                      <div className="h-full bg-cyan-400" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+      {/* Plan Catalog */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {plans.map((p) => {
+          const price = p.prices?.[0];
+          const isCurrent = activePlan?.code === p.code;
+          return (
+            <div key={p.id} className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <div className="text-sm font-bold text-white font-heading">{p.name}</div>
+                <div className="text-2xl font-extrabold text-cyan-300 font-mono">
+                  {price && price.amount_minor > 0 ? `₹${(price.amount_minor / 100).toLocaleString('en-IN')}/mo` : 'Free'}
+                </div>
+                <p className="text-xs text-slate-400">{p.description}</p>
+                <div className="text-[11px] font-mono text-slate-300 space-y-1 pt-2 border-t border-white/[0.06]">
+                  <div>• {p.entitlements.voice_agents} Voice Agents</div>
+                  <div>• {p.entitlements.monthly_call_minutes} Call mins/mo</div>
+                  <div>• {p.entitlements.knowledge_base_documents} KB docs</div>
+                </div>
+              </div>
+              <button
+                disabled={isCurrent || p.code === 'free'}
+                onClick={() => handleUpgrade(p.code)}
+                className={`w-full py-2 rounded-xl text-xs font-bold font-heading flex items-center justify-center gap-1.5 ${
+                  isCurrent
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 cursor-default'
+                    : p.code === 'free'
+                      ? 'bg-white/[0.04] text-slate-500 cursor-default'
+                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>{isCurrent ? 'Current Plan' : p.code === 'free' ? 'Baseline' : 'Subscribe via Razorpay'}</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Invoices */}
+      <div className="rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] overflow-hidden">
+        <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-2 text-sm font-bold text-white font-heading">
+          <FileText className="w-4 h-4 text-cyan-400" />
+          <span>Invoices ({invoices.length})</span>
+        </div>
+        {invoices.length === 0 ? (
+          <div className="p-6 text-center text-xs font-mono text-slate-500">No paid invoices issued yet.</div>
+        ) : (
+          <div className="divide-y divide-white/[0.05]">
+            {invoices.map((inv) => (
+              <div key={inv.id} className="p-4 flex items-center justify-between text-xs font-mono">
+                <div>
+                  <div className="text-white font-bold">{inv.invoice_number}</div>
+                  <div className="text-slate-400">{new Date(inv.issued_at).toLocaleString()}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-emerald-400 font-bold">
+                    {inv.currency} {(inv.total_minor / 100).toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-slate-400 uppercase">{inv.invoice_status}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

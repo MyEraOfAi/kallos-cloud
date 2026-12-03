@@ -21,3 +21,8 @@
 - **Local-Pending + Timeout Reconciliation:** External calendar APIs are not atomic with SQLite; bookings are persisted locally as `pending` first, and provider timeouts enqueue `reconcile_pending` jobs rather than blindly retrying booking creation.
 - **Native Intl Timezone Engine:** Used standard `Intl.DateTimeFormat` for IANA timezone conversion and DST nonexistent-time detection without adding external date dependencies.
 - **Billing Independence:** Appointment booking remains independent of Razorpay/billing (reserved for Batch 8).
+
+
+### Batch 8 Decisions (2026-12-03)
+- **Canonical Minor-Unit Ledger:** All plan prices, payments, and invoices are stored in integer minor units (`amount_minor` in paise for INR) to avoid floating-point rounding drift.
+- **No Mid-Call Termination:** `monthly_call_minutes` is checked at call admission (`POST /api/v1/calls/trigger`) and committed on call end; active calls are never dropped mid-conversation.

@@ -47,3 +47,10 @@
 - Implemented timezone/DST-safe `availabilityService.ts`, idempotent `bookingService.ts` with timeout reconciliation, `schedulingWebhooks.ts`, `schedulingWorker.ts`, and `voiceSchedulingTools.ts`.
 - Added `AppointmentsCenter.tsx` and live OAuth cards in `IntegrationsHub.tsx`.
 - Verified: `npm test` (23/23), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).
+
+
+### 2026-12-03 — Batch 8: Razorpay Billing, Subscriptions, Usage Metering & Entitlements
+- Added SQLite Migration v9 (`009_billing_subscriptions_and_entitlements`) with 11 billing tables.
+- Implemented `RazorpayProvider` with separate Orders & Subscriptions flows, constant-time HMAC-SHA256 verification, and raw-body webhook verification.
+- Removed insecure verification bypass in `routes/billing.ts`; added server-side `PLAN_LIMIT_EXCEEDED` enforcement in `agents.ts` & `calls.ts`.
+- Verified: `npm test` (25/25), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).

@@ -14,6 +14,7 @@ import { createLeadsRouter } from './routes/leads.js';
 import { createAgentsRouter } from './routes/agents.js';
 import { createCallsRouter } from './routes/calls.js';
 import { createBillingRouter } from './routes/billing.js';
+import { createBillingWebhooksRouter } from './routes/billingWebhooks.js';
 import { createWhatsappRouter } from './routes/whatsapp.js';
 import { createTelephonyRouter } from './routes/telephony.js';
 import { createWebhooksRouter } from './routes/webhooks.js';
@@ -58,7 +59,8 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   app.use('/api/v1/leads', createLeadsRouter(targetDb, jwtOpts));
   app.use('/api/v1/agents', createAgentsRouter(targetDb, jwtOpts));
   app.use('/api/v1/calls', createCallsRouter(targetDb, jwtOpts));
-  app.use('/api/v1/billing', createBillingRouter(targetDb, jwtOpts));
+  app.use('/api/v1/billing', createBillingRouter({ targetDb, jwtOpts }));
+  app.use('/api/v1/billing-webhooks', createBillingWebhooksRouter({ targetDb }));
   app.use('/api/v1/whatsapp', createWhatsappRouter(targetDb, jwtOpts));
   app.use('/api/v1/telephony', createTelephonyRouter({ targetDb, jwtOpts }));
   app.use('/api/v1/webhooks', createWebhooksRouter({

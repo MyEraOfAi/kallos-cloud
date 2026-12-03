@@ -814,6 +814,50 @@ export const api = {
     return data;
   },
 
+  // 8d. SaaS Subscriptions, Plans, Usage & Invoices (Batch 8)
+  async getBillingPlans() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/plans`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load plans');
+    return data.plans || [];
+  },
+
+  async getBillingSubscription() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/subscription`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load subscription');
+    return data;
+  },
+
+  async getBillingInvoices() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/invoices`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load invoices');
+    return data;
+  },
+
+  async initiatePlanCheckout(planCode: string, mode: 'subscription' | 'order' = 'subscription') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/checkout/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planCode, mode }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to initiate checkout');
+    return data;
+  },
+
+  async cancelBillingSubscription(cancelAtPeriodEnd = true) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/subscription/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cancelAtPeriodEnd }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to cancel subscription');
+    return data;
+  },
+
   // 9. Authenticated WebSocket Telemetry Stream Connection
   connectTelemetry(onEvent: (event: any) => void): () => void {
     if (!authToken || !activeOrgId) return () => {};
