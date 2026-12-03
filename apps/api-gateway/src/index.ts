@@ -142,8 +142,14 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   app.get('/metrics', (req: Request, res: Response, next: NextFunction) => {
     const metricsToken = (process.env.METRICS_TOKEN || '').trim();
     const authHeader = String(req.headers.authorization || '');
-    if (metricsToken && authHeader === `Bearer ${metricsToken}`) {
-      return next();
+    if (metricsToken && authHeader.startsWith('Bearer ')) {
+      const presented = authHeader.slice('Bearer '.length).trim();
+      if (
+        presented.length === metricsToken.length &&
+        crypto.timingSafeEqual(Buffer.from(presented, 'utf8'), Buffer.from(metricsToken, 'utf8'))
+      ) {
+        return next();
+      }
     }
     return requireMetricsAuth(req as any, res, next);
   }, (_req, res) => {
