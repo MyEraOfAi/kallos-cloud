@@ -10,6 +10,7 @@ export const SettingsCenter = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string; latencyMs?: number }>>({});
@@ -39,9 +40,10 @@ export const SettingsCenter = () => {
     }
   });
 
-  useEffect(() => {
-    async function fetchSettings() {
-      setLoading(true);
+  const loadSettings = async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
       const data = await api.getSettings();
       if (data) {
         setFormData(prev => ({
@@ -50,9 +52,15 @@ export const SettingsCenter = () => {
           statuses: data.statuses || prev.statuses
         }));
       }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load settings from API gateway');
+    } finally {
       setLoading(false);
     }
-    fetchSettings();
+  };
+
+  useEffect(() => {
+    loadSettings();
   }, []);
 
   const toggleVisibility = (field: string) => {
@@ -62,10 +70,25 @@ export const SettingsCenter = () => {
   const handleSave = async () => {
     setSaving(true);
     setSaveSuccess(false);
-    await api.saveSettings(formData);
-    setSaving(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    setErrorMsg(null);
+    try {
+      await api.saveSettings(formData);
+      // Reload masked representations from backend so plaintext secrets aren't kept in state
+      const refreshed = await api.getSettings();
+      if (refreshed) {
+        setFormData(prev => ({
+          ...prev,
+          ...refreshed,
+          statuses: refreshed.statuses || prev.statuses
+        }));
+      }
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to save credentials');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const testConnection = async (provider: string, key?: string, secret?: string) => {
@@ -75,7 +98,7 @@ export const SettingsCenter = () => {
       ...prev,
       [provider]: {
         success: Boolean(res?.success),
-        message: res?.message || (res?.success ? 'Connection verified' : 'Failed to authenticate'),
+        message: res?.message || res?.error || (res?.success ? 'Connection verified' : 'Failed to authenticate'),
         latencyMs: res?.latencyMs
       }
     }));
@@ -128,6 +151,12 @@ export const SettingsCenter = () => {
       </div>
 
       {/* Quick Status Bar */}
+      {errorMsg && (
+        <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: 'OpenAI LLM', active: formData.statuses.openai, icon: Sparkles },

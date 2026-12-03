@@ -1,0 +1,6 @@
+# KallOS Cloud — Project Decisions
+
+1. **AES-256-GCM Encryption at Rest (Batch 1):** Sensitive API keys (`openaiApiKey`, `sarvamApiKey`, `deepgramApiKey`, Exotel/Twilio/WhatsApp/Razorpay secrets) are stored in `encrypted_credentials` using Node's built-in `crypto` AES-256-GCM with random 12-byte IVs and 16-byte auth tags. Requires `CREDENTIALS_ENCRYPTION_KEY` in environment; if missing, writes fail with HTTP 503 (`MISSING_ENCRYPTION_KEY`) rather than falling back to plaintext. Key rotation requires decrypting with old key and re-encrypting with `key_version + 1`.
+2. **Removed `localStorage` Credential Fallback (Batch 1):** `apps/web/src/lib/api.ts` no longer writes `kallos_credentials` to `localStorage`; all credentials are persisted server-side and only masked previews + metadata are returned to the browser.
+3. **Non-Destructive Multi-Tenant Prep (Batch 1):** Nullable `organization_id` columns were added via `ALTER TABLE` to existing and new tables without inventing fake tenant IDs or trusting frontend-supplied org headers; actual auth and tenant isolation are deferred to Batch 3.
+4. **SQLite WAL + Busy Timeout (Batch 1):** `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL`, and `PRAGMA busy_timeout = 5000` are enforced on database open for safe concurrency and relational integrity.

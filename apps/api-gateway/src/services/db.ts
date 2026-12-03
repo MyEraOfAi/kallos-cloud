@@ -1,78 +1,43 @@
 import { DatabaseSync } from 'node:sqlite';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import fs from 'node:fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+import { runMigrations } from './migrations.js';
+import { encryptSecret, decryptSecret, maskSecret, isMaskedPlaceholder } from './crypto.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Data directory at apps/api-gateway/data/
-const dataDir = path.resolve(__dirname, '../../data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+const defaultDataDir = path.resolve(__dirname, '../../data');
+const defaultDbPath = process.env.DB_PATH || path.join(defaultDataDir, 'kallos_production.sqlite');
+
+export function openDatabase(dbFilePath: string = defaultDbPath): DatabaseSync {
+  if (dbFilePath !== ':memory:') {
+    const dir = path.dirname(dbFilePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  }
+
+  const conn = new DatabaseSync(dbFilePath);
+  conn.exec('PRAGMA foreign_keys = ON;');
+  if (dbFilePath !== ':memory:') {
+    conn.exec('PRAGMA journal_mode = WAL;');
+  }
+  conn.exec('PRAGMA busy_timeout = 5000;');
+  return conn;
 }
 
-const dbPath = path.join(dataDir, 'kallos_production.sqlite');
-console.log(`[Database] Connecting to embedded SQLite at: ${dbPath}`);
+export const db: DatabaseSync = openDatabase(defaultDbPath);
 
-export const db = new DatabaseSync(dbPath);
-
-// Initialize schema for Real Client operations
-export function initDatabase() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS leads (
-      id TEXT PRIMARY KEY,
-      first_name TEXT NOT NULL,
-      phone_number TEXT NOT NULL,
-      lead_source TEXT DEFAULT 'Manual Entry',
-      property TEXT DEFAULT '3BHK Luxury Residence',
-      budget TEXT DEFAULT '₹1.25 Cr - ₹1.75 Cr',
-      status TEXT DEFAULT 'pending',
-      visit_date TEXT,
-      notes TEXT,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-
-    CREATE TABLE IF NOT EXISTS call_sessions (
-      id TEXT PRIMARY KEY,
-      lead_id TEXT,
-      lead_name TEXT,
-      to_number TEXT NOT NULL,
-      direction TEXT DEFAULT 'outbound',
-      started_at TEXT DEFAULT (datetime('now')),
-      ended_at TEXT,
-      duration_seconds INTEGER DEFAULT 0,
-      outcome TEXT DEFAULT 'pending',
-      sentiment_score REAL DEFAULT 0.85,
-      cost_inr REAL DEFAULT 0.0,
-      recording_url TEXT,
-      full_transcript TEXT DEFAULT '[]'
-    );
-
-    CREATE TABLE IF NOT EXISTS voice_agents (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      role TEXT NOT NULL,
-      mode TEXT DEFAULT 'instant_lead',
-      language TEXT DEFAULT 'hinglish',
-      voice_id TEXT DEFAULT 'sarvam_meera_metro',
-      first_message TEXT NOT NULL,
-      system_prompt TEXT NOT NULL,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-
-    CREATE TABLE IF NOT EXISTS settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at TEXT DEFAULT (datetime('now'))
-    );
-  `);
+export function initDatabase(targetDb: DatabaseSync = db, dbFilePath: string = defaultDbPath) {
+  targetDb.exec('PRAGMA foreign_keys = ON;');
+  runMigrations(targetDb, dbFilePath);
 
   // Seed default Real Estate production agents if table is empty
-  const countRow = db.prepare('SELECT count(*) as count FROM voice_agents').get() as { count: number };
+  const countRow = targetDb.prepare('SELECT count(*) as count FROM voice_agents').get() as { count: number };
   if (countRow.count === 0) {
-    console.log('[Database] Seeding standard Real Estate voice agents...');
-    const insertAgent = db.prepare(`
+    const insertAgent = targetDb.prepare(`
       INSERT INTO voice_agents (id, name, role, mode, language, voice_id, first_message, system_prompt)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
@@ -113,24 +78,27 @@ export function initDatabase() {
 }
 
 // ----------------- LEADS CRUD -----------------
-export function getLeads(status?: string, limit = 100) {
+export function getLeads(status?: string, limit = 100, targetDb: DatabaseSync = db) {
   if (status && status !== 'all') {
-    return db.prepare('SELECT * FROM leads WHERE status = ? ORDER BY created_at DESC LIMIT ?').all(status, limit);
+    return targetDb.prepare('SELECT * FROM leads WHERE status = ? ORDER BY created_at DESC LIMIT ?').all(status, limit);
   }
-  return db.prepare('SELECT * FROM leads ORDER BY created_at DESC LIMIT ?').all(limit);
+  return targetDb.prepare('SELECT * FROM leads ORDER BY created_at DESC LIMIT ?').all(limit);
 }
 
-export function insertLead(lead: {
-  id?: string;
-  name: string;
-  phone: string;
-  source?: string;
-  property?: string;
-  budget?: string;
-  status?: string;
-}) {
+export function insertLead(
+  lead: {
+    id?: string;
+    name: string;
+    phone: string;
+    source?: string;
+    property?: string;
+    budget?: string;
+    status?: string;
+  },
+  targetDb: DatabaseSync = db
+) {
   const id = lead.id || `lead_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-  const stmt = db.prepare(`
+  const stmt = targetDb.prepare(`
     INSERT INTO leads (id, first_name, phone_number, lead_source, property, budget, status)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
@@ -143,42 +111,45 @@ export function insertLead(lead: {
     lead.budget || '₹1.25 Cr - ₹1.75 Cr',
     lead.status || 'pending'
   );
-  return db.prepare('SELECT * FROM leads WHERE id = ?').get(id);
+  return targetDb.prepare('SELECT * FROM leads WHERE id = ?').get(id);
 }
 
-export function updateLeadStatus(id: string, status: string, notes?: string, visitDate?: string) {
+export function updateLeadStatus(id: string, status: string, notes?: string, visitDate?: string, targetDb: DatabaseSync = db) {
   if (visitDate && notes) {
-    db.prepare('UPDATE leads SET status = ?, notes = ?, visit_date = ? WHERE id = ?').run(status, notes, visitDate, id);
+    targetDb.prepare('UPDATE leads SET status = ?, notes = ?, visit_date = ? WHERE id = ?').run(status, notes, visitDate, id);
   } else if (notes) {
-    db.prepare('UPDATE leads SET status = ?, notes = ? WHERE id = ?').run(status, notes, id);
+    targetDb.prepare('UPDATE leads SET status = ?, notes = ? WHERE id = ?').run(status, notes, id);
   } else {
-    db.prepare('UPDATE leads SET status = ? WHERE id = ?').run(status, id);
+    targetDb.prepare('UPDATE leads SET status = ? WHERE id = ?').run(status, id);
   }
-  return db.prepare('SELECT * FROM leads WHERE id = ?').get(id);
+  return targetDb.prepare('SELECT * FROM leads WHERE id = ?').get(id);
 }
 
-export function deleteLead(id: string) {
-  return db.prepare('DELETE FROM leads WHERE id = ?').run(id);
+export function deleteLead(id: string, targetDb: DatabaseSync = db) {
+  return targetDb.prepare('DELETE FROM leads WHERE id = ?').run(id);
 }
 
-export function clearAllLeads() {
-  return db.prepare('DELETE FROM leads').run();
+export function clearAllLeads(targetDb: DatabaseSync = db) {
+  return targetDb.prepare('DELETE FROM leads').run();
 }
 
 // ----------------- CALLS CRUD & ANALYTICS -----------------
-export function getCallSessions(limit = 100) {
-  return db.prepare('SELECT * FROM call_sessions ORDER BY started_at DESC LIMIT ?').all(limit);
+export function getCallSessions(limit = 100, targetDb: DatabaseSync = db) {
+  return targetDb.prepare('SELECT * FROM call_sessions ORDER BY started_at DESC LIMIT ?').all(limit);
 }
 
-export function createCallSession(session: {
-  id?: string;
-  leadId?: string;
-  leadName?: string;
-  toNumber: string;
-  direction?: string;
-}) {
+export function createCallSession(
+  session: {
+    id?: string;
+    leadId?: string;
+    leadName?: string;
+    toNumber: string;
+    direction?: string;
+  },
+  targetDb: DatabaseSync = db
+) {
   const id = session.id || `CALL_REAL_${Date.now()}`;
-  const stmt = db.prepare(`
+  const stmt = targetDb.prepare(`
     INSERT INTO call_sessions (id, lead_id, lead_name, to_number, direction, started_at)
     VALUES (?, ?, ?, ?, ?, datetime('now'))
   `);
@@ -189,20 +160,24 @@ export function createCallSession(session: {
     session.toNumber,
     session.direction || 'outbound'
   );
-  return db.prepare('SELECT * FROM call_sessions WHERE id = ?').get(id);
+  return targetDb.prepare('SELECT * FROM call_sessions WHERE id = ?').get(id);
 }
 
-export function finalizeCallSession(id: string, details: {
-  durationSeconds: number;
-  outcome: string;
-  sentimentScore?: number;
-  recordingUrl?: string;
-  fullTranscript?: any[];
-}) {
+export function finalizeCallSession(
+  id: string,
+  details: {
+    durationSeconds: number;
+    outcome: string;
+    sentimentScore?: number;
+    recordingUrl?: string;
+    fullTranscript?: any[];
+  },
+  targetDb: DatabaseSync = db
+) {
   const costInr = Number(((details.durationSeconds / 60) * 5.0).toFixed(2));
   const transcriptJson = JSON.stringify(details.fullTranscript || []);
 
-  db.prepare(`
+  targetDb.prepare(`
     UPDATE call_sessions
     SET ended_at = datetime('now'),
         duration_seconds = ?,
@@ -221,12 +196,12 @@ export function finalizeCallSession(id: string, details: {
     transcriptJson,
     id
   );
-  return db.prepare('SELECT * FROM call_sessions WHERE id = ?').get(id);
+  return targetDb.prepare('SELECT * FROM call_sessions WHERE id = ?').get(id);
 }
 
-export function getCallAnalytics() {
-  const totalCallsRow = db.prepare('SELECT count(*) as total, coalesce(sum(duration_seconds), 0) as totalSeconds, coalesce(sum(cost_inr), 0) as totalCost FROM call_sessions').get() as { total: number; totalSeconds: number; totalCost: number };
-  const bookedRow = db.prepare("SELECT count(*) as booked FROM call_sessions WHERE outcome = 'meeting_booked' OR outcome = 'booked_appointment'").get() as { booked: number };
+export function getCallAnalytics(targetDb: DatabaseSync = db) {
+  const totalCallsRow = targetDb.prepare('SELECT count(*) as total, coalesce(sum(duration_seconds), 0) as totalSeconds, coalesce(sum(cost_inr), 0) as totalCost FROM call_sessions').get() as { total: number; totalSeconds: number; totalCost: number };
+  const bookedRow = targetDb.prepare("SELECT count(*) as booked FROM call_sessions WHERE outcome = 'meeting_booked' OR outcome = 'booked_appointment'").get() as { booked: number };
 
   const totalCalls = totalCallsRow.total;
   const bookedAppointments = bookedRow.booked;
@@ -249,22 +224,25 @@ export function getCallAnalytics() {
 }
 
 // ----------------- AGENTS CRUD -----------------
-export function getAgents() {
-  return db.prepare('SELECT * FROM voice_agents ORDER BY created_at DESC').all();
+export function getAgents(targetDb: DatabaseSync = db) {
+  return targetDb.prepare('SELECT * FROM voice_agents ORDER BY created_at DESC').all();
 }
 
-export function upsertAgent(agent: {
-  id?: string;
-  name: string;
-  role: string;
-  mode?: string;
-  language?: string;
-  voice_id?: string;
-  first_message: string;
-  system_prompt: string;
-}) {
+export function upsertAgent(
+  agent: {
+    id?: string;
+    name: string;
+    role: string;
+    mode?: string;
+    language?: string;
+    voice_id?: string;
+    first_message: string;
+    system_prompt: string;
+  },
+  targetDb: DatabaseSync = db
+) {
   const id = agent.id || `agent_${Date.now()}`;
-  db.prepare(`
+  targetDb.prepare(`
     INSERT INTO voice_agents (id, name, role, mode, language, voice_id, first_message, system_prompt)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
@@ -285,29 +263,287 @@ export function upsertAgent(agent: {
     agent.first_message,
     agent.system_prompt
   );
-  return db.prepare('SELECT * FROM voice_agents WHERE id = ?').get(id);
+  return targetDb.prepare('SELECT * FROM voice_agents WHERE id = ?').get(id);
 }
 
-// ----------------- SETTINGS & VAULT -----------------
-export function getSettings() {
-  const rows = db.prepare('SELECT * FROM settings').all() as { key: string; value: string }[];
-  const map: Record<string, string> = {};
-  for (const row of rows) {
-    map[row.key] = row.value;
-  }
-  return map;
-}
+// ----------------- PERSISTENT SETTINGS & ENCRYPTED CREDENTIALS -----------------
+export const PLAIN_SETTING_KEYS = new Set([
+  'telephonyProvider',
+  'exotelVirtualNumber',
+  'twilioPhoneNumber',
+  'whatsappPhoneId',
+]);
 
-export function saveSettings(settings: Record<string, string>) {
-  const stmt = db.prepare(`
-    INSERT INTO settings (key, value, updated_at)
-    VALUES (?, ?, datetime('now'))
+export const SECRET_SETTING_KEYS = new Set([
+  'openaiApiKey',
+  'sarvamApiKey',
+  'deepgramApiKey',
+  'exotelSid',
+  'exotelToken',
+  'twilioSid',
+  'twilioAuthToken',
+  'whatsappCloudToken',
+  'razorpayKeyId',
+  'razorpayKeySecret',
+  'webhookSigningSecret',
+]);
+
+export function setAppSetting(key: string, value: string, targetDb: DatabaseSync = db): void {
+  targetDb.prepare(`
+    INSERT INTO app_settings (key, value, created_at, updated_at)
+    VALUES (?, ?, datetime('now'), datetime('now'))
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
-  `);
-  for (const [k, v] of Object.entries(settings)) {
-    if (v !== undefined && v !== null) {
-      stmt.run(k, String(v));
-    }
+  `).run(key, value);
+}
+
+export function getAppSetting(key: string, targetDb: DatabaseSync = db): string | null {
+  const row = targetDb.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as { value: string } | undefined;
+  return row ? row.value : null;
+}
+
+export function getAllAppSettings(targetDb: DatabaseSync = db): Record<string, string> {
+  const rows = targetDb.prepare('SELECT key, value FROM app_settings ORDER BY key ASC').all() as { key: string; value: string }[];
+  const result: Record<string, string> = {};
+  for (const r of rows) {
+    result[r.key] = r.value;
   }
-  return getSettings();
+  return result;
+}
+
+export function deleteAppSetting(key: string, targetDb: DatabaseSync = db): boolean {
+  const res = targetDb.prepare('DELETE FROM app_settings WHERE key = ?').run(key);
+  return Number(res.changes) > 0;
+}
+
+export function setEncryptedCredential(
+  key: string,
+  plaintext: string,
+  targetDb: DatabaseSync = db,
+  encryptionKeyOverride?: string
+): { key: string; maskedPreview: string; keyVersion: number } {
+  const payload = encryptSecret(plaintext, encryptionKeyOverride);
+  const masked = maskSecret(plaintext);
+
+  targetDb.prepare(`
+    INSERT INTO encrypted_credentials (key, encrypted_value, iv, auth_tag, key_version, masked_preview, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+    ON CONFLICT(key) DO UPDATE SET
+      encrypted_value = excluded.encrypted_value,
+      iv = excluded.iv,
+      auth_tag = excluded.auth_tag,
+      key_version = excluded.key_version,
+      masked_preview = excluded.masked_preview,
+      updated_at = datetime('now')
+  `).run(key, payload.encryptedValue, payload.iv, payload.authTag, payload.keyVersion, masked);
+
+  return { key, maskedPreview: masked, keyVersion: payload.keyVersion };
+}
+
+export function getDecryptedCredential(
+  key: string,
+  targetDb: DatabaseSync = db,
+  encryptionKeyOverride?: string
+): string | null {
+  const row = targetDb.prepare(
+    'SELECT encrypted_value, iv, auth_tag FROM encrypted_credentials WHERE key = ?'
+  ).get(key) as { encrypted_value: string; iv: string; auth_tag: string } | undefined;
+
+  if (!row) return null;
+  return decryptSecret(
+    { encryptedValue: row.encrypted_value, iv: row.iv, authTag: row.auth_tag },
+    encryptionKeyOverride
+  );
+}
+
+export function getCredentialMetadata(
+  targetDb: DatabaseSync = db
+): Record<string, { configured: boolean; maskedPreview: string; updatedAt: string; keyVersion: number }> {
+  const rows = targetDb.prepare(
+    'SELECT key, masked_preview, updated_at, key_version FROM encrypted_credentials ORDER BY key ASC'
+  ).all() as { key: string; masked_preview: string; updated_at: string; key_version: number }[];
+
+  const meta: Record<string, { configured: boolean; maskedPreview: string; updatedAt: string; keyVersion: number }> = {};
+  for (const r of rows) {
+    meta[r.key] = {
+      configured: true,
+      maskedPreview: r.masked_preview,
+      updatedAt: r.updated_at,
+      keyVersion: r.key_version,
+    };
+  }
+  return meta;
+}
+
+export function deleteEncryptedCredential(key: string, targetDb: DatabaseSync = db): boolean {
+  const res = targetDb.prepare('DELETE FROM encrypted_credentials WHERE key = ?').run(key);
+  return Number(res.changes) > 0;
+}
+
+export function saveSettingsBatch(
+  updates: Record<string, string>,
+  targetDb: DatabaseSync = db,
+  encryptionKeyOverride?: string
+): { updatedPlain: string[]; updatedSecrets: string[] } {
+  const updatedPlain: string[] = [];
+  const updatedSecrets: string[] = [];
+
+  targetDb.exec('BEGIN IMMEDIATE');
+  try {
+    for (const [key, rawVal] of Object.entries(updates)) {
+      if (typeof rawVal !== 'string') continue;
+      const val = rawVal.trim();
+      if (!val || isMaskedPlaceholder(val)) continue;
+
+      if (SECRET_SETTING_KEYS.has(key)) {
+        setEncryptedCredential(key, val, targetDb, encryptionKeyOverride);
+        updatedSecrets.push(key);
+      } else {
+        setAppSetting(key, val, targetDb);
+        updatedPlain.push(key);
+      }
+    }
+    targetDb.exec('COMMIT');
+  } catch (err) {
+    targetDb.exec('ROLLBACK');
+    throw err;
+  }
+
+  return { updatedPlain, updatedSecrets };
+}
+
+// ----------------- CAMPAIGNS CRUD -----------------
+export interface CampaignRecord {
+  id: string;
+  name: string;
+  agent_id: string | null;
+  agent_name: string;
+  status: 'running' | 'paused' | 'completed' | 'scheduled';
+  total_leads: number;
+  completed_leads: number;
+  qualified_leads: number;
+  concurrency: number;
+  trai_compliant: number;
+  dnc_scrubbing: number;
+  organization_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function getCampaigns(
+  options: { status?: string; limit?: number; offset?: number } = {},
+  targetDb: DatabaseSync = db
+): { campaigns: CampaignRecord[]; total: number } {
+  const limit = Math.min(Math.max(Number(options.limit) || 50, 1), 200);
+  const offset = Math.max(Number(options.offset) || 0, 0);
+
+  if (options.status && options.status !== 'all') {
+    const countRow = targetDb.prepare('SELECT count(*) as total FROM campaigns WHERE status = ?').get(options.status) as { total: number };
+    const rows = targetDb.prepare(
+      'SELECT * FROM campaigns WHERE status = ? ORDER BY created_at DESC LIMIT ? OFFSET ?'
+    ).all(options.status, limit, offset) as unknown as CampaignRecord[];
+    return { campaigns: rows, total: countRow.total };
+  }
+
+  const countRow = targetDb.prepare('SELECT count(*) as total FROM campaigns').get() as { total: number };
+  const rows = targetDb.prepare(
+    'SELECT * FROM campaigns ORDER BY created_at DESC LIMIT ? OFFSET ?'
+  ).all(limit, offset) as unknown as CampaignRecord[];
+  return { campaigns: rows, total: countRow.total };
+}
+
+export function getCampaignById(id: string, targetDb: DatabaseSync = db): CampaignRecord | null {
+  const row = targetDb.prepare('SELECT * FROM campaigns WHERE id = ?').get(id) as CampaignRecord | undefined;
+  return row || null;
+}
+
+export function createCampaign(
+  input: {
+    id?: string;
+    name: string;
+    agentId?: string | null;
+    agentName: string;
+    status?: 'running' | 'paused' | 'completed' | 'scheduled';
+    totalLeads?: number;
+    concurrency?: number;
+    traiCompliant?: boolean;
+    dncScrubbing?: boolean;
+  },
+  targetDb: DatabaseSync = db
+): CampaignRecord {
+  const id = input.id || `camp_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const validAgentId = input.agentId
+    ? (targetDb.prepare('SELECT id FROM voice_agents WHERE id = ?').get(input.agentId) as { id: string } | undefined)?.id ?? null
+    : null;
+
+  targetDb.prepare(`
+    INSERT INTO campaigns (
+      id, name, agent_id, agent_name, status, total_leads, completed_leads,
+      qualified_leads, concurrency, trai_compliant, dnc_scrubbing, created_at, updated_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, datetime('now'), datetime('now'))
+  `).run(
+    id,
+    input.name.trim(),
+    validAgentId,
+    input.agentName.trim(),
+    input.status || 'scheduled',
+    Number(input.totalLeads ?? 0),
+    Number(input.concurrency ?? 20),
+    input.traiCompliant === false ? 0 : 1,
+    input.dncScrubbing === false ? 0 : 1
+  );
+
+  return getCampaignById(id, targetDb)!;
+}
+
+export function updateCampaign(
+  id: string,
+  updates: {
+    name?: string;
+    agentName?: string;
+    status?: 'running' | 'paused' | 'completed' | 'scheduled';
+    totalLeads?: number;
+    completedLeads?: number;
+    qualifiedLeads?: number;
+    concurrency?: number;
+    traiCompliant?: boolean;
+    dncScrubbing?: boolean;
+  },
+  targetDb: DatabaseSync = db
+): CampaignRecord | null {
+  const existing = getCampaignById(id, targetDb);
+  if (!existing) return null;
+
+  targetDb.prepare(`
+    UPDATE campaigns
+    SET name = ?,
+        agent_name = ?,
+        status = ?,
+        total_leads = ?,
+        completed_leads = ?,
+        qualified_leads = ?,
+        concurrency = ?,
+        trai_compliant = ?,
+        dnc_scrubbing = ?,
+        updated_at = datetime('now')
+    WHERE id = ?
+  `).run(
+    updates.name !== undefined ? updates.name.trim() : existing.name,
+    updates.agentName !== undefined ? updates.agentName.trim() : existing.agent_name,
+    updates.status !== undefined ? updates.status : existing.status,
+    updates.totalLeads !== undefined ? Number(updates.totalLeads) : existing.total_leads,
+    updates.completedLeads !== undefined ? Number(updates.completedLeads) : existing.completed_leads,
+    updates.qualifiedLeads !== undefined ? Number(updates.qualifiedLeads) : existing.qualified_leads,
+    updates.concurrency !== undefined ? Number(updates.concurrency) : existing.concurrency,
+    updates.traiCompliant !== undefined ? (updates.traiCompliant ? 1 : 0) : existing.trai_compliant,
+    updates.dncScrubbing !== undefined ? (updates.dncScrubbing ? 1 : 0) : existing.dnc_scrubbing,
+    id
+  );
+
+  return getCampaignById(id, targetDb);
+}
+
+export function deleteCampaign(id: string, targetDb: DatabaseSync = db): boolean {
+  const res = targetDb.prepare('DELETE FROM campaigns WHERE id = ?').run(id);
+  return Number(res.changes) > 0;
 }

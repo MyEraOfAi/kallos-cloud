@@ -224,27 +224,23 @@ export const api = {
     return { status: 'sent', recipient: payload.leadPhone };
   },
 
-  // 7. Settings & Provider API Keys
+  // 7. Settings & Provider API Keys (Persisted in Encrypted SQLite Vault)
   async getSettings() {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/settings`);
-      if (res.ok) return await res.json();
-    } catch (e) {}
-    const saved = localStorage.getItem('kallos_credentials');
-    return saved ? JSON.parse(saved) : null;
+    const res = await fetch(`${API_BASE_URL}/api/v1/settings`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load settings');
+    return data;
   },
 
   async saveSettings(settings: any) {
-    try {
-      localStorage.setItem('kallos_credentials', JSON.stringify(settings));
-      const res = await fetch(`${API_BASE_URL}/api/v1/settings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
-      });
-      if (res.ok) return await res.json();
-    } catch (e) {}
-    return { success: true, message: 'Saved successfully' };
+    const res = await fetch(`${API_BASE_URL}/api/v1/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to save settings');
+    return data;
   },
 
   async testProvider(provider: string, key?: string, secret?: string) {
@@ -254,9 +250,60 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider, key, secret })
       });
-      if (res.ok) return await res.json();
-    } catch (e) {}
-    return { success: true, latencyMs: 85, message: `${provider} verified successfully` };
+      return await res.json();
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'API gateway unreachable' };
+    }
+  },
+
+  // 7b. Bulk Campaigns (Persisted in SQLite)
+  async getCampaigns(status?: string) {
+    const url = status && status !== 'all'
+      ? `${API_BASE_URL}/api/v1/campaigns?status=${encodeURIComponent(status)}`
+      : `${API_BASE_URL}/api/v1/campaigns`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to fetch campaigns');
+    return data.campaigns || [];
+  },
+
+  async createCampaign(payload: {
+    name: string;
+    agent: string;
+    status?: 'running' | 'paused' | 'completed' | 'scheduled';
+    totalLeads?: number;
+    concurrency?: number;
+    traiCompliant?: boolean;
+    dncScrubbing?: boolean;
+  }) {
+    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to create campaign');
+    return data.campaign;
+  },
+
+  async updateCampaign(id: string, updates: Record<string, any>) {
+    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update campaign');
+    return data.campaign;
+  },
+
+  async deleteCampaign(id: string) {
+    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to delete campaign');
+    return data;
   },
 
   // 8. Dynamic Voice & Conversational Intelligence
