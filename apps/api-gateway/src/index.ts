@@ -16,7 +16,7 @@ import { whatsappRouter } from './routes/whatsapp.js';
 import { telephonyRouter } from './routes/telephony.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createCampaignsRouter } from './routes/campaigns.js';
-import { voiceRouter } from './routes/voice.js';
+import { createVoiceRouter } from './routes/voice.js';
 
 dotenv.config();
 
@@ -48,7 +48,7 @@ export function createApp(targetDb: DatabaseSync = db): express.Express {
   app.use('/api/v1/telephony', telephonyRouter);
   app.use('/api/v1/settings', createSettingsRouter(targetDb));
   app.use('/api/v1/campaigns', createCampaignsRouter(targetDb));
-  app.use('/api/v1/voice', voiceRouter);
+  app.use('/api/v1/voice', createVoiceRouter({ targetDb }));
 
   // 404 Handler for unknown API routes
   app.use('/api', (_req, res) => {

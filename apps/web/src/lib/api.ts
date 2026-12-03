@@ -307,6 +307,42 @@ export const api = {
   },
 
   // 8. Dynamic Voice & Conversational Intelligence
+  async getVoiceHealth() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/voice/health`);
+      return await res.json();
+    } catch {
+      return { status: 'unavailable', voiceEngineAvailable: false };
+    }
+  },
+
+  async synthesizeSpeech(
+    payload: { text: string; language?: string; provider?: string; speed?: number },
+    signal?: AbortSignal
+  ) {
+    const res = await fetch(`${API_BASE_URL}/api/v1/voice/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    });
+    if (!res.ok) {
+      let msg = 'Voice synthesis failed';
+      try {
+        const err = await res.json();
+        if (err?.error) msg = err.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    return {
+      blob,
+      provider: res.headers.get('x-tts-provider') || undefined,
+      fallbackUsed: res.headers.get('x-tts-fallback-used') === 'true',
+      latencyMs: res.headers.get('x-tts-latency-ms') ? Number(res.headers.get('x-tts-latency-ms')) : undefined
+    };
+  },
+
   async getVoiceResponse(message: string, agent: any, history: any[]) {
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/voice/respond`, {

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Mic, PhoneOff, UserCheck, Volume2, ShieldAlert, 
-  PhoneCall, VolumeX, CheckCircle2, MessageSquare, Sliders, Sparkles 
+  PhoneCall, VolumeX, CheckCircle2, MessageSquare, Sliders, Sparkles,
+  Pause, Play, Square, Send, AlertCircle, Loader2
 } from 'lucide-react';
 import { TranscriptEntry } from '../types';
 import { api } from '../lib/api';
@@ -15,7 +16,14 @@ export const LiveCallMonitor: React.FC = () => {
   const [isBargedIn, setIsBargedIn] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
+  const [isTtsLoading, setIsTtsLoading] = useState<boolean>(false);
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
+  const [isAudioPaused, setIsAudioPaused] = useState<boolean>(false);
+  const [ttsError, setTtsError] = useState<string | null>(null);
+  const [ttsMeta, setTtsMeta] = useState<{ provider?: string; latencyMs?: number; fallbackUsed?: boolean } | null>(null);
+  const [voiceEngineStatus, setVoiceEngineStatus] = useState<'checking' | 'healthy' | 'unavailable'>('checking');
+  const [manualInput, setManualInput] = useState<string>('');
+
   const [callDuration, setCallDuration] = useState<number>(0);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
   
@@ -24,6 +32,7 @@ export const LiveCallMonitor: React.FC = () => {
   const [targetPhone, setTargetPhone] = useState<string>('+91 98765 43210');
   const [selectedAgentName, setSelectedAgentName] = useState<string>('Priya');
   const [selectedDialect, setSelectedDialect] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada'>('hinglish');
+  const [selectedProvider, setSelectedProvider] = useState<'auto' | 'sarvam' | 'openai' | 'google'>('auto');
   const [isPassDispatched, setIsPassDispatched] = useState<boolean>(false);
   
   // Real Audio Level from Mic
@@ -36,12 +45,16 @@ export const LiveCallMonitor: React.FC = () => {
   const micStreamRef = useRef<MediaStream | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
-  // Auto-scroll transcript terminal
+  useEffect(() => {
+    api.getVoiceHealth().then((h) => {
+      setVoiceEngineStatus(h?.voiceEngineAvailable ? 'healthy' : 'unavailable');
+    });
+  }, []);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcripts]);
 
-  // Duration timer when call is live
   useEffect(() => {
     let timer: any;
     if (isCallActive) {
@@ -52,12 +65,12 @@ export const LiveCallMonitor: React.FC = () => {
     return () => clearInterval(timer);
   }, [isCallActive]);
 
-  // Clean up audio & speech resources on unmount
   useEffect(() => {
     return () => {
+      voiceAudio.stopAll();
       stopMicrophoneStream();
       if (recognitionRef.current) {
-        try { recognitionRef.current.stop(); } catch (e) {}
+        try { recognitionRef.current.stop(); } catch {}
       }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
@@ -65,7 +78,43 @@ export const LiveCallMonitor: React.FC = () => {
     };
   }, []);
 
-  // Initialize Real Microphone Capture & Frequency Visualizer
+  const synthesizeAndSpeak = async (text: string) => {
+    if (isMuted || !text.trim()) return;
+    setTtsError(null);
+    setIsAudioPaused(false);
+
+    await voiceAudio.speakDynamic(
+      (signal) =>
+        api.synthesizeSpeech(
+          {
+            text,
+            language: selectedDialect,
+            provider: selectedProvider,
+            speed: 1.05,
+          },
+          signal
+        ),
+      {
+        dedupeKey: `${selectedDialect}:${selectedProvider}:${text}`,
+        onLoading: (loading) => setIsTtsLoading(loading),
+        onStart: (meta) => {
+          setIsAiSpeaking(true);
+          setTtsMeta(meta);
+        },
+        onEnd: () => {
+          setIsAiSpeaking(false);
+          setIsAudioPaused(false);
+          setIsTtsLoading(false);
+        },
+        onError: (msg) => {
+          setTtsError(msg);
+          setIsAiSpeaking(false);
+          setIsTtsLoading(false);
+        },
+      }
+    );
+  };
+
   const startMicrophoneStream = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -96,7 +145,6 @@ export const LiveCallMonitor: React.FC = () => {
       };
       checkVolume();
 
-      // Setup Web Speech API for real voice recognition
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
@@ -116,8 +164,8 @@ export const LiveCallMonitor: React.FC = () => {
         recognition.start();
         recognitionRef.current = recognition;
       }
-    } catch (err) {
-      console.warn('Microphone permission or Web Speech not available:', err);
+    } catch {
+      // Microphone access optional; user can still use text input or quick replies
     }
   };
 
@@ -131,7 +179,7 @@ export const LiveCallMonitor: React.FC = () => {
       audioContextRef.current = null;
     }
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (e) {}
+      try { recognitionRef.current.stop(); } catch {}
       recognitionRef.current = null;
     }
     if (animFrameRef.current) {
@@ -141,17 +189,16 @@ export const LiveCallMonitor: React.FC = () => {
     setMicAudioLevel(0);
   };
 
-  // Start Real-Time WebRTC / Audio Phone Call
   const handleStartCall = async () => {
     setIsCallActive(true);
     setCallDuration(1);
     setIsPassDispatched(false);
+    setTtsError(null);
+    setTtsMeta(null);
     setTranscripts([]);
 
-    // 1. Play telecom ringback tone
     voiceAudio.startRinging();
 
-    // 2. Dispatch call record to backend
     let sessId = `CALL_REAL_${Date.now()}`;
     try {
       const resp = await api.triggerCall({
@@ -160,72 +207,45 @@ export const LiveCallMonitor: React.FC = () => {
         agentId: selectedAgentName.toLowerCase()
       });
       if (resp?.sessionId) sessId = resp.sessionId;
-    } catch (e) {}
+    } catch {}
     setActiveSessionId(sessId);
 
-    // 3. Connect real microphone
     await startMicrophoneStream();
 
-    const greetings: Record<string, { audio: string; text: string }> = {
-      hinglish: {
-        audio: '/audio/agent_priya_intro.mp3',
-        text: `Namaste ${targetName.split(' ')[0]} ji! Main Priya baat kar rahi hoon Horizon Residences Whitefield se. Kya aapne humare 3BHK luxury apartments ke liye enquiry submit ki thi?`
-      },
-      telugu: {
-        audio: '/audio/telugu_demo.mp3',
-        text: `Namaskaram ${targetName.split(' ')[0]} garu! Nenu Kavya ni Fortune Heights nundi call chestunnanu. 2BHK flat brochure kosam enquiry chesaru kada?`
-      },
-      hindi: {
-        audio: '/audio/hindi_demo.mp3',
-        text: `Namaste ${targetName.split(' ')[0]} ji! Main Vikram baat kar raha hoon Apex Realty se aapki property requirement ke regarding.`
-      },
-      tamil: {
-        audio: '/audio/tamil_demo.mp3',
-        text: `Vanakkam ${targetName.split(' ')[0]} sir! Naan Ananya pesuren Vertex Grand Residences-la irundhu. Site walkthrough slot confirm panna call panninen.`
-      },
-      kannada: {
-        audio: '/audio/kannada_demo.mp3',
-        text: `Namaskara ${targetName.split(' ')[0]} avare! Sneha illi, Orchid Greens indha call maadta iddeve. 3BHK flat enquiry bagge mathanadalu call maadidvi.`
-      }
+    const greetings: Record<string, string> = {
+      hinglish: `Namaste ${targetName.split(' ')[0]} ji! Main ${selectedAgentName} baat kar rahi hoon Horizon Residences Whitefield se. Kya aapne humare 3BHK luxury apartments ke liye enquiry submit ki thi?`,
+      telugu: `Namaskaram ${targetName.split(' ')[0]} garu! Nenu ${selectedAgentName} ni Fortune Heights nundi call chestunnanu. 2BHK flat brochure kosam enquiry chesaru kada?`,
+      hindi: `Namaste ${targetName.split(' ')[0]} ji! Main ${selectedAgentName} baat kar rahi hoon Apex Realty se aapki property requirement ke regarding.`,
+      tamil: `Vanakkam ${targetName.split(' ')[0]} sir! Naan ${selectedAgentName} pesuren Vertex Grand Residences-la irundhu. Site walkthrough slot confirm panna call panninen.`,
+      kannada: `Namaskara ${targetName.split(' ')[0]} avare! ${selectedAgentName} illi, Orchid Greens indha call maadta iddeve. 3BHK flat enquiry bagge mathanadalu call maadidvi.`
     };
 
-    const scenario = greetings[selectedDialect] || greetings.hinglish;
+    const greetingText = greetings[selectedDialect] || greetings.hinglish;
 
-    // Simulate pick-up transition
     setTimeout(async () => {
       await voiceAudio.playPickup();
 
       const initialEntry: TranscriptEntry = {
         role: 'agent',
-        text: scenario.text,
+        text: greetingText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       };
       setTranscripts([initialEntry]);
 
-      // Speak agent greeting with neural Indian voice
-      if (!isMuted) {
-        setIsAiSpeaking(true);
-        voiceAudio.playAudio(scenario.audio, () => {
-          setIsAiSpeaking(false);
-        });
-      }
-    }, 1500);
+      await synthesizeAndSpeak(greetingText);
+    }, 1200);
   };
 
-  // Process User Utterance and Trigger AI Conversational Reasoning
   const handleUserSpoke = async (spokenText: string) => {
-    if (!isCallActive) return;
+    if (!isCallActive || !spokenText.trim()) return;
 
     const userEntry: TranscriptEntry = {
       role: 'user',
-      text: spokenText,
+      text: spokenText.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     };
 
     setTranscripts(prev => [...prev, userEntry]);
-
-    // AI Reasoning
-    setIsAiSpeaking(true);
 
     try {
       const response = await api.getVoiceResponse(spokenText, {
@@ -236,13 +256,12 @@ export const LiveCallMonitor: React.FC = () => {
 
       const replyText = response?.reply || (
         spokenText.toLowerCase().includes('price') || spokenText.toLowerCase().includes('cost')
-          ? "Our 3BHK corner units start from 1.35 Crore all-inclusive with private terrace. Shall we confirm Saturday 11:30 AM for a physical walkthrough?"
+          ? 'Our 3BHK corner units start from 1.35 Crore all-inclusive with private terrace. Shall we confirm Saturday 11:30 AM for a physical walkthrough?'
           : spokenText.toLowerCase().includes('yes') || spokenText.toLowerCase().includes('saturday') || spokenText.toLowerCase().includes('confirm')
-          ? "Wonderful! I have confirmed your walkthrough for Saturday 11:30 AM and dispatched your digital gate pass with location pin to WhatsApp. Looking forward to hosting you!"
-          : "Understood! I'll dispatch the complete project floor plans and brochure on your WhatsApp right away so you can review at leisure."
+          ? 'Wonderful! I have confirmed your walkthrough for Saturday 11:30 AM and dispatched your digital gate pass with location pin to WhatsApp. Looking forward to hosting you!'
+          : 'Understood! I will dispatch the complete project floor plans and brochure on your WhatsApp right away so you can review at leisure.'
       );
 
-      // Trigger WhatsApp Pass automatically on visit confirmation
       if (
         spokenText.toLowerCase().includes('yes') || 
         spokenText.toLowerCase().includes('saturday') || 
@@ -259,45 +278,46 @@ export const LiveCallMonitor: React.FC = () => {
         }).catch(() => {});
       }
 
-      setTimeout(() => {
-        const agentEntry: TranscriptEntry = {
-          role: 'agent',
-          text: replyText,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-        };
-        setTranscripts(prev => [...prev, agentEntry]);
+      const agentEntry: TranscriptEntry = {
+        role: 'agent',
+        text: replyText,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+      setTranscripts(prev => [...prev, agentEntry]);
 
-        // Play matching audio response
-        const audioReply = (spokenText.toLowerCase().includes('price') || spokenText.toLowerCase().includes('cost'))
-          ? '/audio/agent_priya_pricing.mp3'
-          : (spokenText.toLowerCase().includes('yes') || spokenText.toLowerCase().includes('saturday') || spokenText.toLowerCase().includes('confirm'))
-          ? '/audio/agent_priya_confirm.mp3'
-          : '/audio/agent_priya_busy.mp3';
-
-        if (!isMuted) {
-          voiceAudio.playAudio(audioReply, () => {
-            setIsAiSpeaking(false);
-          });
-        } else {
-          setIsAiSpeaking(false);
-        }
-      }, 600);
-
-    } catch (e) {
+      // Dynamically synthesize and play AI reply via Node -> Python Voice Engine
+      await synthesizeAndSpeak(replyText);
+    } catch {
       setIsAiSpeaking(false);
     }
   };
 
-  // Hang Up Call and Save to Database
+  const handleTogglePauseAudio = async () => {
+    if (voiceAudio.isPaused()) {
+      const resumed = await voiceAudio.resume();
+      if (resumed) setIsAudioPaused(false);
+    } else if (voiceAudio.isPlaying()) {
+      if (voiceAudio.pause()) setIsAudioPaused(true);
+    }
+  };
+
+  const handleStopAudio = () => {
+    voiceAudio.stopAll();
+    setIsAiSpeaking(false);
+    setIsAudioPaused(false);
+    setIsTtsLoading(false);
+  };
+
   const handleHangUp = async () => {
     voiceAudio.stopAll();
     stopMicrophoneStream();
     setIsCallActive(false);
     setIsAiSpeaking(false);
+    setIsAudioPaused(false);
+    setIsTtsLoading(false);
 
     const outcome = isPassDispatched ? 'meeting_booked' : transcripts.length > 2 ? 'called_interested' : 'completed';
 
-    // Persist real call session to SQLite database
     if (activeSessionId) {
       await api.endCall(activeSessionId, {
         durationSeconds: Math.max(callDuration, 15),
@@ -306,6 +326,14 @@ export const LiveCallMonitor: React.FC = () => {
         sentimentScore: sentiment
       });
     }
+  };
+
+  const handleSendManualText = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualInput.trim()) return;
+    const text = manualInput.trim();
+    setManualInput('');
+    handleUserSpoke(text);
   };
 
   const formatTimer = (seconds: number) => {
@@ -321,15 +349,24 @@ export const LiveCallMonitor: React.FC = () => {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
-              Live Call Monitor & WebRTC Cockpit
+              Live Call Monitor & Dynamic Voice Cockpit
             </h1>
             <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
               <span className={`w-1.5 h-1.5 rounded-full ${isCallActive ? 'bg-emerald-400 animate-ping' : 'bg-slate-400'}`} />
               {isCallActive ? 'Call Live' : 'Ready to Dial'}
             </span>
+            <span className={`text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full border font-bold ${
+              voiceEngineStatus === 'healthy'
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                : voiceEngineStatus === 'unavailable'
+                ? 'bg-rose-500/10 text-rose-400 border-rose-500/25'
+                : 'bg-slate-500/10 text-slate-400 border-slate-500/25'
+            }`}>
+              TTS: {voiceEngineStatus === 'healthy' ? 'Engine Online' : voiceEngineStatus === 'unavailable' ? 'Engine Offline' : 'Checking...'}
+            </span>
           </div>
           <p className="text-xs text-slate-400 mt-1 max-w-xl">
-            Real-time conversational telemetry. Test in-browser WebRTC speech via your microphone or dial real client phone numbers with autonomous AI objection handling.
+            Real-time conversational telemetry powered by dynamic AI speech synthesis. Speak via microphone or type prospect objections to hear live synthesized responses.
           </p>
         </div>
 
@@ -353,10 +390,10 @@ export const LiveCallMonitor: React.FC = () => {
       <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-4 shadow-xl">
         <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider">
           <Sliders className="w-3.5 h-3.5" />
-          <span>Call Dispatch Configuration (Real Estate Site Visit Closer)</span>
+          <span>Call & Voice Synthesis Configuration</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs font-mono">
           <div className="space-y-1">
             <label className="text-slate-400 text-[11px]">Recipient Full Name</label>
             <input
@@ -408,25 +445,66 @@ export const LiveCallMonitor: React.FC = () => {
               <option value="kannada">Kannada (Bengaluru)</option>
             </select>
           </div>
+
+          <div className="space-y-1">
+            <label className="text-slate-400 text-[11px]">TTS Provider</label>
+            <select
+              value={selectedProvider}
+              disabled={isCallActive}
+              onChange={(e) => setSelectedProvider(e.target.value as any)}
+              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50"
+            >
+              <option value="auto">Auto (Sarvam → OpenAI → Fallback)</option>
+              <option value="sarvam">Sarvam AI (Bulbul v1)</option>
+              <option value="openai">OpenAI (TTS-1)</option>
+              <option value="google">Google Neural Fallback</option>
+            </select>
+          </div>
         </div>
       </div>
+
+      {ttsError && (
+        <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>Audio synthesis notice: {ttsError} (Conversation transcript continues unaffected.)</span>
+          </div>
+        </div>
+      )}
 
       {/* Main Terminal Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Live Transcript Terminal */}
-        <div className="lg:col-span-8 rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden flex flex-col h-[460px] shadow-2xl">
+        <div className="lg:col-span-8 rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden flex flex-col h-[480px] shadow-2xl">
           <div className="p-4 bg-[#06080F] border-b border-white/[0.07] flex items-center justify-between text-xs font-mono">
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${isCallActive ? 'bg-cyan-400 animate-pulse' : 'bg-slate-600'}`} />
               <span className="text-slate-300 font-bold uppercase tracking-wider">
-                {isCallActive ? `Live WebRTC Audio Channel • Session ${activeSessionId.slice(0, 14)}` : 'Terminal Standby'}
+                {isCallActive ? `Live Dynamic Voice Session • ${activeSessionId.slice(0, 14)}` : 'Terminal Standby'}
               </span>
             </div>
-            {isAiSpeaking && (
-              <span className="text-[10px] text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 font-bold animate-pulse">
-                AI Speaking...
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {ttsMeta?.provider && (
+                <span className="text-[10px] text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded-full border border-white/[0.07]">
+                  {ttsMeta.provider} • {ttsMeta.latencyMs ?? 0}ms{ttsMeta.fallbackUsed ? ' (fallback)' : ''}
+                </span>
+              )}
+              {isTtsLoading && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 font-bold">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Synthesizing...
+                </span>
+              )}
+              {isAiSpeaking && !isAudioPaused && (
+                <span className="text-[10px] text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 font-bold animate-pulse">
+                  AI Speaking...
+                </span>
+              )}
+              {isAudioPaused && (
+                <span className="text-[10px] text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 font-bold">
+                  Audio Paused
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Messages Feed */}
@@ -437,9 +515,9 @@ export const LiveCallMonitor: React.FC = () => {
                   <PhoneCall className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white font-heading">WebRTC Call Ready</h4>
+                  <h4 className="text-sm font-bold text-white font-heading">Dynamic Voice Call Ready</h4>
                   <p className="text-xs text-slate-400 max-w-sm mt-1">
-                    Click "Start Live Audio Call" below. Your browser will prompt for microphone access, and you can speak directly with the AI telecaller.
+                    Click "Start Live Audio Call" below. AI replies are dynamically synthesized via the Python Voice Engine and played in real time.
                   </p>
                 </div>
               </div>
@@ -466,22 +544,62 @@ export const LiveCallMonitor: React.FC = () => {
             <div ref={bottomRef} />
           </div>
 
-          {/* Microphone Audio Bar */}
+          {/* Active Call Text Input + Playback Controls + Mic Bar */}
           {isCallActive && (
-            <div className="p-3 bg-[#06080F] border-t border-white/[0.06] flex items-center justify-between gap-3 text-xs font-mono">
-              <div className="flex items-center gap-2 text-cyan-400">
-                <Mic className="w-3.5 h-3.5" />
-                <span>Live Mic Input:</span>
-              </div>
-              <div className="flex-1 bg-white/[0.05] h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-cyan-500 to-teal-400 h-full transition-all duration-75"
-                  style={{ width: `${Math.max(micAudioLevel, isAiSpeaking ? 65 : 4)}%` }}
+            <div className="bg-[#06080F] border-t border-white/[0.06] p-3 space-y-2.5">
+              <form onSubmit={handleSendManualText} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={manualInput}
+                  onChange={(e) => setManualInput(e.target.value)}
+                  placeholder="Type a prospect response (or speak into mic)..."
+                  className="flex-1 bg-[#090D18] border border-white/[0.1] rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
                 />
+                <button
+                  type="submit"
+                  disabled={!manualInput.trim()}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 disabled:opacity-40 transition"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send</span>
+                </button>
+                {(isAiSpeaking || isAudioPaused) && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleTogglePauseAudio}
+                      className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/[0.08]"
+                      title={isAudioPaused ? 'Resume Audio' : 'Pause Audio'}
+                    >
+                      {isAudioPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStopAudio}
+                      className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25"
+                      title="Stop Current Speech"
+                    >
+                      <Square className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </form>
+
+              <div className="flex items-center justify-between gap-3 text-xs font-mono">
+                <div className="flex items-center gap-2 text-cyan-400">
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Mic Input:</span>
+                </div>
+                <div className="flex-1 bg-white/[0.05] h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-cyan-500 to-teal-400 h-full transition-all duration-75"
+                    style={{ width: `${Math.max(micAudioLevel, isAiSpeaking && !isAudioPaused ? 65 : 4)}%` }}
+                  />
+                </div>
+                <span className="text-[10px] text-slate-400 tabular-nums">
+                  {micAudioLevel > 10 ? 'Detecting Speech' : 'Listening...'}
+                </span>
               </div>
-              <span className="text-[10px] text-slate-400 tabular-nums">
-                {micAudioLevel > 10 ? 'Detecting Speech' : 'Listening...'}
-              </span>
             </div>
           )}
         </div>
@@ -511,19 +629,19 @@ export const LiveCallMonitor: React.FC = () => {
                 <div className="text-[10px] font-mono uppercase text-slate-400">Simulate Prospect Reply:</div>
                 <div className="grid grid-cols-1 gap-2">
                   <button
-                    onClick={() => handleUserSpoke("Can you share the pricing and maintenance cost?")}
+                    onClick={() => handleUserSpoke('Can you share the pricing and maintenance cost?')}
                     className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-slate-300 text-left font-mono hover:border-cyan-500/40 transition"
                   >
                     "What is the exact price?"
                   </button>
                   <button
-                    onClick={() => handleUserSpoke("Saturday 11:30 AM works for me, please confirm.")}
+                    onClick={() => handleUserSpoke('Saturday 11:30 AM works for me, please confirm.')}
                     className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] text-emerald-300 text-left font-mono transition"
                   >
                     "Saturday 11:30 AM confirmed"
                   </button>
                   <button
-                    onClick={() => handleUserSpoke("I am driving right now, please send details on WhatsApp.")}
+                    onClick={() => handleUserSpoke('I am driving right now, please send details on WhatsApp.')}
                     className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-slate-300 text-left font-mono hover:border-slate-500 transition"
                   >
                     "Busy right now, send on WhatsApp"
@@ -533,7 +651,6 @@ export const LiveCallMonitor: React.FC = () => {
             )}
           </div>
 
-          {/* WhatsApp Gate Pass Alert */}
           {isPassDispatched && (
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
@@ -557,7 +674,6 @@ export const LiveCallMonitor: React.FC = () => {
 
       {/* Control Actions Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        {/* Toggle Call Button */}
         {!isCallActive ? (
           <motion.button
             whileHover={{ scale: 1.02 }}
@@ -580,7 +696,6 @@ export const LiveCallMonitor: React.FC = () => {
           </motion.button>
         )}
 
-        {/* Whisper Coach Button */}
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -595,7 +710,6 @@ export const LiveCallMonitor: React.FC = () => {
           <span>{isWhispering ? 'Whispering Active' : 'Whisper to Agent'}</span>
         </motion.button>
 
-        {/* Barge-In Takeover Button */}
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -610,11 +724,14 @@ export const LiveCallMonitor: React.FC = () => {
           <span>{isBargedIn ? 'Human Takeover (Active)' : 'Barge-In Takeover'}</span>
         </motion.button>
 
-        {/* Audio Mute/Listen Toggle */}
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
-          onClick={() => setIsMuted(!isMuted)}
+          onClick={() => {
+            const next = !isMuted;
+            setIsMuted(next);
+            if (next) handleStopAudio();
+          }}
           className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-white/[0.15] font-heading"
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-slate-400" />}
