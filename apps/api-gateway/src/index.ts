@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { DatabaseSync } from 'node:sqlite';
 import { db, initDatabase } from './services/db.js';
-import { hasEncryptionKey } from './services/crypto.js';
+import { encryptSecret, decryptSecret } from './services/crypto.js';
+import { createAuthMiddleware } from './middleware/auth.js';
 import { isSupabaseLive } from './services/supabase.js';
 import { verifySupabaseJwt, JwtVerificationOptions } from './services/jwt.js';
 import { getMembership } from './services/tenants.js';
@@ -115,13 +116,21 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
     try {
       const row = targetDb.prepare('SELECT 1 AS ok').get() as { ok: number } | undefined;
       const dbOk = row?.ok === 1;
-      const encOk = hasEncryptionKey();
-      const ready = dbOk && encOk;
+      let encStatus: 'configured' | 'missing_or_invalid' = 'missing_or_invalid';
+      try {
+        const probe = encryptSecret('kallos-ready-probe');
+        if (decryptSecret(probe) === 'kallos-ready-probe') {
+          encStatus = 'configured';
+        }
+      } catch {
+        encStatus = 'missing_or_invalid';
+      }
+      const ready = dbOk && encStatus === 'configured';
       return res.status(ready ? 200 : 503).json({
         status: ready ? 'ready' : 'not_ready',
         checks: {
           database: dbOk ? 'ok' : 'error',
-          encryptionKey: encOk ? 'configured' : 'missing',
+          encryptionKey: encStatus,
         },
       });
     } catch {
@@ -129,7 +138,15 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
     }
   });
 
-  app.get('/metrics', (_req, res) => {
+  const requireMetricsAuth = createAuthMiddleware(jwtOpts);
+  app.get('/metrics', (req: Request, res: Response, next: NextFunction) => {
+    const metricsToken = (process.env.METRICS_TOKEN || '').trim();
+    const authHeader = String(req.headers.authorization || '');
+    if (metricsToken && authHeader === `Bearer ${metricsToken}`) {
+      return next();
+    }
+    return requireMetricsAuth(req as any, res, next);
+  }, (_req, res) => {
     const avgLatencyMs = metrics.totalRequests > 0 ? Number((metrics.latencySumMs / metrics.totalRequests).toFixed(2)) : 0;
     res.json({
       uptimeSec: Math.floor((Date.now() - metrics.startedAt) / 1000),

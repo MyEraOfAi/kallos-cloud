@@ -141,3 +141,23 @@ export function rotateBackups(backupDir: string, keepCount = 14) {
     if (fs.existsSync(ePath)) fs.unlinkSync(ePath);
   }
 }
+
+
+export interface OffHostBackupTarget {
+  readonly targetName: string;
+  upload(archivePath: string, manifestPath: string, manifest: BackupManifest): Promise<{ remoteArchiveUri: string; remoteManifestUri: string }>;
+}
+
+export async function syncBackupToOffHost(
+  archivePath: string,
+  manifestPath: string,
+  manifest: BackupManifest,
+  target: OffHostBackupTarget
+): Promise<{ synced: boolean; remoteArchiveUri?: string; remoteManifestUri?: string; error?: string }> {
+  try {
+    const res = await target.upload(archivePath, manifestPath, manifest);
+    return { synced: true, ...res };
+  } catch (err: any) {
+    return { synced: false, error: err?.message || 'Off-host backup upload failed' };
+  }
+}

@@ -16,7 +16,7 @@ const {
 } = await import('../dist/services/db.js');
 const { storeCalendarConnection, getDecryptedConnectionTokens } = await import('../dist/services/scheduling/oauthState.js');
 const { createOrganization } = await import('../dist/services/tenants.js');
-const { createEncryptedBackup, restoreEncryptedBackup } = await import('../dist/services/backupService.js');
+const { createEncryptedBackup, restoreEncryptedBackup, syncBackupToOffHost } = await import('../dist/services/backupService.js');
 const { createKnowledgeBase, ingestTextSource, attachKnowledgeBaseToAgent } = await import('../dist/services/rag/knowledgeService.js');
 const { resolveOrCreateCustomer } = await import('../dist/services/memory/identityService.js');
 const { setCustomerConsent } = await import('../dist/services/memory/consentService.js');
@@ -63,17 +63,26 @@ test('Batch 9: Security headers, correlation IDs, /health/live, /health/ready, a
     assert.equal(notReady.status, 503);
     process.env.CREDENTIALS_ENCRYPTION_KEY = prevKey;
 
-    const metrics = await fetch(`${baseUrl}/metrics`);
+    // Unauthenticated /metrics must be rejected (401)
+    const unauthMetrics = await fetch(`${baseUrl}/metrics`);
+    assert.equal(unauthMetrics.status, 401);
+
+    // Authenticated /metrics via METRICS_TOKEN succeeds (200)
+    process.env.METRICS_TOKEN = 'staging-metrics-secret-token';
+    const metrics = await fetch(`${baseUrl}/metrics`, {
+      headers: { Authorization: 'Bearer staging-metrics-secret-token' },
+    });
     assert.equal(metrics.status, 200);
     const mJson = await metrics.json();
     assert.ok(mJson.totalRequests >= 3);
     assert.ok(mJson.memoryRssMb > 0);
+    delete process.env.METRICS_TOKEN;
   } finally {
     server.close();
   }
 });
 
-test('Batch 9: Encrypted SQLite backup & full disaster recovery restore drill', () => {
+test('Batch 9: Encrypted SQLite backup, off-host sync failure handling & full disaster recovery restore drill', async () => {
   const { dir, db, dbPath } = makeTempDb('dr');
   const backupDir = path.join(dir, 'backups');
 
@@ -86,6 +95,14 @@ test('Batch 9: Encrypted SQLite backup & full disaster recovery restore drill', 
 
   const { archivePath, manifestPath, manifest } = createEncryptedBackup(db, backupDir, { keepCount: 5 });
   assert.equal(manifest.schemaVersion, 9);
+
+  // Off-host sync failure handling (storage unavailable)
+  const failedSync = await syncBackupToOffHost(archivePath, manifestPath, manifest, {
+    targetName: 's3-unavailable',
+    upload: async () => { throw new Error('S3 endpoint unreachable'); },
+  });
+  assert.equal(failedSync.synced, false);
+  assert.match(failedSync.error, /unreachable/i);
 
   // Encrypted archive must not expose SQLite plaintext header
   const encHead = fs.readFileSync(archivePath).subarray(0, 32).toString('utf8');
