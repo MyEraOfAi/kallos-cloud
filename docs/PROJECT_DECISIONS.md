@@ -9,3 +9,9 @@
 7. **Hybrid Auth + SQLite Tenant Isolation (Batch 3):** Supabase Auth handles user identity, Node API gateway verifies JWTs cryptographically and enforces RBAC + `organization_id` isolation in SQLite, while `db/schema.sql` enforces membership-based RLS for Supabase PostgreSQL tables. Legacy `organization_id IS NULL` rows are quarantined until explicitly claimed by an `OWNER`.
 8. **Idempotent Telephony & Usage Ledger (Batch 4):** Call creation deduplicates via `(organization_id, idempotency_key)`, webhooks deduplicate via `webhook_events.event_key`, and wallet debits are guarded by `usage_ledger.call_id UNIQUE` so retried provider callbacks never double-charge.
 9. **Embedded SQLite FTS5 + Local/OpenAI Hybrid RAG (Batch 5):** Chose built-in SQLite FTS5 + `document_embeddings` with Reciprocal Rank Fusion (`k=60`) and `local-ngram-256` zero-key embeddings (plus OpenAI `text-embedding-3-small` option) instead of adding an external paid vector database.
+
+
+### Batch 6 Decisions (2026-12-03)
+- **Keyed HMAC Fingerprinting:** Used `HMAC-SHA256(CREDENTIALS_ENCRYPTION_KEY, orgId:type:normalized)` for tenant-scoped lookup without exposing plaintext identifiers or using unsalted hashes.
+- **Explicit Persistent Memory Consent:** Recording/telecalling consent does not authorize persistent memory storage; `persistent_memory` consent must be explicitly granted.
+- **Prompt Separation:** Caller memory (`<caller_memory_untrusted>`) and organizational knowledge (`<retrieved_knowledge_untrusted>`) are strictly separated and subordinate to system instructions.

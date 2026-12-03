@@ -15,6 +15,7 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import type { JwtVerificationOptions } from '../services/jwt.js';
+import { enqueueMemoryExtractionJob, processPendingMemoryJobs } from '../services/memory/jobWorker.js';
 
 export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
   const router: Router = Router();
@@ -82,7 +83,16 @@ export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerif
         return res.status(404).json({ error: 'Call session not found' });
       }
 
-      return res.json({ status: 'call_finalized', session: finalized });
+      const { jobId } = enqueueMemoryExtractionJob(req.orgId!, sessionId, targetDb);
+      setImmediate(() => {
+        try {
+          processPendingMemoryJobs(targetDb, 5);
+        } catch (bgErr) {
+          console.error('[MemoryWorker] Post-call extraction failed:', bgErr);
+        }
+      });
+
+      return res.json({ status: 'call_finalized', session: finalized, memoryJobId: jobId });
     } catch (err) {
       return next(err);
     }

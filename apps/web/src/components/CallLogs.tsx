@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Play, Pause, Volume2, Search, Filter, ShieldCheck, RefreshCw, Radio } from 'lucide-react';
 import { api } from '../lib/api';
 import { voiceAudio } from '../lib/voiceAudio';
+import { CustomerMemoryDrawer } from './CustomerMemoryDrawer';
 import { motion } from 'framer-motion';
 
 interface CallRecord {
@@ -25,6 +26,7 @@ export const CallLogs: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [filterQuery, setFilterQuery] = useState('');
   const [selectedOutcome, setSelectedOutcome] = useState('all');
+  const [showMemoryDrawer, setShowMemoryDrawer] = useState(false);
 
   const fetchCalls = async () => {
     setLoading(true);
@@ -238,6 +240,12 @@ export const CallLogs: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setShowMemoryDrawer(true)}
+                      className="px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-mono transition"
+                    >
+                      Caller Memory
+                    </button>
                     <motion.button
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
@@ -313,6 +321,14 @@ export const CallLogs: React.FC = () => {
             )}
           </div>
         </>
+      )}
+
+      {showMemoryDrawer && selectedCall && (
+        <CustomerMemoryDrawer
+          phone={selectedCall.phone}
+          displayName={selectedCall.leadName}
+          onClose={() => setShowMemoryDrawer(false)}
+        />
       )}
     </div>
   );

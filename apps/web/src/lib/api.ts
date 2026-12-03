@@ -630,16 +630,88 @@ export const api = {
     };
   },
 
-  async getVoiceResponse(message: string, agent: any, history: any[]) {
+  async getVoiceResponse(message: string, agent: any, history: any[], callerContext?: { customerId?: string; callerPhone?: string; leadId?: string }) {
     try {
       const res = await apiFetch(`${API_BASE_URL}/api/v1/voice/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, agent, history }),
+        body: JSON.stringify({ message, agent, history, ...(callerContext || {}) }),
       });
       if (res.ok) return await res.json();
     } catch {}
     return null;
+  },
+
+  // 8b. Customer Memory & Conversation Intelligence
+  async resolveCustomerMemoryProfile(input: { leadId?: string; phone?: string; displayName?: string; persistentMemoryConsent?: boolean }) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/customers/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to resolve customer profile');
+    return data;
+  },
+
+  async getCustomerMemoryProfile(customerId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/customers/${encodeURIComponent(customerId)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load customer memory');
+    return data;
+  },
+
+  async setCustomerConsent(customerId: string, consentType: string, status: 'granted' | 'denied' | 'withdrawn', source = 'dashboard_ui') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/customers/${encodeURIComponent(customerId)}/consents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ consentType, status, source }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update consent');
+    return data;
+  },
+
+  async withdrawCustomerMemoryConsent(customerId: string, reason = 'dashboard_withdrawal') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/customers/${encodeURIComponent(customerId)}/consents/withdraw`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to withdraw consent');
+    return data;
+  },
+
+  async correctCustomerMemory(memoryId: string, content: string, reason = 'operator_correction') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/memories/${encodeURIComponent(memoryId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, evidenceStatus: 'user_corrected', reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update memory');
+    return data;
+  },
+
+  async deleteCustomerMemory(memoryId: string, reason = 'operator_deletion') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/memories/${encodeURIComponent(memoryId)}?reason=${encodeURIComponent(reason)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to delete memory');
+    return data;
+  },
+
+  async updateCustomerAction(actionId: string, status: 'pending' | 'in_progress' | 'completed' | 'cancelled') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/memory/actions/${encodeURIComponent(actionId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update action');
+    return data;
   },
 
   // 9. Authenticated WebSocket Telemetry Stream Connection

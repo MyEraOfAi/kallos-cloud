@@ -30,3 +30,12 @@
 - **Settings & Campaigns APIs (`routes/settings.ts`, `routes/campaigns.ts`, `index.ts`):** Replaced RAM-only settings with SQLite-backed plain settings + encrypted credentials; added validated `/api/v1/campaigns` CRUD with pagination and centralized Express error handling.
 - **Frontend (`api.ts`, `SettingsCenter.tsx`, `CampaignsManager.tsx`):** Removed `localStorage` credential storage; wired `SettingsCenter` and `CampaignsManager` to persistent APIs with loading, empty, and error states.
 - **Verification:** `apps/api-gateway` `npm test` (4/4 passing), `apps/web` `npm run build` (0 errors).
+
+
+### 2026-12-03 — Batch 6: Persistent Caller Memory & Conversation Intelligence
+- Added SQLite Migration v7 (`007_caller_memory_and_intelligence`) with 10 tables including `customer_memories_fts` (FTS5).
+- Implemented E.164 normalization, AES-256-GCM encrypted identifier storage, and tenant-scoped keyed HMAC-SHA256 fingerprints.
+- Implemented granular consent (`recording`, `transcription`, `ai_processing`, `persistent_memory`), withdrawal purge / legal-hold retention, sensitive-attribute filtering, evidence-backed extraction, idempotent `memory_extraction_jobs`, and hybrid FTS5+recency retrieval.
+- Integrated `<caller_memory_untrusted>` into `POST /api/v1/voice/respond` strictly separated from Batch 5 `<retrieved_knowledge_untrusted>`.
+- Added `CustomerMemoryDrawer.tsx` to `LeadCenter.tsx` and `CallLogs.tsx`.
+- Verified: `npm test` (18/18), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).

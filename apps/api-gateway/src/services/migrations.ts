@@ -468,6 +468,160 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 7,
+    name: '007_caller_memory_and_intelligence',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS customers (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          lead_id TEXT REFERENCES leads(id) ON DELETE SET NULL,
+          primary_contact_reference TEXT,
+          display_name TEXT NOT NULL DEFAULT 'Caller',
+          preferred_language TEXT DEFAULT 'hinglish',
+          identity_status TEXT NOT NULL DEFAULT 'unverified_caller_id'
+            CHECK(identity_status IN ('unverified_caller_id', 'otp_verified', 'agent_verified', 'crm_verified')),
+          memory_enabled INTEGER NOT NULL DEFAULT 1,
+          merged_into_customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
+          last_interaction_at TEXT,
+          total_interactions INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS customer_identifiers (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+          identifier_type TEXT NOT NULL CHECK(identifier_type IN ('phone', 'email', 'crm_id')),
+          encrypted_identifier TEXT NOT NULL,
+          masked_identifier TEXT NOT NULL,
+          keyed_fingerprint TEXT NOT NULL,
+          verification_status TEXT NOT NULL DEFAULT 'unverified_caller_id'
+            CHECK(verification_status IN ('unverified_caller_id', 'otp_verified', 'agent_verified', 'crm_verified')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, identifier_type, keyed_fingerprint)
+        );
+
+        CREATE TABLE IF NOT EXISTS customer_memories (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+          memory_type TEXT NOT NULL
+            CHECK(memory_type IN ('preference', 'product_interest', 'confirmed_fact', 'previous_request', 'support_issue', 'follow_up_commitment')),
+          memory_content TEXT NOT NULL,
+          normalized_value TEXT NOT NULL,
+          source_call_id TEXT REFERENCES call_sessions(id) ON DELETE SET NULL,
+          source_reference TEXT,
+          confidence REAL NOT NULL DEFAULT 0.8,
+          evidence_status TEXT NOT NULL DEFAULT 'explicit_statement'
+            CHECK(evidence_status IN ('explicit_statement', 'indirect_suggestion', 'ai_inference', 'unverified', 'user_corrected', 'disputed')),
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          expires_at TEXT
+        );
+
+        CREATE VIRTUAL TABLE IF NOT EXISTS customer_memories_fts USING fts5(
+          memory_id UNINDEXED,
+          organization_id UNINDEXED,
+          customer_id UNINDEXED,
+          memory_content,
+          normalized_value
+        );
+
+        CREATE TABLE IF NOT EXISTS conversation_summaries (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+          call_session_id TEXT UNIQUE NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+          summary TEXT NOT NULL,
+          unresolved_issues_json TEXT NOT NULL DEFAULT '[]',
+          commitments_json TEXT NOT NULL DEFAULT '[]',
+          call_outcome TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS customer_actions (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+          call_session_id TEXT REFERENCES call_sessions(id) ON DELETE SET NULL,
+          action_type TEXT NOT NULL
+            CHECK(action_type IN ('callback_requested', 'quotation_promised', 'support_unresolved', 'info_requested', 'follow_up_required')),
+          action_description TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'in_progress', 'completed', 'cancelled')),
+          assigned_to TEXT,
+          due_at TEXT,
+          reminder_metadata_json TEXT DEFAULT '{}',
+          completed_at TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS memory_consents (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+          consent_type TEXT NOT NULL CHECK(consent_type IN ('recording', 'transcription', 'ai_processing', 'persistent_memory')),
+          consent_status TEXT NOT NULL CHECK(consent_status IN ('granted', 'denied', 'withdrawn')),
+          consent_source TEXT NOT NULL,
+          granted_at TEXT,
+          withdrawn_at TEXT,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, customer_id, consent_type)
+        );
+
+        CREATE TABLE IF NOT EXISTS memory_retention_policies (
+          organization_id TEXT PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE,
+          retention_days INTEGER NOT NULL DEFAULT 180,
+          auto_delete_on_withdrawal INTEGER NOT NULL DEFAULT 1,
+          legal_hold INTEGER NOT NULL DEFAULT 0,
+          legal_hold_reason TEXT,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS memory_audit_logs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
+          action TEXT NOT NULL,
+          actor_type TEXT NOT NULL,
+          actor_id TEXT,
+          reason TEXT,
+          details_json TEXT DEFAULT '{}',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS memory_extraction_jobs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          call_session_id TEXT UNIQUE NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(status IN ('pending', 'processing', 'completed', 'failed', 'skipped_no_consent')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          max_attempts INTEGER NOT NULL DEFAULT 3,
+          last_error TEXT,
+          result_summary_id TEXT,
+          memories_created INTEGER NOT NULL DEFAULT 0,
+          actions_created INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          completed_at TEXT
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_customers_org ON customers(organization_id, updated_at);
+        CREATE INDEX IF NOT EXISTS idx_customers_lead ON customers(lead_id);
+        CREATE INDEX IF NOT EXISTS idx_cust_ident_lookup ON customer_identifiers(organization_id, identifier_type, keyed_fingerprint);
+        CREATE INDEX IF NOT EXISTS idx_cust_mem_active ON customer_memories(organization_id, customer_id, is_active);
+        CREATE INDEX IF NOT EXISTS idx_conv_sum_cust ON conversation_summaries(organization_id, customer_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_cust_actions_status ON customer_actions(organization_id, customer_id, status);
+        CREATE INDEX IF NOT EXISTS idx_mem_jobs_status ON memory_extraction_jobs(status, created_at);
+        CREATE INDEX IF NOT EXISTS idx_mem_audit_org ON memory_audit_logs(organization_id, customer_id, created_at);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {

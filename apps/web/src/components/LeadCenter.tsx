@@ -4,6 +4,7 @@ import {
   Play, Plus, Trash2, FileSpreadsheet, RefreshCw, X 
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { CustomerMemoryDrawer } from './CustomerMemoryDrawer';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Lead {
@@ -25,6 +26,7 @@ export const LeadCenter: React.FC = () => {
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'meeting_booked' | 'called_interested'>('all');
   const [isQueueDialing, setIsQueueDialing] = useState<boolean>(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [memoryLead, setMemoryLead] = useState<Lead | null>(null);
 
   // New Lead Form State
   const [newLeadName, setNewLeadName] = useState('');
@@ -369,6 +371,13 @@ export const LeadCenter: React.FC = () => {
                     <td className="py-4 px-6 text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
+                          onClick={() => setMemoryLead(lead)}
+                          className="px-2.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 font-mono text-[10px] font-bold transition"
+                          title="Inspect Customer Memory & Consents"
+                        >
+                          Memory
+                        </button>
+                        <button
                           onClick={async () => {
                             try {
                               await api.addDncSuppression(lead.phone, 'manual_dnc');
@@ -506,6 +515,15 @@ export const LeadCenter: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {memoryLead && (
+        <CustomerMemoryDrawer
+          leadId={memoryLead.id}
+          phone={memoryLead.phone}
+          displayName={memoryLead.name}
+          onClose={() => setMemoryLead(null)}
+        />
+      )}
     </div>
   );
 };

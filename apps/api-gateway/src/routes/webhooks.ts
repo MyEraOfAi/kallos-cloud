@@ -4,6 +4,7 @@ import { db } from '../services/db.js';
 import { TelephonyRegistry, defaultTelephonyRegistry } from '../services/telephony/registry.js';
 import type { TelephonyProviderName } from '../services/telephony/types.js';
 import { applyWebhookEvent } from '../services/callLifecycle.js';
+import { enqueueMemoryExtractionJob } from '../services/memory/jobWorker.js';
 
 export interface WebhooksRouterOptions {
   targetDb?: DatabaseSync;
@@ -51,6 +52,10 @@ export function createWebhooksRouter(options: WebhooksRouterOptions = {}): Route
 
       const normalized = adapter.normalizeWebhookEvent(body);
       const result = applyWebhookEvent(call.organization_id, call.id, normalized, targetDb);
+
+      if (result.processed && result.call?.status === 'completed') {
+        enqueueMemoryExtractionJob(call.organization_id, call.id, targetDb);
+      }
 
       if (result.processed && options.onCallUpdated && result.call) {
         options.onCallUpdated(call.organization_id, result.call);
