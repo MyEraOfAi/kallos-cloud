@@ -262,6 +262,104 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: '005_pstn_telephony_lifecycle_and_compliance',
+    up: (db) => {
+      // Preserve existing call_sessions data and add PSTN lifecycle columns
+      addColumnIfMissing(db, 'call_sessions', 'campaign_id', 'TEXT REFERENCES campaigns(id) ON DELETE SET NULL');
+      addColumnIfMissing(db, 'call_sessions', 'agent_id', 'TEXT REFERENCES voice_agents(id) ON DELETE SET NULL');
+      addColumnIfMissing(db, 'call_sessions', 'provider', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'provider_call_id', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'from_number', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'status', "TEXT DEFAULT 'queued'");
+      addColumnIfMissing(db, 'call_sessions', 'failure_reason', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'answer_timestamp', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'idempotency_key', 'TEXT');
+      addColumnIfMissing(db, 'call_sessions', 'provider_metadata', "TEXT DEFAULT '{}'");
+      addColumnIfMissing(db, 'call_sessions', 'estimated_cost_inr', 'REAL DEFAULT 0');
+      addColumnIfMissing(db, 'call_sessions', 'provider_cost_inr', 'REAL');
+      addColumnIfMissing(db, 'call_sessions', 'billing_status', "TEXT DEFAULT 'pending'");
+
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_call_sessions_campaign ON call_sessions(campaign_id);
+        CREATE INDEX IF NOT EXISTS idx_call_sessions_provider_cid ON call_sessions(provider_call_id);
+        CREATE INDEX IF NOT EXISTS idx_call_sessions_status ON call_sessions(status);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_call_sessions_org_idem
+          ON call_sessions(organization_id, idempotency_key)
+          WHERE idempotency_key IS NOT NULL;
+
+        CREATE TABLE IF NOT EXISTS webhook_events (
+          id TEXT PRIMARY KEY,
+          provider TEXT NOT NULL,
+          event_key TEXT UNIQUE NOT NULL,
+          call_id TEXT REFERENCES call_sessions(id) ON DELETE SET NULL,
+          organization_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+          payload_json TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processed', 'failed', 'ignored')),
+          error_message TEXT,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          processed_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS dnc_suppression (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          phone_number TEXT NOT NULL,
+          reason TEXT NOT NULL DEFAULT 'opt_out',
+          source TEXT NOT NULL DEFAULT 'manual',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, phone_number)
+        );
+
+        CREATE TABLE IF NOT EXISTS consent_records (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          lead_id TEXT REFERENCES leads(id) ON DELETE SET NULL,
+          phone_number TEXT NOT NULL,
+          consent_source TEXT NOT NULL,
+          consent_purpose TEXT NOT NULL DEFAULT 'telecalling',
+          consented_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS campaign_jobs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          lead_id TEXT NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+          agent_id TEXT REFERENCES voice_agents(id) ON DELETE SET NULL,
+          status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued', 'processing', 'completed', 'failed', 'cancelled', 'suppressed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          max_attempts INTEGER NOT NULL DEFAULT 3,
+          next_attempt_at TEXT NOT NULL DEFAULT (datetime('now')),
+          last_error TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(campaign_id, lead_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS usage_ledger (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          call_id TEXT UNIQUE NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL,
+          duration_seconds INTEGER NOT NULL DEFAULT 0,
+          estimated_cost_inr REAL NOT NULL DEFAULT 0,
+          provider_cost_inr REAL,
+          final_cost_inr REAL NOT NULL DEFAULT 0,
+          currency TEXT NOT NULL DEFAULT 'INR',
+          billing_status TEXT NOT NULL DEFAULT 'settled' CHECK(billing_status IN ('pending', 'settled', 'failed')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_webhook_events_status ON webhook_events(status);
+        CREATE INDEX IF NOT EXISTS idx_dnc_org_phone ON dnc_suppression(organization_id, phone_number);
+        CREATE INDEX IF NOT EXISTS idx_campaign_jobs_camp_status ON campaign_jobs(campaign_id, status);
+        CREATE INDEX IF NOT EXISTS idx_usage_ledger_org ON usage_ledger(organization_id);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {

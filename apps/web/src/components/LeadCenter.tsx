@@ -367,16 +367,30 @@ export const LeadCenter: React.FC = () => {
                       )}
                     </td>
                     <td className="py-4 px-6 text-right">
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleTriggerInstantCall(lead.id)}
-                        disabled={callingLeadId === lead.id}
-                        className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm font-heading"
-                      >
-                        <Phone className="w-3 h-3 fill-slate-950" />
-                        <span>{callingLeadId === lead.id ? 'Connecting...' : 'Call with AI'}</span>
-                      </motion.button>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.addDncSuppression(lead.phone, 'manual_dnc');
+                              setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'unreachable' } : l));
+                            } catch {}
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-mono text-[10px] font-bold transition"
+                          title="Add to Organization DNC Suppression List"
+                        >
+                          DNC
+                        </button>
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => handleTriggerInstantCall(lead.id)}
+                          disabled={callingLeadId === lead.id}
+                          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm font-heading"
+                        >
+                          <Phone className="w-3 h-3 fill-slate-950" />
+                          <span>{callingLeadId === lead.id ? 'Connecting...' : 'Call with AI'}</span>
+                        </motion.button>
+                      </div>
                     </td>
                   </tr>
                 ))}

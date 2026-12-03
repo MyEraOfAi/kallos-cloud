@@ -17,6 +17,7 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import type { JwtVerificationOptions } from '../services/jwt.js';
+import { enqueueCampaignLeads, cancelCampaignJobs, processCampaignTick } from '../services/campaignWorker.js';
 
 const VALID_STATUSES = new Set(['running', 'paused', 'completed', 'scheduled']);
 
@@ -193,6 +194,47 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtV
         return res.status(404).json({ error: 'Campaign not found' });
       }
       return res.json({ status: 'deleted', id });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // POST /api/v1/campaigns/:id/enqueue - Queue tenant leads into persistent campaign_jobs
+  router.post('/:id/enqueue', requireAuth, requireOrg, requirePermission('campaigns:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      const campaign = getCampaignById(req.orgId!, id, targetDb);
+      if (!campaign) return res.status(404).json({ error: 'Campaign not found' });
+
+      const leadIds = Array.isArray(req.body?.leadIds) ? req.body.leadIds.map(String) : [];
+      if (leadIds.length === 0) return res.status(400).json({ error: 'leadIds array is required' });
+
+      const result = enqueueCampaignLeads(req.orgId!, id, leadIds, campaign.agent_id, targetDb);
+      return res.status(201).json({ status: 'enqueued', ...result });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // POST /api/v1/campaigns/:id/tick - Process a batch of queued campaign jobs
+  router.post('/:id/tick', requireAuth, requireOrg, requirePermission('campaigns:write'), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      const result = await processCampaignTick(req.orgId!, id, { targetDb });
+      return res.json(result);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // POST /api/v1/campaigns/:id/cancel - Cancel queued campaign jobs & pause campaign
+  router.post('/:id/cancel', requireAuth, requireOrg, requirePermission('campaigns:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id);
+      const campaign = getCampaignById(req.orgId!, id, targetDb);
+      if (!campaign) return res.status(404).json({ error: 'Campaign not found' });
+      const cancelled = cancelCampaignJobs(req.orgId!, id, targetDb);
+      return res.json({ status: 'cancelled', cancelledJobs: cancelled });
     } catch (err) {
       return next(err);
     }

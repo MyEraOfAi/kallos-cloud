@@ -408,6 +408,62 @@ export const api = {
     return data;
   },
 
+  // 7c. Real PSTN Telephony & DNC Compliance
+  async getTelephonyProviders() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/telephony/providers`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to fetch telephony providers');
+    return data.providers || [];
+  },
+
+  async initiateTelephonyCall(payload: {
+    leadId: string;
+    agentId: string;
+    campaignId?: string;
+    provider?: 'exotel' | 'twilio';
+    idempotencyKey?: string;
+  }) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/telephony/calls`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to initiate PSTN call');
+    return data;
+  },
+
+  async addDncSuppression(phone: string, reason = 'opt_out') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/telephony/dnc`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to add DNC suppression');
+    return data;
+  },
+
+  async enqueueCampaign(campaignId: string, leadIds: string[]) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(campaignId)}/enqueue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leadIds }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to enqueue campaign leads');
+    return data;
+  },
+
+  async cancelCampaign(campaignId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(campaignId)}/cancel`, {
+      method: 'POST',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to cancel campaign');
+    return data;
+  },
+
   // 8. Dynamic Voice & Conversational Intelligence
   async getVoiceHealth() {
     try {

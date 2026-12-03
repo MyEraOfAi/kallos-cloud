@@ -15,11 +15,13 @@ import { createAgentsRouter } from './routes/agents.js';
 import { createCallsRouter } from './routes/calls.js';
 import { createBillingRouter } from './routes/billing.js';
 import { createWhatsappRouter } from './routes/whatsapp.js';
-import { telephonyRouter } from './routes/telephony.js';
+import { createTelephonyRouter } from './routes/telephony.js';
+import { createWebhooksRouter } from './routes/webhooks.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createCampaignsRouter } from './routes/campaigns.js';
 import { createVoiceRouter } from './routes/voice.js';
 import { createOrgsRouter } from './routes/orgs.js';
+import { attachTelephonyMediaWebSocket } from './services/mediaBridge.js';
 
 dotenv.config();
 
@@ -27,8 +29,14 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   const app = express();
 
   app.use(cors());
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({
+    limit: '1mb',
+    verify: (req: any, _res, buf) => { req.rawBody = buf.toString('utf8'); }
+  }));
+  app.use(express.urlencoded({
+    extended: true,
+    verify: (req: any, _res, buf) => { req.rawBody = buf.toString('utf8'); }
+  }));
 
   // Public Health Check Endpoint (no secrets, no tenant data)
   app.get('/health', (_req, res) => {
@@ -48,7 +56,11 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   app.use('/api/v1/calls', createCallsRouter(targetDb, jwtOpts));
   app.use('/api/v1/billing', createBillingRouter(targetDb, jwtOpts));
   app.use('/api/v1/whatsapp', createWhatsappRouter(targetDb, jwtOpts));
-  app.use('/api/v1/telephony', telephonyRouter);
+  app.use('/api/v1/telephony', createTelephonyRouter({ targetDb, jwtOpts }));
+  app.use('/api/v1/webhooks', createWebhooksRouter({
+    targetDb,
+    onCallUpdated: (orgId, call) => broadcastTelemetry(orgId, { type: 'CALL_STATUS_UPDATED', payload: call }),
+  }));
   app.use('/api/v1/settings', createSettingsRouter(targetDb, jwtOpts));
   app.use('/api/v1/campaigns', createCampaignsRouter(targetDb, jwtOpts));
   app.use('/api/v1/voice', createVoiceRouter({ targetDb, jwtOpts }));
@@ -147,6 +159,7 @@ if (isDirectRun) {
 
   const server = http.createServer(app);
   attachAuthenticatedWebSocket(server, db);
+  attachTelephonyMediaWebSocket(server);
 
   server.listen(PORT, () => {
     console.log(`=======================================================`);

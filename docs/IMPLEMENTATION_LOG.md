@@ -1,5 +1,10 @@
 # KallOS Cloud — Implementation Log
 
+## Batch 4 — Real PSTN Telephony, Exotel & Twilio Integration (2026-12-03)
+- **Adapters (`services/telephony/`):** Implemented `ExotelProvider`, `TwilioProvider`, and `TelephonyRegistry` with org-scoped encrypted credential lookup.
+- **Lifecycle, Webhooks, Worker & Media (`migrations.ts` v5, `callLifecycle.ts`, `campaignWorker.ts`, `mediaBridge.ts`, `routes/telephony.ts`, `routes/webhooks.ts`):** Added `POST /api/v1/telephony/calls` (idempotent, DNC/TRAI/balance checked), signed `/api/v1/webhooks/exotel|twilio`, `usage_ledger` idempotent settlement, `campaign_jobs` worker, and `WS /ws/telephony/media/*` with mu-law<->PCM16 codecs & barge-in `clear`.
+- **Verification:** Node `npm test` 12/12 passed, Python 6/6 passed, Web `voiceAudio.test.mjs` 1/1 passed, Web `npm run build` 0 errors. Live PSTN call initiation remains unverified until real Exotel/Twilio credentials and public webhook URLs are configured.
+
 ## Batch 3 — Supabase Auth, Organizations, RBAC & Multi-Tenant Security (2026-12-03)
 - **JWT & RBAC (`services/jwt.ts`, `services/rbac.ts`, `middleware/auth.ts`):** Added cryptographic JWT verification (HS256/RS256/ES256), centralized RBAC (`OWNER`, `ADMIN`, `OPERATOR`, `VIEWER`), and `requireAuth -> requireOrg -> requirePermission` middleware.
 - **SQLite Tenant Isolation (`migrations.ts` v4, `tenants.ts`, `db.ts`):** Added `organizations`, `organization_members`, `organization_invitations`, `ownership_audit_logs`; rebuilt `app_settings` and `encrypted_credentials` for multi-tenant keys; scoped all CRUD and cross-tenant FK checks by `organization_id`; quarantined legacy `NULL` records.
