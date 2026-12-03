@@ -15,3 +15,9 @@
 - **Keyed HMAC Fingerprinting:** Used `HMAC-SHA256(CREDENTIALS_ENCRYPTION_KEY, orgId:type:normalized)` for tenant-scoped lookup without exposing plaintext identifiers or using unsalted hashes.
 - **Explicit Persistent Memory Consent:** Recording/telecalling consent does not authorize persistent memory storage; `persistent_memory` consent must be explicitly granted.
 - **Prompt Separation:** Caller memory (`<caller_memory_untrusted>`) and organizational knowledge (`<retrieved_knowledge_untrusted>`) are strictly separated and subordinate to system instructions.
+
+
+### Batch 7 Decisions (2026-12-03)
+- **Local-Pending + Timeout Reconciliation:** External calendar APIs are not atomic with SQLite; bookings are persisted locally as `pending` first, and provider timeouts enqueue `reconcile_pending` jobs rather than blindly retrying booking creation.
+- **Native Intl Timezone Engine:** Used standard `Intl.DateTimeFormat` for IANA timezone conversion and DST nonexistent-time detection without adding external date dependencies.
+- **Billing Independence:** Appointment booking remains independent of Razorpay/billing (reserved for Batch 8).

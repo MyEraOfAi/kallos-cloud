@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   CheckCircle2, Copy, Check, 
-  ShieldCheck, ExternalLink, Send, RefreshCw, Sparkles
+  ShieldCheck, ExternalLink, Send, RefreshCw, Sparkles, Calendar
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { motion } from 'framer-motion';
@@ -10,6 +10,41 @@ export const IntegrationsHub = () => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isDispatchingTest, setIsDispatchingTest] = useState(false);
   const [testResult, setTestResult] = useState<any>(null);
+  const [calendarConns, setCalendarConns] = useState<any[]>([]);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+
+  const loadCalendarConnections = async () => {
+    try {
+      const conns = await api.listCalendarConnections();
+      setCalendarConns(conns);
+    } catch {}
+  };
+
+  useEffect(() => {
+    loadCalendarConnections();
+  }, []);
+
+  const handleConnectCalendar = async (provider: 'google' | 'calcom') => {
+    setCalendarError(null);
+    try {
+      const res = await api.startCalendarOAuth(provider, true);
+      if (res?.authUrl) {
+        window.open(res.authUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err: any) {
+      setCalendarError(err?.message || `Failed to initiate ${provider} OAuth`);
+    }
+  };
+
+  const handleDisconnectCalendar = async (id: string) => {
+    setCalendarError(null);
+    try {
+      await api.disconnectCalendarConnection(id);
+      await loadCalendarConnections();
+    } catch (err: any) {
+      setCalendarError(err?.message || 'Failed to disconnect calendar');
+    }
+  };
 
   const copyToClipboard = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -101,6 +136,55 @@ export const IntegrationsHub = () => {
         <p className="text-xs text-slate-400 mt-1 max-w-2xl">
           Connect your marketing lead funnels, telecom carriers, WhatsApp automations, and CRM calendar to achieve fully autonomous telecalling.
         </p>
+      </div>
+
+      {/* Calendar OAuth Connections (Batch 7) */}
+      <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-cyan-500/20 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
+            <Calendar className="w-4 h-4 text-cyan-400" />
+            <span>Calendar Scheduling OAuth (Google Calendar & Cal.com)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => handleConnectCalendar('google')}
+              className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-mono"
+            >
+              Connect Google Calendar
+            </button>
+            <button
+              onClick={() => handleConnectCalendar('calcom')}
+              className="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-mono"
+            >
+              Connect Cal.com
+            </button>
+          </div>
+        </div>
+        {calendarError && (
+          <div className="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5">
+            {calendarError}
+          </div>
+        )}
+        {calendarConns.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {calendarConns.map((c) => (
+              <div key={c.id} className="p-3 rounded-xl bg-[#06080F] border border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                <div>
+                  <div className="text-white font-bold uppercase">{c.provider} • {c.status}</div>
+                  <div className="text-[11px] text-slate-400">{c.selectedCalendarName || c.accountLabel}</div>
+                </div>
+                {c.status === 'connected' && (
+                  <button
+                    onClick={() => handleDisconnectCalendar(c.id)}
+                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/25 text-[11px]"
+                  >
+                    Disconnect
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Integration Grid */}

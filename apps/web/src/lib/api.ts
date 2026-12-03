@@ -714,6 +714,106 @@ export const api = {
     return data;
   },
 
+  // 8c. Calendar Scheduling & Appointments (Batch 7)
+  async listCalendarConnections() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/connections`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load calendar connections');
+    return data.connections || [];
+  },
+
+  async startCalendarOAuth(provider: 'google' | 'calcom', enableBookingWrite = true) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/oauth/${provider}/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enableBookingWrite }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || `Failed to start ${provider} OAuth`);
+    return data;
+  },
+
+  async disconnectCalendarConnection(connectionId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/connections/${encodeURIComponent(connectionId)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to disconnect calendar');
+    return data;
+  },
+
+  async getSchedulingPolicy() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/policy`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load scheduling policy');
+    return data.policy;
+  },
+
+  async updateSchedulingPolicy(policy: Record<string, any>) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/policy`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(policy),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update scheduling policy');
+    return data.policy;
+  },
+
+  async checkSchedulingAvailability(params: { startDate: string; endDate: string; timezone?: string; durationMinutes?: number; connectionId?: string }) {
+    const qs = new URLSearchParams({
+      startDate: params.startDate,
+      endDate: params.endDate,
+      ...(params.timezone ? { timezone: params.timezone } : {}),
+      ...(params.durationMinutes ? { durationMinutes: String(params.durationMinutes) } : {}),
+      ...(params.connectionId ? { connectionId: params.connectionId } : {}),
+    });
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/availability?${qs.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load availability');
+    return data;
+  },
+
+  async listAppointments() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/appointments`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load appointments');
+    return data.appointments || [];
+  },
+
+  async bookAppointment(payload: Record<string, any>) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/appointments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to book appointment');
+    return data;
+  },
+
+  async cancelAppointment(appointmentId: string, reason = 'cancelled_by_operator') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to cancel appointment');
+    return data;
+  },
+
+  async updateAppointmentStatus(appointmentId: string, status: 'completed' | 'no_show') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/scheduling/appointments/${encodeURIComponent(appointmentId)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update status');
+    return data;
+  },
+
   // 9. Authenticated WebSocket Telemetry Stream Connection
   connectTelemetry(onEvent: (event: any) => void): () => void {
     if (!authToken || !activeOrgId) return () => {};

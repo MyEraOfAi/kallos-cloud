@@ -11,6 +11,7 @@ import { IntegrationsHub } from './components/IntegrationsHub';
 import { SettingsCenter } from './components/SettingsCenter';
 import { OrganizationCenter } from './components/OrganizationCenter';
 import { KnowledgeBaseCenter } from './components/KnowledgeBaseCenter';
+import { AppointmentsCenter } from './components/AppointmentsCenter';
 import { AuthPage } from './components/AuthPage';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Globe, Building2, LogOut, Loader2, Plus } from 'lucide-react';
@@ -215,6 +216,7 @@ function ConsoleApp() {
               {currentTab === 'agents' && <AgentStudio />}
               {currentTab === 'knowledge' && <KnowledgeBaseCenter />}
               {currentTab === 'leads' && <LeadCenter />}
+              {currentTab === 'appointments' && <AppointmentsCenter />}
               {currentTab === 'campaigns' && <CampaignsManager />}
               {currentTab === 'integrations' && <IntegrationsHub />}
               {currentTab === 'history' && <CallLogs />}

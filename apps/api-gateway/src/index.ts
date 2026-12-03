@@ -23,6 +23,8 @@ import { createVoiceRouter } from './routes/voice.js';
 import { createOrgsRouter } from './routes/orgs.js';
 import { createKnowledgeRouter } from './routes/knowledge.js';
 import { createMemoryRouter } from './routes/memory.js';
+import { createSchedulingRouter } from './routes/scheduling.js';
+import { createSchedulingWebhooksRouter } from './routes/schedulingWebhooks.js';
 import { attachTelephonyMediaWebSocket } from './services/mediaBridge.js';
 
 dotenv.config();
@@ -67,6 +69,8 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   app.use('/api/v1/campaigns', createCampaignsRouter(targetDb, jwtOpts));
   app.use('/api/v1/knowledge-bases', createKnowledgeRouter({ targetDb, jwtOpts }));
   app.use('/api/v1/memory', createMemoryRouter(targetDb, jwtOpts));
+  app.use('/api/v1/scheduling', createSchedulingRouter({ targetDb, jwtOpts }));
+  app.use('/api/v1/scheduling-webhooks', createSchedulingWebhooksRouter({ targetDb }));
   app.use('/api/v1/voice', createVoiceRouter({ targetDb, jwtOpts }));
 
   // 404 Handler for unknown API routes

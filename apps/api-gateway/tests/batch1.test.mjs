@@ -52,7 +52,7 @@ test('Database migrations: init, idempotency, FK enforcement, and existing data 
   assert.equal(fk.foreign_keys, 1);
 
   const migrations1 = db1.prepare('SELECT version FROM schema_migrations ORDER BY version').all();
-  assert.deepEqual(migrations1.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(migrations1.map((m) => m.version), [1, 2, 3, 4, 5, 6, 7, 8]);
 
   const secondRun = runMigrations(db1, dbPath);
   assert.deepEqual(secondRun.applied, []);

@@ -17,3 +17,11 @@
 - Services: `identityService.ts`, `consentService.ts`, `extractionService.ts`, `retrievalService.ts`, `jobWorker.ts`.
 - Routes & UI: `/api/v1/memory`, `/api/v1/voice/respond` caller memory integration, `/api/v1/calls/:id/end` & `/webhooks/*` job enqueueing, `CustomerMemoryDrawer.tsx` wired into `LeadCenter.tsx` and `CallLogs.tsx`.
 - Verified: `apps/api-gateway` `npm test` 18/18 passed (`[Batch 6 Eval] IdentityAcc=1.00 Precision@1=1.00 Recall@3=1.00 AvgLatencyMs=6.48`), Python `unittest` 6/6 passed, `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors.
+
+
+## Batch 7 — Calendar Scheduling, Google Calendar & Cal.com Integrations (Completed 2026-12-03)
+- Migration v8: `calendar_connections`, `scheduling_policies`, `appointment_types`, `appointments`, `appointment_events`, `scheduling_webhook_events`, `scheduling_jobs`.
+- Providers & OAuth: `googleCalendarProvider.ts`, `calComProvider.ts`, `oauthState.ts` (signed CSRF state + PKCE + AES-256-GCM encrypted tokens).
+- Availability, Booking & Voice: `availabilityService.ts` (IANA TZ/DST/buffers), `bookingService.ts` (idempotency/reconciliation/cutoffs), `schedulingWorker.ts`, `routes/scheduling.ts`, `routes/schedulingWebhooks.ts`, `voiceSchedulingTools.ts`.
+- UI: `AppointmentsCenter.tsx`, `IntegrationsHub.tsx` OAuth cards, `Sidebar.tsx`, `App.tsx`.
+- Verified (mocked provider adapters): `apps/api-gateway` `npm test` 23/23 passed (`[Batch 7 Eval] BookingSuccess=1.00 DuplicateRate=0.00 AvgLatencyMs=3.37`), Python `unittest` 6/6 passed, `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors.

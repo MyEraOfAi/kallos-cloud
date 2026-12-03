@@ -39,3 +39,11 @@
 - Integrated `<caller_memory_untrusted>` into `POST /api/v1/voice/respond` strictly separated from Batch 5 `<retrieved_knowledge_untrusted>`.
 - Added `CustomerMemoryDrawer.tsx` to `LeadCenter.tsx` and `CallLogs.tsx`.
 - Verified: `npm test` (18/18), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).
+
+
+### 2026-12-03 — Batch 7: Calendar Scheduling, Google Calendar & Cal.com Integrations
+- Added SQLite Migration v8 (`008_calendar_scheduling_and_appointments`) with 7 scheduling tables.
+- Implemented Google Calendar & Cal.com OAuth 2.0 adapters with signed CSRF state, PKCE, and AES-256-GCM token encryption.
+- Implemented timezone/DST-safe `availabilityService.ts`, idempotent `bookingService.ts` with timeout reconciliation, `schedulingWebhooks.ts`, `schedulingWorker.ts`, and `voiceSchedulingTools.ts`.
+- Added `AppointmentsCenter.tsx` and live OAuth cards in `IntegrationsHub.tsx`.
+- Verified: `npm test` (23/23), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).

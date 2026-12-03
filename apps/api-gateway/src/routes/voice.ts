@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { db, getDecryptedCredential, getAgentById } from '../services/db.js';
 import { getAgentKnowledgeBases, searchKnowledgeBases, RetrievedChunkResult } from '../services/rag/knowledgeService.js';
 import { retrieveCallerMemoryContext } from '../services/memory/retrievalService.js';
+import { handleVoiceSchedulingIntent } from '../services/scheduling/voiceSchedulingTools.js';
 import {
   AuthenticatedRequest,
   createAuthMiddleware,
@@ -205,7 +206,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
 
   // Protected Tenant-Scoped Conversational Intelligence with Hybrid RAG Grounding, Caller Memory & Prompt-Injection Defense
   router.post('/respond', requireAuth, requireOrg, requirePermission('voice:respond'), async (req: AuthenticatedRequest, res: Response) => {
-    const { message, agent, history, customerId, callerPhone, leadId } = req.body || {};
+    const { message, agent, history, customerId, callerPhone, leadId, timezone, confirmedSlot, cancelConfirmedAppointmentId, rescheduleConfirmed } = req.body || {};
     if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ error: 'message is required' });
     }
@@ -395,6 +396,36 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
       const topMem = memoryCtx.memories[0];
       reply = `Welcome back ${memoryCtx.customer?.display_name || ''}! Earlier we noted: ${topMem.content}. Is that still your current preference?`;
     }
+
+    // Check controlled scheduling tools if user is inquiring about appointments/slots or confirming a slot
+    try {
+      const schedRes = await handleVoiceSchedulingIntent(
+        orgId,
+        {
+          message: message.trim(),
+          customerId: memoryCtx.customer?.id || (typeof customerId === 'string' ? customerId : null),
+          customerName: memoryCtx.customer?.display_name,
+          customerPhone: typeof callerPhone === 'string' ? callerPhone : undefined,
+          agentId: typeof agent?.id === 'string' ? agent.id : undefined,
+          timezone: typeof timezone === 'string' ? timezone : undefined,
+          confirmedSlot,
+          cancelConfirmedAppointmentId,
+          rescheduleConfirmed,
+        },
+        undefined,
+        targetDb
+      );
+      if (schedRes.handled && schedRes.reply) {
+        return res.json({
+          reply: schedRes.reply,
+          provider: 'kallos-scheduling-agent',
+          language: lang,
+          rag: { used: false, grounded: false, groundingMode, retrievalLatencyMs, citations: [] },
+          memory: memoryMeta,
+          scheduling: schedRes,
+        });
+      }
+    } catch {}
 
     return res.json({
       reply,

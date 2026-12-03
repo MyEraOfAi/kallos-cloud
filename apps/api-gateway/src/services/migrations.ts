@@ -622,6 +622,155 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 8,
+    name: '008_calendar_scheduling_and_appointments',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS calendar_connections (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK(provider IN ('google', 'calcom')),
+          account_label TEXT,
+          provider_account_id TEXT,
+          selected_calendar_id TEXT,
+          selected_calendar_name TEXT,
+          scopes_json TEXT NOT NULL DEFAULT '[]',
+          encrypted_access_token TEXT NOT NULL,
+          encrypted_refresh_token TEXT,
+          token_expires_at TEXT,
+          status TEXT NOT NULL DEFAULT 'connected'
+            CHECK(status IN ('connected', 'expired', 'revoked', 'error', 'disconnected')),
+          last_error TEXT,
+          watch_channel_id TEXT,
+          watch_channel_token TEXT,
+          watch_expires_at TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS scheduling_policies (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          name TEXT NOT NULL DEFAULT 'Default Policy',
+          timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+          working_hours_json TEXT NOT NULL DEFAULT '{"mon":[["09:00","18:00"]],"tue":[["09:00","18:00"]],"wed":[["09:00","18:00"]],"thu":[["09:00","18:00"]],"fri":[["09:00","18:00"]],"sat":[["10:00","16:00"]],"sun":[]}',
+          min_notice_minutes INTEGER NOT NULL DEFAULT 60,
+          max_horizon_days INTEGER NOT NULL DEFAULT 30,
+          buffer_before_minutes INTEGER NOT NULL DEFAULT 0,
+          buffer_after_minutes INTEGER NOT NULL DEFAULT 15,
+          cancellation_cutoff_minutes INTEGER NOT NULL DEFAULT 120,
+          reschedule_cutoff_minutes INTEGER NOT NULL DEFAULT 120,
+          is_default INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS appointment_types (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          slug TEXT NOT NULL,
+          duration_minutes INTEGER NOT NULL DEFAULT 30,
+          description TEXT,
+          location_type TEXT NOT NULL DEFAULT 'video' CHECK(location_type IN ('video', 'phone', 'in_person')),
+          policy_id TEXT REFERENCES scheduling_policies(id) ON DELETE SET NULL,
+          provider_event_type_id TEXT,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, slug)
+        );
+
+        CREATE TABLE IF NOT EXISTS appointments (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
+          lead_id TEXT REFERENCES leads(id) ON DELETE SET NULL,
+          agent_id TEXT REFERENCES voice_agents(id) ON DELETE SET NULL,
+          call_session_id TEXT REFERENCES call_sessions(id) ON DELETE SET NULL,
+          connection_id TEXT REFERENCES calendar_connections(id) ON DELETE SET NULL,
+          appointment_type_id TEXT REFERENCES appointment_types(id) ON DELETE SET NULL,
+          customer_action_id TEXT REFERENCES customer_actions(id) ON DELETE SET NULL,
+          provider TEXT NOT NULL CHECK(provider IN ('google', 'calcom', 'local')),
+          provider_booking_id TEXT,
+          provider_event_id TEXT,
+          title TEXT NOT NULL,
+          customer_name TEXT NOT NULL,
+          customer_phone TEXT,
+          customer_email TEXT,
+          start_utc TEXT NOT NULL,
+          end_utc TEXT NOT NULL,
+          timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(status IN ('pending', 'confirmed', 'reschedule_pending', 'cancelled', 'completed', 'no_show', 'failed')),
+          idempotency_key TEXT,
+          join_url TEXT,
+          cancellation_reason TEXT,
+          notes TEXT,
+          created_by TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, idempotency_key)
+        );
+
+        CREATE TABLE IF NOT EXISTS appointment_events (
+          id TEXT PRIMARY KEY,
+          appointment_id TEXT NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          event_type TEXT NOT NULL,
+          previous_status TEXT,
+          new_status TEXT NOT NULL,
+          source TEXT NOT NULL,
+          actor TEXT,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS scheduling_webhook_events (
+          id TEXT PRIMARY KEY,
+          provider TEXT NOT NULL CHECK(provider IN ('google', 'calcom')),
+          provider_event_id TEXT NOT NULL,
+          organization_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+          event_type TEXT NOT NULL,
+          payload_hash TEXT NOT NULL,
+          processing_status TEXT NOT NULL DEFAULT 'pending'
+            CHECK(processing_status IN ('pending', 'processed', 'failed', 'ignored')),
+          failure_reason TEXT,
+          received_at TEXT NOT NULL DEFAULT (datetime('now')),
+          processed_at TEXT,
+          UNIQUE(provider, provider_event_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS scheduling_jobs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          job_type TEXT NOT NULL
+            CHECK(job_type IN ('token_refresh', 'appointment_confirmation', 'reminder_schedule', 'provider_sync', 'webhook_process', 'reconcile_pending', 'cleanup_expired')),
+          payload_json TEXT NOT NULL DEFAULT '{}',
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processing', 'completed', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          max_attempts INTEGER NOT NULL DEFAULT 4,
+          scheduled_at TEXT NOT NULL DEFAULT (datetime('now')),
+          locked_at TEXT,
+          last_error TEXT,
+          idempotency_key TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, idempotency_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_cal_conn_org ON calendar_connections(organization_id, provider, status);
+        CREATE INDEX IF NOT EXISTS idx_cal_conn_watch ON calendar_connections(watch_channel_id);
+        CREATE INDEX IF NOT EXISTS idx_sched_pol_org ON scheduling_policies(organization_id, is_default);
+        CREATE INDEX IF NOT EXISTS idx_appt_types_org ON appointment_types(organization_id, is_active);
+        CREATE INDEX IF NOT EXISTS idx_appts_org_time ON appointments(organization_id, start_utc, end_utc, status);
+        CREATE INDEX IF NOT EXISTS idx_appts_cust ON appointments(organization_id, customer_id);
+        CREATE INDEX IF NOT EXISTS idx_appts_prov ON appointments(provider, provider_booking_id);
+        CREATE INDEX IF NOT EXISTS idx_appt_events_appt ON appointment_events(appointment_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_sched_jobs_run ON scheduling_jobs(status, scheduled_at);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {
