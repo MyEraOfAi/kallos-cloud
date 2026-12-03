@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import express from 'express';
 import { openDatabase, initDatabase } from '../dist/services/db.js';
+import { createOrganization } from '../dist/services/tenants.js';
 import { createVoiceRouter } from '../dist/routes/voice.js';
+import { signTestJwt, TEST_JWT_OPTS } from './test_helpers.mjs';
 
 async function startMockPythonEngine(handler) {
   const server = http.createServer(handler);
@@ -15,13 +17,20 @@ async function startMockPythonEngine(handler) {
 async function startGatewayWithVoiceUrl(voiceEngineUrl, opts = {}) {
   const db = openDatabase(':memory:');
   initDatabase(db, ':memory:');
+  const org = createOrganization({ name: 'Voice Test Org', ownerUserId: 'user-v', ownerEmail: 'v@test.in' }, db);
+  const token = signTestJwt({ sub: 'user-v', email: 'v@test.in' });
   const app = express();
   app.use(express.json());
-  app.use('/api/v1/voice', createVoiceRouter({ voiceEngineUrl, targetDb: db, ...opts }));
+  app.use('/api/v1/voice', createVoiceRouter({ voiceEngineUrl, targetDb: db, jwtOpts: TEST_JWT_OPTS, ...opts }));
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address();
-  return { server, db, baseUrl: `http://127.0.0.1:${addr.port}` };
+  return {
+    server,
+    db,
+    baseUrl: `http://127.0.0.1:${addr.port}`,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-organization-id': org.id },
+  };
 }
 
 test('Node Voice Gateway: valid TTS pass-through, health, and validation', async () => {
@@ -49,36 +58,31 @@ test('Node Voice Gateway: valid TTS pass-through, health, and validation', async
   try {
     const hRes = await fetch(`${gw.baseUrl}/api/v1/voice/health`);
     assert.equal(hRes.status, 200);
-    const hJson = await hRes.json();
-    assert.equal(hJson.voiceEngineAvailable, true);
+    assert.equal((await hRes.json()).voiceEngineAvailable, true);
 
-    // Validation: empty text
     const badRes = await fetch(`${gw.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw.headers,
       body: JSON.stringify({ text: '   ', language: 'hinglish' }),
     });
     assert.equal(badRes.status, 400);
 
-    // Validation: unsupported provider
     const badProv = await fetch(`${gw.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw.headers,
       body: JSON.stringify({ text: 'Hello', provider: 'http://evil.internal' }),
     });
     assert.equal(badProv.status, 400);
 
-    // Valid TTS synthesis
     const ttsRes = await fetch(`${gw.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw.headers,
       body: JSON.stringify({ text: 'Namaste Rahul ji', language: 'hinglish' }),
     });
     assert.equal(ttsRes.status, 200);
     assert.equal(ttsRes.headers.get('content-type'), 'audio/mpeg');
     assert.equal(ttsRes.headers.get('x-tts-provider'), 'google');
-    const buf = Buffer.from(await ttsRes.arrayBuffer());
-    assert.deepEqual(buf, fakeAudio);
+    assert.deepEqual(Buffer.from(await ttsRes.arrayBuffer()), fakeAudio);
   } finally {
     await new Promise((r) => gw.server.close(r));
     await new Promise((r) => mockPy.server.close(r));
@@ -87,7 +91,6 @@ test('Node Voice Gateway: valid TTS pass-through, health, and validation', async
 });
 
 test('Node Voice Gateway: handles malformed response, upstream failure, timeout, unavailable, and rate limit', async () => {
-  // 1. Malformed content-type
   const mockMalformed = await startMockPythonEngine((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     res.end('<html>not audio</html>');
@@ -96,23 +99,21 @@ test('Node Voice Gateway: handles malformed response, upstream failure, timeout,
   try {
     const r1 = await fetch(`${gw1.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw1.headers,
       body: JSON.stringify({ text: 'Hello' }),
     });
     assert.equal(r1.status, 502);
     assert.equal((await r1.json()).code, 'INVALID_AUDIO_RESPONSE');
 
-    // Second request ok for rate limit count
     await fetch(`${gw1.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw1.headers,
       body: JSON.stringify({ text: 'Hello' }),
     });
 
-    // Third request triggers 429 rate limit
     const r3 = await fetch(`${gw1.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gw1.headers,
       body: JSON.stringify({ text: 'Hello' }),
     });
     assert.equal(r3.status, 429);
@@ -122,15 +123,12 @@ test('Node Voice Gateway: handles malformed response, upstream failure, timeout,
     gw1.db.close();
   }
 
-  // 2. Timeout handling
-  const mockSlow = await startMockPythonEngine((_req, _res) => {
-    // Intentionally never respond
-  });
+  const mockSlow = await startMockPythonEngine((_req, _res) => {});
   const gwSlow = await startGatewayWithVoiceUrl(mockSlow.url, { timeoutMs: 120 });
   try {
     const rTimeout = await fetch(`${gwSlow.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gwSlow.headers,
       body: JSON.stringify({ text: 'Hello' }),
     });
     assert.equal(rTimeout.status, 504);
@@ -141,14 +139,13 @@ test('Node Voice Gateway: handles malformed response, upstream failure, timeout,
     gwSlow.db.close();
   }
 
-  // 3. Python service unavailable (closed port)
   const gwDown = await startGatewayWithVoiceUrl('http://127.0.0.1:59999');
   try {
     const rHealth = await fetch(`${gwDown.baseUrl}/api/v1/voice/health`);
     assert.equal(rHealth.status, 503);
     const rTts = await fetch(`${gwDown.baseUrl}/api/v1/voice/tts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gwDown.headers,
       body: JSON.stringify({ text: 'Hello' }),
     });
     assert.equal(rTts.status, 503);

@@ -7,5 +7,5 @@
 | **Batch 0** | Repository & Outpero Forensics | Completed | `docs/REVERSE_ENGINEERING/REPOSITORY_AUDIT.md`, `docs/batches/BATCH_01_DATABASE_AUDIT.md` |
 | **Batch 1** | Persistent Data Foundation & Configuration Reliability | Completed | Versioned SQLite migrations, AES-256-GCM credential vault, persistent campaigns API & UI, 4/4 automated tests passing |
 | **Batch 2** | Dynamic Voice Engine | Completed | Node `/api/v1/voice/tts` & `/health` -> FastAPI `tts_providers.py` + `LiveCallMonitor.tsx` dynamic playback; 6/6 Python + 6/6 Node + 1/1 Web tests passing |
-| **Batch 3** | Authentication & Multi-Tenancy | Pending | Supabase Auth + organization membership + RLS |
+| **Batch 3** | Authentication & Multi-Tenancy | Completed | Supabase Auth + JWT verification + SQLite orgs/RBAC/tenant isolation + WS auth + PostgreSQL RLS SQL; 8/8 Node + 6/6 Python + 1/1 Web tests passing |
 | **Batch 4** | Real Telephony | Pending | Exotel/Twilio outbound calls + carrier webhook lifecycle |

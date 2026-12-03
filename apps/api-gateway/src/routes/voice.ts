@@ -1,7 +1,14 @@
 import { Router, Request, Response } from 'express';
 import https from 'https';
 import type { DatabaseSync } from 'node:sqlite';
-import { db, getDecryptedCredential } from '../services/db.js';
+import { db, getDecryptedCredential, getAgentById } from '../services/db.js';
+import {
+  AuthenticatedRequest,
+  createAuthMiddleware,
+  createOrgMiddleware,
+  requirePermission,
+} from '../middleware/auth.js';
+import type { JwtVerificationOptions } from '../services/jwt.js';
 
 const ALLOWED_LANGUAGES = new Set(['hinglish', 'hindi', 'telugu', 'tamil', 'kannada']);
 const ALLOWED_PROVIDERS = new Set(['auto', 'sarvam', 'openai', 'google', 'edge']);
@@ -13,6 +20,7 @@ export interface VoiceRouterOptions {
   targetDb?: DatabaseSync;
   timeoutMs?: number;
   rateLimitMax?: number;
+  jwtOpts?: JwtVerificationOptions;
 }
 
 export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
@@ -22,14 +30,17 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
   const timeoutMs = options.timeoutMs ?? 12000;
   const rateLimitMax = options.rateLimitMax ?? 60;
 
-  // Simple in-memory per-IP rate limiter for TTS endpoint
+  const requireAuth = createAuthMiddleware(options.jwtOpts || {});
+  const requireOrg = createOrgMiddleware(targetDb);
+
+  // Per-organization + user rate limiter
   const rateWindows = new Map<string, { count: number; resetAt: number }>();
 
-  function checkRateLimit(ip: string): boolean {
+  function checkRateLimit(scopeKey: string): boolean {
     const now = Date.now();
-    const entry = rateWindows.get(ip);
+    const entry = rateWindows.get(scopeKey);
     if (!entry || now > entry.resetAt) {
-      rateWindows.set(ip, { count: 1, resetAt: now + 60_000 });
+      rateWindows.set(scopeKey, { count: 1, resetAt: now + 60_000 });
       return true;
     }
     if (entry.count >= rateLimitMax) {
@@ -39,9 +50,9 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     return true;
   }
 
-  function getOpenAiKey(): string {
+  function getOrgOpenAiKey(orgId: string): string {
     try {
-      const stored = getDecryptedCredential('openaiApiKey', targetDb);
+      const stored = getDecryptedCredential(orgId, 'openaiApiKey', targetDb);
       if (stored) return stored;
     } catch {
       // Ignore missing encryption key on read fallback
@@ -49,7 +60,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     return process.env.OPENAI_API_KEY || '';
   }
 
-  // GET /api/v1/voice/health - Sanitized voice engine & provider readiness
+  // Sanitized public health endpoint (no secrets, no tenant data)
   router.get('/health', async (_req: Request, res: Response) => {
     const start = Date.now();
     try {
@@ -82,7 +93,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     }
   });
 
-  // GET /api/v1/voice/voices - Sanitized capability registry proxy
+  // Sanitized public capability registry
   router.get('/voices', async (_req: Request, res: Response) => {
     try {
       const upstream = await fetch(`${voiceEngineUrl}/api/voices`, {
@@ -98,11 +109,11 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     }
   });
 
-  // POST /api/v1/voice/tts - Validated TTS synthesis proxy to Python FastAPI engine
-  router.post('/tts', async (req: Request, res: Response) => {
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ error: 'Rate limit exceeded. Please wait before requesting more audio.' });
+  // Protected Tenant-Scoped TTS Synthesis
+  router.post('/tts', requireAuth, requireOrg, requirePermission('voice:synthesize'), async (req: AuthenticatedRequest, res: Response) => {
+    const scopeKey = `org:${req.orgId}:user:${req.user!.userId}`;
+    if (!checkRateLimit(scopeKey)) {
+      return res.status(429).json({ error: 'Organization rate limit exceeded. Please wait before requesting more audio.' });
     }
 
     const body = req.body || {};
@@ -111,6 +122,13 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     const provider = typeof body.provider === 'string' ? body.provider.trim().toLowerCase() : 'auto';
     const speed = body.speed !== undefined ? Number(body.speed) : 1.05;
     const allowFallback = body.allowFallback !== false;
+
+    if (typeof body.agentId === 'string' && body.agentId.trim()) {
+      const ownedAgent = getAgentById(req.orgId!, body.agentId.trim(), targetDb);
+      if (!ownedAgent) {
+        return res.status(403).json({ error: 'Agent does not belong to this organization' });
+      }
+    }
 
     if (!text) {
       return res.status(400).json({ error: 'Text input must not be empty' });
@@ -150,9 +168,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
           const errJson: any = await upstream.json();
           if (errJson?.code) errCode = String(errJson.code);
           if (upstream.status === 400 && errJson?.error) errMessage = String(errJson.error);
-        } catch {
-          // Ignore non-JSON error body
-        }
+        } catch {}
         const status = upstream.status === 400 ? 400 : 502;
         return res.status(status).json({ error: errMessage, code: errCode });
       }
@@ -185,16 +201,23 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
     }
   });
 
-  // POST /api/v1/voice/respond - Intelligent Conversational Engine
-  router.post('/respond', async (req: Request, res: Response) => {
+  // Protected Tenant-Scoped Conversational Intelligence
+  router.post('/respond', requireAuth, requireOrg, requirePermission('voice:respond'), async (req: AuthenticatedRequest, res: Response) => {
     const { message, agent, history } = req.body || {};
     if (typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ error: 'message is required' });
     }
 
+    if (agent?.id && typeof agent.id === 'string') {
+      const ownedAgent = getAgentById(req.orgId!, agent.id, targetDb);
+      if (!ownedAgent) {
+        return res.status(403).json({ error: 'Agent does not belong to this organization' });
+      }
+    }
+
     const userText = message.toLowerCase();
     const lang = (agent?.language || 'hinglish').toLowerCase();
-    const openaiKey = getOpenAiKey();
+    const openaiKey = getOrgOpenAiKey(req.orgId!);
 
     if (openaiKey && openaiKey.startsWith('sk-') && !openaiKey.includes('placeholder')) {
       try {
@@ -217,9 +240,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
             language: lang,
           });
         }
-      } catch {
-        // Fall through to heuristic closer
-      }
+      } catch {}
     }
 
     let reply =

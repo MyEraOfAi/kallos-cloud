@@ -1,85 +1,113 @@
-import { Router, Request, Response } from 'express';
-import { getCallSessions, createCallSession, finalizeCallSession, getCallAnalytics } from '../services/db.js';
+import { Router, Response, NextFunction } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  db,
+  getCallSessions,
+  createCallSession,
+  finalizeCallSession,
+  getCallAnalytics,
+  CrossTenantAccessError,
+} from '../services/db.js';
+import {
+  AuthenticatedRequest,
+  createAuthMiddleware,
+  createOrgMiddleware,
+  requirePermission,
+} from '../middleware/auth.js';
+import type { JwtVerificationOptions } from '../services/jwt.js';
 
-export const callsRouter: Router = Router();
+export function createCallsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
+  const router: Router = Router();
+  const requireAuth = createAuthMiddleware(jwtOpts);
+  const requireOrg = createOrgMiddleware(targetDb);
 
-// POST /api/v1/calls/trigger - Dispatch real outbound call / WebRTC session
-callsRouter.post('/trigger', (req: Request, res: Response) => {
-  try {
-    const { leadId, leadName, agentId, toNumber } = req.body;
-    const destNumber = toNumber || '+919876543210';
-    const virtualCallerId = process.env.EXOTEL_VIRTUAL_NUMBER || '+918045678901';
+  router.post('/trigger', requireAuth, requireOrg, requirePermission('calls:trigger'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { leadId, leadName, toNumber } = req.body || {};
+      const destNumber = toNumber || '+919876543210';
+      const virtualCallerId = process.env.EXOTEL_VIRTUAL_NUMBER || '+918045678901';
 
-    console.log(`[Telephony/WebRTC] Initializing session to ${destNumber} for lead "${leadName || 'Client'}"`);
+      const session = createCallSession(
+        req.orgId!,
+        {
+          leadId,
+          leadName,
+          toNumber: destNumber,
+          direction: 'outbound',
+        },
+        targetDb
+      );
 
-    const session = createCallSession({
-      leadId,
-      leadName,
-      toNumber: destNumber,
-      direction: 'outbound'
-    });
+      return res.status(201).json({
+        status: 'call_dispatched',
+        sessionId: (session as any)?.id,
+        destination: destNumber,
+        callerId: virtualCallerId,
+        session,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      if (err instanceof CrossTenantAccessError) {
+        return res.status(403).json({ error: err.message });
+      }
+      return next(err);
+    }
+  });
 
-    return res.status(201).json({
-      status: 'call_dispatched',
-      sessionId: (session as any)?.id || `CALL_REAL_${Date.now()}`,
-      destination: destNumber,
-      callerId: virtualCallerId,
-      session,
-      timestamp: new Date().toISOString()
-    });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+  router.post('/:id/end', requireAuth, requireOrg, requirePermission('calls:finalize'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const sessionId = String(req.params.id);
+      const {
+        durationSeconds = 0,
+        outcome = 'completed',
+        sentimentScore = 0.88,
+        recordingUrl,
+        fullTranscript = [],
+      } = req.body || {};
 
-// POST /api/v1/calls/:id/end - Finalize call duration & real outcome
-callsRouter.post('/:id/end', (req: Request, res: Response) => {
-  try {
-    const sessionId = String(req.params.id);
-    const {
-      durationSeconds = 0,
-      outcome = 'completed',
-      sentimentScore = 0.88,
-      recordingUrl,
-      fullTranscript = []
-    } = req.body;
+      const finalized = finalizeCallSession(
+        req.orgId!,
+        sessionId,
+        {
+          durationSeconds: Number(durationSeconds) || 0,
+          outcome,
+          sentimentScore: Number(sentimentScore) || 0.88,
+          recordingUrl,
+          fullTranscript,
+        },
+        targetDb
+      );
 
-    const finalized = finalizeCallSession(sessionId, {
-      durationSeconds: Number(durationSeconds) || 0,
-      outcome,
-      sentimentScore: Number(sentimentScore) || 0.88,
-      recordingUrl,
-      fullTranscript
-    });
+      if (!finalized) {
+        return res.status(404).json({ error: 'Call session not found' });
+      }
 
-    console.log(`[Telephony] Call ${sessionId} finalized: ${durationSeconds}s, outcome: ${outcome}`);
+      return res.json({ status: 'call_finalized', session: finalized });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
-    return res.json({
-      status: 'call_finalized',
-      session: finalized
-    });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+  router.get('/', requireAuth, requireOrg, requirePermission('calls:read'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const limit = Number(req.query.limit) || 100;
+      const calls = getCallSessions(req.orgId!, limit, targetDb);
+      return res.json({ count: calls.length, calls });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
-// GET /api/v1/calls - Get real call sessions
-callsRouter.get('/', (req: Request, res: Response) => {
-  try {
-    const limit = Number(req.query.limit) || 100;
-    const calls = getCallSessions(limit);
-    return res.json({ count: calls.length, calls });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+  router.get('/analytics', requireAuth, requireOrg, requirePermission('calls:read'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const analytics = getCallAnalytics(req.orgId!, targetDb);
+      return res.json(analytics);
+    } catch (err) {
+      return next(err);
+    }
+  });
 
-// GET /api/v1/calls/analytics - Real dynamic KPIs computed from DB
-callsRouter.get('/analytics', (_req: Request, res: Response) => {
-  try {
-    const analytics = getCallAnalytics();
-    return res.json(analytics);
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+  return router;
+}
+
+export const callsRouter: Router = createCallsRouter(db);

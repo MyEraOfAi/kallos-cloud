@@ -89,12 +89,93 @@ CREATE TABLE IF NOT EXISTS call_sessions (
     ended_at TIMESTAMPTZ
 );
 
--- Row Level Security (RLS)
+-- 1b. Organization Memberships & Invitations (Supabase PostgreSQL)
+CREATE TABLE IF NOT EXISTS organization_members (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL CHECK (role IN ('OWNER', 'ADMIN', 'OPERATOR', 'VIEWER')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (org_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS organization_invitations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('ADMIN', 'OPERATOR', 'VIEWER')),
+    token_hash TEXT UNIQUE NOT NULL,
+    invited_by UUID NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Row Level Security (RLS) for ALL Supabase PostgreSQL tables
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE voice_agents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE phone_numbers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE call_sessions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Org members access own data" ON voice_agents
-    FOR ALL USING (org_id IN (
-        SELECT (auth.jwt() -> 'app_metadata' ->> 'org_id')::uuid
-    ));
+-- Organizations: members can SELECT; authenticated users can INSERT (as owner); OWNER/ADMIN can UPDATE; OWNER can DELETE
+CREATE POLICY "org_select_member" ON organizations FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organizations.id AND m.user_id = auth.uid()));
+CREATE POLICY "org_insert_auth" ON organizations FOR INSERT
+    WITH CHECK (auth.uid() IS NOT NULL);
+CREATE POLICY "org_update_admin" ON organizations FOR UPDATE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organizations.id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+CREATE POLICY "org_delete_owner" ON organizations FOR DELETE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organizations.id AND m.user_id = auth.uid() AND m.role = 'OWNER'));
+
+-- Organization Members
+CREATE POLICY "members_select_org" ON organization_members FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid()));
+CREATE POLICY "members_manage_admin" ON organization_members FOR ALL
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')))
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+
+-- Organization Invitations
+CREATE POLICY "invites_manage_admin" ON organization_invitations FOR ALL
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_invitations.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')))
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_invitations.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+
+-- Voice Agents
+CREATE POLICY "agents_select_member" ON voice_agents FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = voice_agents.org_id AND m.user_id = auth.uid()));
+CREATE POLICY "agents_insert_admin" ON voice_agents FOR INSERT
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = voice_agents.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+CREATE POLICY "agents_update_admin" ON voice_agents FOR UPDATE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = voice_agents.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+CREATE POLICY "agents_delete_admin" ON voice_agents FOR DELETE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = voice_agents.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+
+-- Phone Numbers
+CREATE POLICY "phones_select_member" ON phone_numbers FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = phone_numbers.org_id AND m.user_id = auth.uid()));
+CREATE POLICY "phones_manage_admin" ON phone_numbers FOR ALL
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = phone_numbers.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')))
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = phone_numbers.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+
+-- Leads
+CREATE POLICY "leads_select_member" ON leads FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = leads.org_id AND m.user_id = auth.uid()));
+CREATE POLICY "leads_insert_operator" ON leads FOR INSERT
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = leads.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN', 'OPERATOR')));
+CREATE POLICY "leads_update_operator" ON leads FOR UPDATE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = leads.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN', 'OPERATOR')));
+CREATE POLICY "leads_delete_admin" ON leads FOR DELETE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = leads.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+
+-- Call Sessions
+CREATE POLICY "calls_select_member" ON call_sessions FOR SELECT
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = call_sessions.org_id AND m.user_id = auth.uid()));
+CREATE POLICY "calls_insert_operator" ON call_sessions FOR INSERT
+    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = call_sessions.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN', 'OPERATOR')));
+CREATE POLICY "calls_update_operator" ON call_sessions FOR UPDATE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = call_sessions.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN', 'OPERATOR')));
+CREATE POLICY "calls_delete_admin" ON call_sessions FOR DELETE
+    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = call_sessions.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));

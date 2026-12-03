@@ -3,118 +3,220 @@ import { getVoiceAgents, upsertVoiceAgent, getLeads as sbGetLeads, insertLead as
 const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:3001';
 const WS_BASE_URL = (import.meta as any).env?.VITE_WS_URL || 'ws://localhost:3001';
 
-// Unified Full-Stack API Client (Real Client Mode)
+let authToken = '';
+let activeOrgId = '';
+
+export function setApiAuthContext(token: string, orgId: string) {
+  authToken = token || '';
+  activeOrgId = orgId || '';
+}
+
+function getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  if (activeOrgId) headers['x-organization-id'] = activeOrgId;
+  return headers;
+}
+
+function apiFetch(url: string, init: RequestInit = {}) {
+  const existingHeaders = (init.headers as Record<string, string>) || {};
+  return fetch(url, {
+    ...init,
+    headers: getAuthHeaders(existingHeaders),
+  });
+}
+
+// Unified Full-Stack API Client (Authenticated & Tenant-Scoped)
 export const api = {
+  // 0. Organizations & RBAC
+  async listOrganizations() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load organizations');
+    return data.organizations || [];
+  },
+
+  async createOrganization(name: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to create organization');
+    return data;
+  },
+
+  async updateCurrentOrg(name: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/current`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update organization');
+    return data;
+  },
+
+  async listOrgMembers() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/current/members`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load members');
+    return data;
+  },
+
+  async inviteOrgMember(email: string, role: 'ADMIN' | 'OPERATOR' | 'VIEWER') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/current/invitations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to invite member');
+    return data;
+  },
+
+  async acceptOrganizationInvitation(token: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/invitations/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to accept invitation');
+    return data;
+  },
+
+  async updateOrgMemberRole(userId: string, role: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/current/members/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to update member role');
+    return data;
+  },
+
+  async removeOrgMember(userId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/orgs/current/members/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to remove member');
+    return data;
+  },
+
   // 1. Health Check
   async getHealth() {
     try {
       const res = await fetch(`${API_BASE_URL}/health`);
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'offline', mode: 'browser-local' };
   },
 
   // 2. Agents
   async getAgents() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/agents`);
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/agents`);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.agents)) return data.agents;
       }
-    } catch (e) {}
+    } catch {}
     const sbAgents = await getVoiceAgents();
     return sbAgents || [];
   },
 
   async saveAgent(agent: any) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/agents`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/agents`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(agent)
+        body: JSON.stringify(agent),
       });
       if (res.ok) {
         const data = await res.json();
         return data.agent;
       }
-    } catch (e) {}
+    } catch {}
     return await upsertVoiceAgent(agent);
   },
 
-  // 3. Leads (Real Data Persistence)
+  // 3. Leads (Tenant-Scoped)
   async getLeads(status?: string) {
     try {
-      const url = status && status !== 'all' 
-        ? `${API_BASE_URL}/api/v1/leads?status=${status}` 
+      const url = status && status !== 'all'
+        ? `${API_BASE_URL}/api/v1/leads?status=${encodeURIComponent(status)}`
         : `${API_BASE_URL}/api/v1/leads`;
-      const res = await fetch(url);
+      const res = await apiFetch(url);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.leads)) return data.leads;
       }
-    } catch (e) {}
+    } catch {}
     const sb = await sbGetLeads();
     return sb || [];
   },
 
   async ingestLead(lead: { name: string; phone: string; property?: string; budget?: string; source?: string }) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/leads`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(lead)
+        body: JSON.stringify(lead),
       });
       if (res.ok) {
         const data = await res.json();
         return data.lead;
       }
-    } catch (e) {}
+    } catch {}
     return await sbInsertLead(lead);
   },
 
   async uploadLeadBatch(items: any[]) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/leads/batch`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/leads/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items })
+        body: JSON.stringify({ items }),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'error', inserted: 0 };
   },
 
   async deleteLead(id: string) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/leads/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/leads/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'deleted', id };
   },
 
   async clearAllLeads() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/leads`, { method: 'DELETE' });
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/leads`, { method: 'DELETE' });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'cleared' };
   },
 
   // 4. Calls
   async triggerCall(payload: { leadId?: string; leadName?: string; agentId?: string; toNumber: string }) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calls/trigger`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/calls/trigger`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return {
       status: 'call_dispatched',
       sessionId: `CALL_${Date.now()}`,
-      destination: payload.toNumber
+      destination: payload.toNumber,
     };
   },
 
@@ -126,33 +228,33 @@ export const api = {
     recordingUrl?: string;
   }) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calls/${sessionId}/end`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/calls/${encodeURIComponent(sessionId)}/end`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(details)
+        body: JSON.stringify(details),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'finalized' };
   },
 
   async getCalls() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calls`);
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/calls`);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.calls)) return data.calls;
       }
-    } catch (e) {}
+    } catch {}
     const sbCalls = await sbGetCallSessions();
     return sbCalls || [];
   },
 
   async getCallAnalytics() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/calls/analytics`);
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/calls/analytics`);
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return {
       kpis: {
         totalCalls: 0,
@@ -162,81 +264,81 @@ export const api = {
         avgCallDurationSec: 0,
         totalCallingMinutes: 0,
         totalSpendInr: 0,
-        estimatedHumanSalarySavedInr: 0
-      }
+        estimatedHumanSalarySavedInr: 0,
+      },
     };
   },
 
   // 5. Billing & Wallet
   async getWallet() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/billing/wallet`);
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/wallet`);
       if (res.ok) return await res.json();
-    } catch (e) {}
-    return { balanceInr: 0.00, minutesAvailable: { standardVoice: 0, regionalVoice: 0 } };
+    } catch {}
+    return { balanceInr: 0.0, minutesAvailable: { standardVoice: 0, regionalVoice: 0 } };
   },
 
   async createRazorpayOrder(amount: number, packId: string) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/billing/razorpay/order`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/razorpay/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount, packId })
+        body: JSON.stringify({ amount, packId }),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { orderId: `order_${Date.now()}`, amount, packId };
   },
 
   async verifyPayment(orderId: string, paymentId: string, amount: number) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/billing/razorpay/verify`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/razorpay/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ razorpay_order_id: orderId, razorpay_payment_id: paymentId, amount })
+        body: JSON.stringify({ razorpay_order_id: orderId, razorpay_payment_id: paymentId, amount }),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'verified', newBalanceInr: amount };
   },
 
   async getTransactions() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/billing/transactions`);
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/billing/transactions`);
       if (res.ok) {
         const data = await res.json();
         return data.transactions;
       }
-    } catch (e) {}
+    } catch {}
     return [];
   },
 
   // 6. WhatsApp VIP Pass Dispatch
   async dispatchWhatsApp(payload: { leadPhone: string; passType: string; visitDate: string; property?: string }) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/whatsapp/dispatch`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/whatsapp/dispatch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return { status: 'sent', recipient: payload.leadPhone };
   },
 
-  // 7. Settings & Provider API Keys (Persisted in Encrypted SQLite Vault)
+  // 7. Settings & Provider API Keys
   async getSettings() {
-    const res = await fetch(`${API_BASE_URL}/api/v1/settings`);
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/settings`);
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to load settings');
     return data;
   },
 
   async saveSettings(settings: any) {
-    const res = await fetch(`${API_BASE_URL}/api/v1/settings`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/settings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(settings)
+      body: JSON.stringify(settings),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to save settings');
@@ -245,10 +347,10 @@ export const api = {
 
   async testProvider(provider: string, key?: string, secret?: string) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/settings/test`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/settings/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, key, secret })
+        body: JSON.stringify({ provider, key, secret }),
       });
       return await res.json();
     } catch (e: any) {
@@ -256,12 +358,12 @@ export const api = {
     }
   },
 
-  // 7b. Bulk Campaigns (Persisted in SQLite)
+  // 7b. Bulk Campaigns
   async getCampaigns(status?: string) {
     const url = status && status !== 'all'
       ? `${API_BASE_URL}/api/v1/campaigns?status=${encodeURIComponent(status)}`
       : `${API_BASE_URL}/api/v1/campaigns`;
-    const res = await fetch(url);
+    const res = await apiFetch(url);
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to fetch campaigns');
     return data.campaigns || [];
@@ -276,10 +378,10 @@ export const api = {
     traiCompliant?: boolean;
     dncScrubbing?: boolean;
   }) {
-    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/campaigns`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to create campaign');
@@ -287,10 +389,10 @@ export const api = {
   },
 
   async updateCampaign(id: string, updates: Record<string, any>) {
-    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(updates),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to update campaign');
@@ -298,8 +400,8 @@ export const api = {
   },
 
   async deleteCampaign(id: string) {
-    const res = await fetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
-      method: 'DELETE'
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/campaigns/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to delete campaign');
@@ -320,11 +422,11 @@ export const api = {
     payload: { text: string; language?: string; provider?: string; speed?: number },
     signal?: AbortSignal
   ) {
-    const res = await fetch(`${API_BASE_URL}/api/v1/voice/tts`, {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/voice/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal
+      signal,
     });
     if (!res.ok) {
       let msg = 'Voice synthesis failed';
@@ -339,37 +441,40 @@ export const api = {
       blob,
       provider: res.headers.get('x-tts-provider') || undefined,
       fallbackUsed: res.headers.get('x-tts-fallback-used') === 'true',
-      latencyMs: res.headers.get('x-tts-latency-ms') ? Number(res.headers.get('x-tts-latency-ms')) : undefined
+      latencyMs: res.headers.get('x-tts-latency-ms') ? Number(res.headers.get('x-tts-latency-ms')) : undefined,
     };
   },
 
   async getVoiceResponse(message: string, agent: any, history: any[]) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/voice/respond`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/v1/voice/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, agent, history })
+        body: JSON.stringify({ message, agent, history }),
       });
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch {}
     return null;
   },
 
-  // 9. WebSocket Telemetry Stream Connection
+  // 9. Authenticated WebSocket Telemetry Stream Connection
   connectTelemetry(onEvent: (event: any) => void): () => void {
+    if (!authToken || !activeOrgId) return () => {};
     try {
-      const ws = new WebSocket(`${WS_BASE_URL}/ws/telemetry`);
+      const ws = new WebSocket(
+        `${WS_BASE_URL}/ws/telemetry?token=${encodeURIComponent(authToken)}&orgId=${encodeURIComponent(activeOrgId)}`
+      );
       ws.onmessage = (e) => {
         try {
           const data = JSON.parse(e.data);
           onEvent(data);
-        } catch (err) {}
+        } catch {}
       };
       return () => {
-        try { ws.close(); } catch (e) {}
+        try { ws.close(); } catch {}
       };
-    } catch (err) {
+    } catch {
       return () => {};
     }
-  }
+  },
 };

@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   db,
@@ -8,7 +8,15 @@ import {
   updateCampaign,
   deleteCampaign,
   CampaignRecord,
+  CrossTenantAccessError,
 } from '../services/db.js';
+import {
+  AuthenticatedRequest,
+  createAuthMiddleware,
+  createOrgMiddleware,
+  requirePermission,
+} from '../middleware/auth.js';
+import type { JwtVerificationOptions } from '../services/jwt.js';
 
 const VALID_STATUSES = new Set(['running', 'paused', 'completed', 'scheduled']);
 
@@ -30,15 +38,16 @@ function formatCampaign(row: CampaignRecord) {
   };
 }
 
-export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
+export function createCampaignsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
   const router: Router = Router();
+  const requireAuth = createAuthMiddleware(jwtOpts);
+  const requireOrg = createOrgMiddleware(targetDb);
 
-  // GET /api/v1/campaigns - List campaigns with optional status filter & pagination
-  router.get('/', (req: Request, res: Response, next: NextFunction) => {
+  router.get('/', requireAuth, requireOrg, requirePermission('campaigns:read'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const status = req.query.status as string | undefined;
       if (status && status !== 'all' && !VALID_STATUSES.has(status)) {
-        return res.status(400).json({ error: `Invalid status filter. Allowed: running, paused, completed, scheduled` });
+        return res.status(400).json({ error: 'Invalid status filter. Allowed: running, paused, completed, scheduled' });
       }
 
       const limit = req.query.limit !== undefined ? Number(req.query.limit) : 50;
@@ -51,7 +60,7 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
         return res.status(400).json({ error: 'offset must be >= 0' });
       }
 
-      const { campaigns, total } = getCampaigns({ status, limit, offset }, targetDb);
+      const { campaigns, total } = getCampaigns(req.orgId!, { status, limit, offset }, targetDb);
       return res.json({
         count: campaigns.length,
         total,
@@ -64,10 +73,9 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // GET /api/v1/campaigns/:id - Get single campaign
-  router.get('/:id', (req: Request, res: Response, next: NextFunction) => {
+  router.get('/:id', requireAuth, requireOrg, requirePermission('campaigns:read'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const campaign = getCampaignById(String(req.params.id), targetDb);
+      const campaign = getCampaignById(req.orgId!, String(req.params.id), targetDb);
       if (!campaign) {
         return res.status(404).json({ error: 'Campaign not found' });
       }
@@ -77,8 +85,7 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // POST /api/v1/campaigns - Create persistent campaign
-  router.post('/', (req: Request, res: Response, next: NextFunction) => {
+  router.post('/', requireAuth, requireOrg, requirePermission('campaigns:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const body = req.body || {};
       const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -104,6 +111,7 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
       }
 
       const created = createCampaign(
+        req.orgId!,
         {
           name,
           agentId: typeof body.agentId === 'string' ? body.agentId : null,
@@ -122,12 +130,14 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
         campaign: formatCampaign(created),
       });
     } catch (err) {
+      if (err instanceof CrossTenantAccessError) {
+        return res.status(403).json({ error: err.message });
+      }
       return next(err);
     }
   });
 
-  // PATCH /api/v1/campaigns/:id - Update campaign
-  router.patch('/:id', (req: Request, res: Response, next: NextFunction) => {
+  router.patch('/:id', requireAuth, requireOrg, requirePermission('campaigns:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id);
       const body = req.body || {};
@@ -144,17 +154,9 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
           return res.status(400).json({ error: 'concurrency must be an integer between 1 and 200' });
         }
       }
-      if (body.totalLeads !== undefined && (!Number.isInteger(Number(body.totalLeads)) || Number(body.totalLeads) < 0)) {
-        return res.status(400).json({ error: 'totalLeads must be a non-negative integer' });
-      }
-      if (body.completedLeads !== undefined && (!Number.isInteger(Number(body.completedLeads)) || Number(body.completedLeads) < 0)) {
-        return res.status(400).json({ error: 'completedLeads must be a non-negative integer' });
-      }
-      if (body.qualifiedLeads !== undefined && (!Number.isInteger(Number(body.qualifiedLeads)) || Number(body.qualifiedLeads) < 0)) {
-        return res.status(400).json({ error: 'qualifiedLeads must be a non-negative integer' });
-      }
 
       const updated = updateCampaign(
+        req.orgId!,
         id,
         {
           name: body.name,
@@ -183,11 +185,10 @@ export function createCampaignsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // DELETE /api/v1/campaigns/:id - Delete campaign
-  router.delete('/:id', (req: Request, res: Response, next: NextFunction) => {
+  router.delete('/:id', requireAuth, requireOrg, requirePermission('campaigns:delete'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id);
-      const deleted = deleteCampaign(id, targetDb);
+      const deleted = deleteCampaign(req.orgId!, id, targetDb);
       if (!deleted) {
         return res.status(404).json({ error: 'Campaign not found' });
       }

@@ -1,5 +1,12 @@
 # KallOS Cloud — Implementation Log
 
+## Batch 3 — Supabase Auth, Organizations, RBAC & Multi-Tenant Security (2026-12-03)
+- **JWT & RBAC (`services/jwt.ts`, `services/rbac.ts`, `middleware/auth.ts`):** Added cryptographic JWT verification (HS256/RS256/ES256), centralized RBAC (`OWNER`, `ADMIN`, `OPERATOR`, `VIEWER`), and `requireAuth -> requireOrg -> requirePermission` middleware.
+- **SQLite Tenant Isolation (`migrations.ts` v4, `tenants.ts`, `db.ts`):** Added `organizations`, `organization_members`, `organization_invitations`, `ownership_audit_logs`; rebuilt `app_settings` and `encrypted_credentials` for multi-tenant keys; scoped all CRUD and cross-tenant FK checks by `organization_id`; quarantined legacy `NULL` records.
+- **API, WebSocket & Supabase RLS (`routes/orgs.ts`, `index.ts`, `db/schema.sql`):** Secured all tenant endpoints and `/ws/telemetry` upgrade; added membership-based RLS policies across all 7 tables in `db/schema.sql`.
+- **Frontend (`AuthContext.tsx`, `AuthPage.tsx`, `OrganizationCenter.tsx`, `App.tsx`, `api.ts`):** Added Supabase login/signup/recovery, protected console routing, org switcher with state reset, and member/invite UI.
+- **Verification:** Node `npm test` 8/8 passed, Python 6/6 passed, Web `voiceAudio.test.mjs` 1/1 passed, Web `npm run build` 0 errors.
+
 ## Batch 2 — Dynamic AI Voice Engine Integration (2026-12-03)
 - **Voice Engine (`apps/voice-engine/tts_providers.py`, `voice_engine.py`):** Extracted isolated provider handlers (`sarvam`, `openai`, `google`, `edge`), added `VOICE_REGISTRY` + `GET /api/voices`, fixed placeholder-key detection and Google TTS URL encoding, and standardized `POST /api/tts` with timing headers.
 - **Node Gateway (`apps/api-gateway/src/routes/voice.ts`):** Added `POST /api/v1/voice/tts`, `GET /api/v1/voice/health`, and `GET /api/v1/voice/voices` with validation, per-IP rate limiting, timeout/error sanitization, and SQLite-encrypted `openaiApiKey` lookup in `/respond`.

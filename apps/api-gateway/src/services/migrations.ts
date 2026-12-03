@@ -165,6 +165,103 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 4,
+    name: '004_multi_tenant_organizations_and_isolation',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS organizations (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          slug TEXT UNIQUE NOT NULL,
+          owner_user_id TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS organization_members (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL,
+          email TEXT NOT NULL DEFAULT '',
+          role TEXT NOT NULL CHECK(role IN ('OWNER', 'ADMIN', 'OPERATOR', 'VIEWER')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(organization_id, user_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS organization_invitations (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          email TEXT NOT NULL,
+          role TEXT NOT NULL CHECK(role IN ('ADMIN', 'OPERATOR', 'VIEWER')),
+          token_hash TEXT UNIQUE NOT NULL,
+          invited_by_user_id TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          used_at TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS ownership_audit_logs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          table_name TEXT NOT NULL,
+          record_count INTEGER NOT NULL DEFAULT 0,
+          performed_by_user_id TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_org_members_user ON organization_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_org_members_org ON organization_members(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_org_invites_org ON organization_invitations(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_leads_org ON leads(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_call_sessions_org ON call_sessions(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_voice_agents_org ON voice_agents(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_wallet_org ON wallet(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_transactions_org ON transactions(organization_id);
+      `);
+
+      // Rebuild app_settings with tenant-scoped composite uniqueness, preserving all legacy rows
+      db.exec(`
+        CREATE TABLE app_settings_v4 (
+          id TEXT PRIMARY KEY,
+          key TEXT NOT NULL,
+          value TEXT NOT NULL,
+          organization_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO app_settings_v4 (id, key, value, organization_id, created_at, updated_at)
+        SELECT COALESCE(organization_id, '__legacy__') || ':' || key, key, value, organization_id, created_at, updated_at
+        FROM app_settings;
+        DROP TABLE app_settings;
+        ALTER TABLE app_settings_v4 RENAME TO app_settings;
+        CREATE UNIQUE INDEX idx_app_settings_org_key ON app_settings(COALESCE(organization_id, '__legacy__'), key);
+      `);
+
+      // Rebuild encrypted_credentials with tenant-scoped composite uniqueness, preserving all legacy rows
+      db.exec(`
+        CREATE TABLE encrypted_credentials_v4 (
+          id TEXT PRIMARY KEY,
+          key TEXT NOT NULL,
+          encrypted_value TEXT NOT NULL,
+          iv TEXT NOT NULL,
+          auth_tag TEXT NOT NULL,
+          key_version INTEGER NOT NULL DEFAULT 1,
+          masked_preview TEXT NOT NULL,
+          organization_id TEXT REFERENCES organizations(id) ON DELETE CASCADE,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO encrypted_credentials_v4 (id, key, encrypted_value, iv, auth_tag, key_version, masked_preview, organization_id, created_at, updated_at)
+        SELECT COALESCE(organization_id, '__legacy__') || ':' || key, key, encrypted_value, iv, auth_tag, key_version, masked_preview, organization_id, created_at, updated_at
+        FROM encrypted_credentials;
+        DROP TABLE encrypted_credentials;
+        ALTER TABLE encrypted_credentials_v4 RENAME TO encrypted_credentials;
+        CREATE UNIQUE INDEX idx_encrypted_credentials_org_key ON encrypted_credentials(COALESCE(organization_id, '__legacy__'), key);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {

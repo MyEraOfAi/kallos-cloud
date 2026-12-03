@@ -8,47 +8,50 @@ import { WebSocketServer, WebSocket } from 'ws';
 import type { DatabaseSync } from 'node:sqlite';
 import { db, initDatabase } from './services/db.js';
 import { isSupabaseLive } from './services/supabase.js';
-import { leadsRouter } from './routes/leads.js';
-import { agentsRouter } from './routes/agents.js';
-import { callsRouter } from './routes/calls.js';
-import { billingRouter } from './routes/billing.js';
-import { whatsappRouter } from './routes/whatsapp.js';
+import { verifySupabaseJwt, JwtVerificationOptions } from './services/jwt.js';
+import { getMembership } from './services/tenants.js';
+import { createLeadsRouter } from './routes/leads.js';
+import { createAgentsRouter } from './routes/agents.js';
+import { createCallsRouter } from './routes/calls.js';
+import { createBillingRouter } from './routes/billing.js';
+import { createWhatsappRouter } from './routes/whatsapp.js';
 import { telephonyRouter } from './routes/telephony.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createCampaignsRouter } from './routes/campaigns.js';
 import { createVoiceRouter } from './routes/voice.js';
+import { createOrgsRouter } from './routes/orgs.js';
 
 dotenv.config();
 
-export function createApp(targetDb: DatabaseSync = db): express.Express {
+export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): express.Express {
   const app = express();
 
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // Health Check Endpoint
+  // Public Health Check Endpoint (no secrets, no tenant data)
   app.get('/health', (_req, res) => {
     res.json({
       status: 'healthy',
       service: 'kallos-api-gateway',
-      version: '1.0.0',
-      database: isSupabaseLive ? 'sqlite+supabase' : 'sqlite-embedded',
-      carrierTrunk: process.env.EXOTEL_VIRTUAL_NUMBER || '+918045678901',
+      version: '1.1.0',
+      database: isSupabaseLive ? 'sqlite+supabase-auth' : 'sqlite-embedded',
       timestamp: new Date().toISOString(),
     });
   });
 
-  // Mount Routes
-  app.use('/api/v1/leads', leadsRouter);
-  app.use('/api/v1/agents', agentsRouter);
-  app.use('/api/v1/calls', callsRouter);
-  app.use('/api/v1/billing', billingRouter);
-  app.use('/api/v1/whatsapp', whatsappRouter);
+  // Mount Tenant-Scoped & Protected Routes
+  app.use('/api/v1/orgs', createOrgsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/leads', createLeadsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/agents', createAgentsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/calls', createCallsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/billing', createBillingRouter(targetDb, jwtOpts));
+  app.use('/api/v1/whatsapp', createWhatsappRouter(targetDb, jwtOpts));
   app.use('/api/v1/telephony', telephonyRouter);
-  app.use('/api/v1/settings', createSettingsRouter(targetDb));
-  app.use('/api/v1/campaigns', createCampaignsRouter(targetDb));
-  app.use('/api/v1/voice', createVoiceRouter({ targetDb }));
+  app.use('/api/v1/settings', createSettingsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/campaigns', createCampaignsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/voice', createVoiceRouter({ targetDb, jwtOpts }));
 
   // 404 Handler for unknown API routes
   app.use('/api', (_req, res) => {
@@ -69,14 +72,67 @@ export function createApp(targetDb: DatabaseSync = db): express.Express {
   return app;
 }
 
-const connectedClients = new Set<WebSocket>();
+interface AuthenticatedSocketClient {
+  ws: WebSocket;
+  orgId: string;
+  userId: string;
+}
 
-// Helper to broadcast live telemetry to any connected frontend cockpit
-export function broadcastTelemetry(event: { type: string; payload: any }) {
+const connectedClients = new Set<AuthenticatedSocketClient>();
+
+export function attachAuthenticatedWebSocket(
+  server: http.Server,
+  targetDb: DatabaseSync = db,
+  jwtOpts: JwtVerificationOptions = {}
+): WebSocketServer {
+  const wss = new WebSocketServer({ server, path: '/ws/telemetry' });
+
+  wss.on('connection', async (ws: WebSocket, req: http.IncomingMessage) => {
+    try {
+      const url = new URL(req.url || '/', 'http://localhost');
+      const queryToken = url.searchParams.get('token') || '';
+      const authHeader = req.headers.authorization || '';
+      const token = queryToken || (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '');
+      const orgId = url.searchParams.get('orgId') || '';
+
+      if (!token || !orgId) {
+        ws.close(4001, 'Authentication token and orgId are required');
+        return;
+      }
+
+      const user = await verifySupabaseJwt(token, jwtOpts);
+      const membership = getMembership(orgId, user.userId, targetDb);
+      if (!membership) {
+        ws.close(4003, 'Forbidden: not a member of this organization');
+        return;
+      }
+
+      const client: AuthenticatedSocketClient = { ws, orgId, userId: user.userId };
+      connectedClients.add(client);
+
+      ws.send(JSON.stringify({
+        type: 'CONNECTION_READY',
+        organizationId: orgId,
+        message: 'Subscribed to tenant-scoped KallOS telemetry stream',
+        timestamp: new Date().toISOString(),
+      }));
+
+      ws.on('close', () => {
+        connectedClients.delete(client);
+      });
+    } catch {
+      ws.close(4001, 'Invalid or expired authentication token');
+    }
+  });
+
+  return wss;
+}
+
+export function broadcastTelemetry(orgId: string, event: { type: string; payload: any }) {
   const data = JSON.stringify(event);
   for (const client of connectedClients) {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(data);
+    if (client.orgId === orgId && client.ws.readyState === WebSocket.OPEN) {
+      client.ws.send(data);
     }
   }
 }
@@ -90,29 +146,13 @@ if (isDirectRun) {
   const PORT = Number(process.env.PORT) || 3001;
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws/telemetry' });
-
-  wss.on('connection', (ws: WebSocket) => {
-    connectedClients.add(ws);
-    console.log(`[WebSocket] Live telemetry dashboard connected. Total listeners: ${connectedClients.size}`);
-
-    ws.send(JSON.stringify({
-      type: 'CONNECTION_READY',
-      message: 'Subscribed to real-time KallOS carrier telemetry stream',
-      timestamp: new Date().toISOString(),
-    }));
-
-    ws.on('close', () => {
-      connectedClients.delete(ws);
-      console.log(`[WebSocket] Telemetry dashboard disconnected. Total listeners: ${connectedClients.size}`);
-    });
-  });
+  attachAuthenticatedWebSocket(server, db);
 
   server.listen(PORT, () => {
     console.log(`=======================================================`);
     console.log(`KallOS API Gateway running on http://localhost:${PORT}`);
-    console.log(`WebSocket Telemetry listening on ws://localhost:${PORT}/ws/telemetry`);
-    console.log(`Database: Embedded SQLite (WAL + Migrations)`);
+    console.log(`WebSocket Telemetry (Authenticated) on ws://localhost:${PORT}/ws/telemetry`);
+    console.log(`Database: Embedded SQLite (WAL + Tenant-Isolated)`);
     console.log(`=======================================================`);
   });
 }

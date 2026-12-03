@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import https from 'https';
 import type { DatabaseSync } from 'node:sqlite';
 import {
@@ -13,7 +13,14 @@ import {
   deleteEncryptedCredential,
   SECRET_SETTING_KEYS,
 } from '../services/db.js';
-import { maskSecret, isMaskedPlaceholder, MissingEncryptionKeyError } from '../services/crypto.js';
+import { isMaskedPlaceholder, MissingEncryptionKeyError } from '../services/crypto.js';
+import {
+  AuthenticatedRequest,
+  createAuthMiddleware,
+  createOrgMiddleware,
+  requirePermission,
+} from '../middleware/auth.js';
+import type { JwtVerificationOptions } from '../services/jwt.js';
 
 const KEY_REGEX = /^[a-zA-Z][a-zA-Z0-9_.-]{1,63}$/;
 
@@ -24,66 +31,55 @@ function validateKey(key: string): string | null {
   return null;
 }
 
-export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
+export function createSettingsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): Router {
   const router: Router = Router();
+  const requireAuth = createAuthMiddleware(jwtOpts);
+  const requireOrg = createOrgMiddleware(targetDb);
 
-  function getSecretWithEnvFallback(key: string, envVar?: string): string {
+  function getOrgSecret(orgId: string, key: string): string {
     try {
-      const stored = getDecryptedCredential(key, targetDb);
-      if (stored) return stored;
+      return getDecryptedCredential(orgId, key, targetDb) || '';
     } catch {
-      // If encryption key is missing/invalid, do not crash read-only status checks
+      return '';
     }
-    return envVar ? (process.env[envVar] || '') : '';
   }
 
-  // GET /api/v1/settings - Masked credentials & persisted plain settings
-  router.get('/', (_req: Request, res: Response, next: NextFunction) => {
+  router.get('/', requireAuth, requireOrg, requirePermission('settings:read'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const plain = getAllAppSettings(targetDb);
-      const secretMeta = getCredentialMetadata(targetDb);
+      const orgId = req.orgId!;
+      const plain = getAllAppSettings(orgId, targetDb);
+      const secretMeta = getCredentialMetadata(orgId, targetDb);
 
-      const getMasked = (key: string, envVar?: string): string => {
-        if (secretMeta[key]) return secretMeta[key].maskedPreview;
-        const envVal = envVar ? process.env[envVar] : undefined;
-        return envVal ? maskSecret(envVal) : '';
-      };
-
-      const isConfigured = (key: string, envVar?: string, prefix?: string): boolean => {
-        if (secretMeta[key]?.configured) return true;
-        const envVal = envVar ? (process.env[envVar] || '') : '';
-        if (!envVal || envVal.startsWith('your_') || envVal.includes('placeholder')) return false;
-        return prefix ? envVal.startsWith(prefix) : envVal.length > 5;
-      };
-
-      const telephonyProvider = (plain.telephonyProvider || process.env.TELEPHONY_PROVIDER || 'exotel') as 'exotel' | 'twilio';
+      const getMasked = (key: string): string => secretMeta[key]?.maskedPreview || '';
+      const isConfigured = (key: string): boolean => Boolean(secretMeta[key]?.configured);
+      const telephonyProvider = (plain.telephonyProvider || 'exotel') as 'exotel' | 'twilio';
 
       res.json({
-        openaiApiKey: getMasked('openaiApiKey', 'OPENAI_API_KEY'),
-        sarvamApiKey: getMasked('sarvamApiKey', 'SARVAM_API_KEY'),
-        deepgramApiKey: getMasked('deepgramApiKey', 'DEEPGRAM_API_KEY'),
+        openaiApiKey: getMasked('openaiApiKey'),
+        sarvamApiKey: getMasked('sarvamApiKey'),
+        deepgramApiKey: getMasked('deepgramApiKey'),
         telephonyProvider,
-        exotelSid: getMasked('exotelSid', 'EXOTEL_SID'),
-        exotelToken: getMasked('exotelToken', 'EXOTEL_TOKEN'),
-        exotelVirtualNumber: plain.exotelVirtualNumber || process.env.EXOTEL_VIRTUAL_NUMBER || '+918045678901',
-        twilioSid: getMasked('twilioSid', 'TWILIO_ACCOUNT_SID'),
-        twilioAuthToken: getMasked('twilioAuthToken', 'TWILIO_AUTH_TOKEN'),
-        twilioPhoneNumber: plain.twilioPhoneNumber || process.env.TWILIO_PHONE_NUMBER || '+918045678902',
-        whatsappCloudToken: getMasked('whatsappCloudToken', 'META_WHATSAPP_CLOUD_TOKEN'),
-        whatsappPhoneId: plain.whatsappPhoneId || process.env.META_WHATSAPP_PHONE_ID || '',
-        razorpayKeyId: getMasked('razorpayKeyId', 'RAZORPAY_KEY_ID'),
-        razorpayKeySecret: getMasked('razorpayKeySecret', 'RAZORPAY_KEY_SECRET'),
+        exotelSid: getMasked('exotelSid'),
+        exotelToken: getMasked('exotelToken'),
+        exotelVirtualNumber: plain.exotelVirtualNumber || '+918045678901',
+        twilioSid: getMasked('twilioSid'),
+        twilioAuthToken: getMasked('twilioAuthToken'),
+        twilioPhoneNumber: plain.twilioPhoneNumber || '+918045678902',
+        whatsappCloudToken: getMasked('whatsappCloudToken'),
+        whatsappPhoneId: plain.whatsappPhoneId || '',
+        razorpayKeyId: getMasked('razorpayKeyId'),
+        razorpayKeySecret: getMasked('razorpayKeySecret'),
         metadata: secretMeta,
         customSettings: plain,
         statuses: {
-          openai: isConfigured('openaiApiKey', 'OPENAI_API_KEY', 'sk-'),
-          sarvam: isConfigured('sarvamApiKey', 'SARVAM_API_KEY'),
-          deepgram: isConfigured('deepgramApiKey', 'DEEPGRAM_API_KEY'),
+          openai: isConfigured('openaiApiKey'),
+          sarvam: isConfigured('sarvamApiKey'),
+          deepgram: isConfigured('deepgramApiKey'),
           telephony:
-            (telephonyProvider === 'exotel' && isConfigured('exotelSid', 'EXOTEL_SID') && isConfigured('exotelToken', 'EXOTEL_TOKEN')) ||
-            (telephonyProvider === 'twilio' && isConfigured('twilioSid', 'TWILIO_ACCOUNT_SID') && isConfigured('twilioAuthToken', 'TWILIO_AUTH_TOKEN')),
-          whatsapp: isConfigured('whatsappCloudToken', 'META_WHATSAPP_CLOUD_TOKEN') && Boolean(plain.whatsappPhoneId || (process.env.META_WHATSAPP_PHONE_ID && !process.env.META_WHATSAPP_PHONE_ID.startsWith('your_'))),
-          razorpay: isConfigured('razorpayKeyId', 'RAZORPAY_KEY_ID') && isConfigured('razorpayKeySecret', 'RAZORPAY_KEY_SECRET'),
+            (telephonyProvider === 'exotel' && isConfigured('exotelSid') && isConfigured('exotelToken')) ||
+            (telephonyProvider === 'twilio' && isConfigured('twilioSid') && isConfigured('twilioAuthToken')),
+          whatsapp: isConfigured('whatsappCloudToken') && Boolean(plain.whatsappPhoneId),
+          razorpay: isConfigured('razorpayKeyId') && isConfigured('razorpayKeySecret'),
         },
       });
     } catch (err) {
@@ -91,8 +87,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // POST /api/v1/settings - Batch upsert plain settings & encrypted credentials
-  router.post('/', (req: Request, res: Response, next: NextFunction) => {
+  router.post('/', requireAuth, requireOrg, requirePermission('settings:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const updates = req.body;
       if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
@@ -116,8 +111,8 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
         filtered[key] = value;
       }
 
-      const result = saveSettingsBatch(filtered, targetDb);
-      const secretMeta = getCredentialMetadata(targetDb);
+      const result = saveSettingsBatch(req.orgId!, filtered, targetDb);
+      const secretMeta = getCredentialMetadata(req.orgId!, targetDb);
 
       return res.json({
         success: true,
@@ -139,8 +134,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // PUT /api/v1/settings/:key - Single setting or encrypted credential upsert
-  router.put('/:key', (req: Request, res: Response, next: NextFunction) => {
+  router.put('/:key', requireAuth, requireOrg, requirePermission('settings:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const key = String(req.params.key);
       const keyErr = validateKey(key);
@@ -161,7 +155,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
         if (isMaskedPlaceholder(value)) {
           return res.status(400).json({ error: 'Cannot overwrite secret with a masked placeholder' });
         }
-        const saved = setEncryptedCredential(key, value.trim(), targetDb);
+        const saved = setEncryptedCredential(req.orgId!, key, value.trim(), targetDb);
         return res.json({
           success: true,
           key: saved.key,
@@ -171,7 +165,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
         });
       }
 
-      setAppSetting(key, value.trim(), targetDb);
+      setAppSetting(req.orgId!, key, value.trim(), targetDb);
       return res.json({
         success: true,
         key,
@@ -190,12 +184,11 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // DELETE /api/v1/settings/:key - Delete a setting or encrypted credential
-  router.delete('/:key', (req: Request, res: Response, next: NextFunction) => {
+  router.delete('/:key', requireAuth, requireOrg, requirePermission('settings:delete'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const key = String(req.params.key);
-      const deletedSecret = deleteEncryptedCredential(key, targetDb);
-      const deletedPlain = deleteAppSetting(key, targetDb);
+      const deletedSecret = deleteEncryptedCredential(req.orgId!, key, targetDb);
+      const deletedPlain = deleteAppSetting(req.orgId!, key, targetDb);
 
       if (!deletedSecret && !deletedPlain) {
         return res.status(404).json({ error: `Setting "${key}" not found` });
@@ -207,9 +200,9 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
     }
   });
 
-  // POST /api/v1/settings/test - Live connection test for configured providers
-  router.post('/test', async (req: Request, res: Response) => {
+  router.post('/test', requireAuth, requireOrg, requirePermission('settings:write'), async (req: AuthenticatedRequest, res: Response) => {
     const { provider, key, secret } = req.body || {};
+    const orgId = req.orgId!;
     const startTime = Date.now();
 
     if (!provider || typeof provider !== 'string') {
@@ -218,7 +211,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
 
     try {
       if (provider === 'openai') {
-        const testKey = key && !isMaskedPlaceholder(key) ? key : getSecretWithEnvFallback('openaiApiKey', 'OPENAI_API_KEY');
+        const testKey = key && !isMaskedPlaceholder(key) ? key : getOrgSecret(orgId, 'openaiApiKey');
         if (!testKey) {
           return res.status(400).json({ success: false, error: 'OpenAI API Key is missing' });
         }
@@ -238,7 +231,7 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
       }
 
       if (provider === 'sarvam') {
-        const testKey = key && !isMaskedPlaceholder(key) ? key : getSecretWithEnvFallback('sarvamApiKey', 'SARVAM_API_KEY');
+        const testKey = key && !isMaskedPlaceholder(key) ? key : getOrgSecret(orgId, 'sarvamApiKey');
         if (!testKey) {
           return res.status(400).json({ success: false, error: 'Sarvam AI API Key is missing' });
         }
@@ -263,8 +256,8 @@ export function createSettingsRouter(targetDb: DatabaseSync = db): Router {
       }
 
       if (provider === 'razorpay') {
-        const rzpKey = key && !isMaskedPlaceholder(key) ? key : getSecretWithEnvFallback('razorpayKeyId', 'RAZORPAY_KEY_ID');
-        const rzpSecret = secret && !isMaskedPlaceholder(secret) ? secret : getSecretWithEnvFallback('razorpayKeySecret', 'RAZORPAY_KEY_SECRET');
+        const rzpKey = key && !isMaskedPlaceholder(key) ? key : getOrgSecret(orgId, 'razorpayKeyId');
+        const rzpSecret = secret && !isMaskedPlaceholder(secret) ? secret : getOrgSecret(orgId, 'razorpayKeySecret');
         if (!rzpKey || !rzpSecret) {
           return res.status(400).json({ success: false, error: 'Razorpay Key ID or Secret is missing' });
         }
