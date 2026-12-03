@@ -10,6 +10,7 @@ import { CampaignsManager } from './components/CampaignsManager';
 import { IntegrationsHub } from './components/IntegrationsHub';
 import { SettingsCenter } from './components/SettingsCenter';
 import { OrganizationCenter } from './components/OrganizationCenter';
+import { KnowledgeBaseCenter } from './components/KnowledgeBaseCenter';
 import { AuthPage } from './components/AuthPage';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Globe, Building2, LogOut, Loader2, Plus } from 'lucide-react';
@@ -212,6 +213,7 @@ function ConsoleApp() {
             >
               {currentTab === 'cockpit' && <LiveCallMonitor />}
               {currentTab === 'agents' && <AgentStudio />}
+              {currentTab === 'knowledge' && <KnowledgeBaseCenter />}
               {currentTab === 'leads' && <LeadCenter />}
               {currentTab === 'campaigns' && <CampaignsManager />}
               {currentTab === 'integrations' && <IntegrationsHub />}

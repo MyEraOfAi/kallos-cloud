@@ -464,6 +464,135 @@ export const api = {
     return data;
   },
 
+  // 7d. Knowledge Base & Hybrid RAG
+  async listKnowledgeBases() {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load knowledge bases');
+    return data.knowledgeBases || [];
+  },
+
+  async createKnowledgeBase(name: string, description = '') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, description }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to create knowledge base');
+    return data.knowledgeBase;
+  },
+
+  async deleteKnowledgeBase(id: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to delete knowledge base');
+    return data;
+  },
+
+  async listKnowledgeSources(kbId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load sources');
+    return data.sources || [];
+  },
+
+  async listKnowledgeJobs(kbId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/jobs`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load jobs');
+    return data.jobs || [];
+  },
+
+  async uploadKnowledgeFile(kbId: string, payload: { filename: string; mimeType?: string; contentBase64: string }) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources/upload`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to upload document');
+    return data;
+  },
+
+  async importKnowledgeUrl(kbId: string, url: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources/url`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to import URL');
+    return data;
+  },
+
+  async addKnowledgeText(kbId: string, name: string, content: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources/text`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, content, sourceType: 'text' }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to add text');
+    return data;
+  },
+
+  async reprocessKnowledgeSource(kbId: string, sourceId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources/${encodeURIComponent(sourceId)}/reprocess`, {
+      method: 'POST',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to reprocess source');
+    return data;
+  },
+
+  async deleteKnowledgeSource(kbId: string, sourceId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/sources/${encodeURIComponent(sourceId)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to delete source');
+    return data;
+  },
+
+  async searchKnowledgeBase(kbId: string, query: string, topK = 4) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/knowledge-bases/${encodeURIComponent(kbId)}/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, topK }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Search failed');
+    return data;
+  },
+
+  async getAgentKnowledgeBases(agentId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/agents/${encodeURIComponent(agentId)}/knowledge-bases`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to load agent knowledge bases');
+    return data.knowledgeBases || [];
+  },
+
+  async attachAgentKnowledgeBase(agentId: string, knowledgeBaseId: string, groundingMode: 'strict' | 'balanced' = 'strict') {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/agents/${encodeURIComponent(agentId)}/knowledge-bases`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ knowledgeBaseId, groundingMode }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to attach knowledge base');
+    return data.knowledgeBases || [];
+  },
+
+  async detachAgentKnowledgeBase(agentId: string, kbId: string) {
+    const res = await apiFetch(`${API_BASE_URL}/api/v1/agents/${encodeURIComponent(agentId)}/knowledge-bases/${encodeURIComponent(kbId)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || 'Failed to detach knowledge base');
+    return data;
+  },
+
   // 8. Dynamic Voice & Conversational Intelligence
   async getVoiceHealth() {
     try {

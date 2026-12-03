@@ -21,6 +21,7 @@ import { createSettingsRouter } from './routes/settings.js';
 import { createCampaignsRouter } from './routes/campaigns.js';
 import { createVoiceRouter } from './routes/voice.js';
 import { createOrgsRouter } from './routes/orgs.js';
+import { createKnowledgeRouter } from './routes/knowledge.js';
 import { attachTelephonyMediaWebSocket } from './services/mediaBridge.js';
 
 dotenv.config();
@@ -30,7 +31,7 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
 
   app.use(cors());
   app.use(express.json({
-    limit: '1mb',
+    limit: '8mb',
     verify: (req: any, _res, buf) => { req.rawBody = buf.toString('utf8'); }
   }));
   app.use(express.urlencoded({
@@ -63,6 +64,7 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   }));
   app.use('/api/v1/settings', createSettingsRouter(targetDb, jwtOpts));
   app.use('/api/v1/campaigns', createCampaignsRouter(targetDb, jwtOpts));
+  app.use('/api/v1/knowledge-bases', createKnowledgeRouter({ targetDb, jwtOpts }));
   app.use('/api/v1/voice', createVoiceRouter({ targetDb, jwtOpts }));
 
   // 404 Handler for unknown API routes

@@ -1,5 +1,10 @@
 # KallOS Cloud — Implementation Log
 
+## Batch 5 — Enterprise Knowledge Base & Hybrid RAG (2026-12-03)
+- **Schema & RAG Services (`migrations.ts` v6, `services/rag/`):** Added `knowledge_bases`, `knowledge_sources`, `document_chunks`, `document_chunks_fts` (FTS5), `document_embeddings`, `agent_knowledge_bases`, `ingestion_jobs`; built `extractor.ts` (PDF/DOCX/TXT/MD/CSV/HTML), `urlSecurity.ts` (SSRF guard), `chunker.ts`, `embeddings.ts`, and `knowledgeService.ts` (RRF hybrid search).
+- **APIs, Grounding & UI (`routes/knowledge.ts`, `routes/agents.ts`, `routes/voice.ts`, `KnowledgeBaseCenter.tsx`, `AgentStudio.tsx`):** Added full KB CRUD/upload/URL/text/search/reprocess APIs, agent KB attachment, grounded `/api/v1/voice/respond` with citations & prompt-injection defense, and Knowledge Base UI.
+- **Verification:** Node `npm test` 13/13 passed (Eval: Precision@1=1.00, Recall@3=1.00, MRR=1.00), Python 6/6 passed, Web `voiceAudio.test.mjs` 1/1 passed, Web `npm run build` 0 errors.
+
 ## Batch 4 — Real PSTN Telephony, Exotel & Twilio Integration (2026-12-03)
 - **Adapters (`services/telephony/`):** Implemented `ExotelProvider`, `TwilioProvider`, and `TelephonyRegistry` with org-scoped encrypted credential lookup.
 - **Lifecycle, Webhooks, Worker & Media (`migrations.ts` v5, `callLifecycle.ts`, `campaignWorker.ts`, `mediaBridge.ts`, `routes/telephony.ts`, `routes/webhooks.ts`):** Added `POST /api/v1/telephony/calls` (idempotent, DNC/TRAI/balance checked), signed `/api/v1/webhooks/exotel|twilio`, `usage_ledger` idempotent settlement, `campaign_jobs` worker, and `WS /ws/telephony/media/*` with mu-law<->PCM16 codecs & barge-in `clear`.

@@ -1,6 +1,11 @@
 import { Router, Response, NextFunction } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { db, getAgents, upsertAgent, deleteAgent, CrossTenantAccessError } from '../services/db.js';
+import { db, getAgents, upsertAgent, deleteAgent, getAgentById, CrossTenantAccessError } from '../services/db.js';
+import {
+  attachKnowledgeBaseToAgent,
+  detachKnowledgeBaseFromAgent,
+  getAgentKnowledgeBases,
+} from '../services/rag/knowledgeService.js';
 import {
   AuthenticatedRequest,
   createAuthMiddleware,
@@ -60,6 +65,41 @@ export function createAgentsRouter(targetDb: DatabaseSync = db, jwtOpts: JwtVeri
     } catch (err) {
       return next(err);
     }
+  });
+
+  router.get('/:id/knowledge-bases', requireAuth, requireOrg, requirePermission('agents:read'), (req: AuthenticatedRequest, res: Response) => {
+    const agent = getAgentById(req.orgId!, String(req.params.id), targetDb);
+    if (!agent) return res.status(404).json({ error: 'Agent not found' });
+    const knowledgeBases = getAgentKnowledgeBases(req.orgId!, String(req.params.id), targetDb);
+    return res.json({ knowledgeBases });
+  });
+
+  router.post('/:id/knowledge-bases', requireAuth, requireOrg, requirePermission('agents:write'), (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { knowledgeBaseId, topK, minScore, groundingMode, fallbackMessage } = req.body || {};
+      if (!knowledgeBaseId || typeof knowledgeBaseId !== 'string') {
+        return res.status(400).json({ error: 'knowledgeBaseId is required' });
+      }
+      const attached = attachKnowledgeBaseToAgent(
+        req.orgId!,
+        String(req.params.id),
+        knowledgeBaseId,
+        { topK, minScore, groundingMode, fallbackMessage },
+        targetDb
+      );
+      return res.status(201).json({ knowledgeBases: attached });
+    } catch (err) {
+      if (err instanceof CrossTenantAccessError) {
+        return res.status(403).json({ error: err.message });
+      }
+      return next(err);
+    }
+  });
+
+  router.delete('/:id/knowledge-bases/:kbId', requireAuth, requireOrg, requirePermission('agents:write'), (req: AuthenticatedRequest, res: Response) => {
+    const removed = detachKnowledgeBaseFromAgent(req.orgId!, String(req.params.id), String(req.params.kbId), targetDb);
+    if (!removed) return res.status(404).json({ error: 'Knowledge base attachment not found' });
+    return res.json({ status: 'detached', knowledgeBaseId: req.params.kbId });
   });
 
   return router;

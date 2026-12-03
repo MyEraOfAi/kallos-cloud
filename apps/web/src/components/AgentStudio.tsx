@@ -57,6 +57,8 @@ export const AgentStudio: React.FC = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isPlayingVoice, setIsPlayingVoice] = useState(false);
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
+  const [orgKbs, setOrgKbs] = useState<any[]>([]);
+  const [attachedKbs, setAttachedKbs] = useState<any[]>([]);
 
   const cannedTemplates = [
     {
@@ -130,6 +132,16 @@ export const AgentStudio: React.FC = () => {
     await api.saveAgent(created);
     setIsHireModalOpen(false);
   };
+
+  useEffect(() => {
+    api.listKnowledgeBases().then(setOrgKbs).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (selectedAgent?.id) {
+      api.getAgentKnowledgeBases(selectedAgent.id).then(setAttachedKbs).catch(() => setAttachedKbs([]));
+    }
+  }, [selectedAgent?.id]);
 
   useEffect(() => {
     async function loadAgents() {
@@ -404,6 +416,50 @@ export const AgentStudio: React.FC = () => {
               className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl p-4 text-xs text-slate-200 outline-none focus:border-cyan-400 transition leading-relaxed font-mono"
               placeholder="Instruct your AI agent how to qualify the prospect, overcome objections, and book site visits..."
             />
+          </div>
+
+          {/* Attached Knowledge Bases (Hybrid RAG Grounding) */}
+          <div className="pt-4 border-t border-white/[0.06] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                Attached Knowledge Bases (RAG Grounding)
+              </label>
+              <span className="text-[10px] font-mono text-cyan-400">{attachedKbs.length} connected</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {orgKbs.length === 0 ? (
+                <span className="text-[11px] font-mono text-slate-500">Create a Knowledge Base in the Knowledge Base tab to attach here.</span>
+              ) : (
+                orgKbs.map((kb) => {
+                  const isAttached = attachedKbs.some((a) => a.knowledge_base_id === kb.id);
+                  return (
+                    <button
+                      key={kb.id}
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          if (isAttached) {
+                            await api.detachAgentKnowledgeBase(selectedAgent.id, kb.id);
+                          } else {
+                            await api.attachAgentKnowledgeBase(selectedAgent.id, kb.id, 'strict');
+                          }
+                          const refreshed = await api.getAgentKnowledgeBases(selectedAgent.id);
+                          setAttachedKbs(refreshed);
+                        } catch {}
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition ${
+                        isAttached
+                          ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200 font-bold'
+                          : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {isAttached ? '✓ ' : '+ '}
+                      {kb.name}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       </div>

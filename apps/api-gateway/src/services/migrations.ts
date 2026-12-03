@@ -360,6 +360,114 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: '006_knowledge_bases_and_hybrid_rag',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS knowledge_bases (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          embedding_model TEXT NOT NULL DEFAULT 'local-ngram-256',
+          embedding_dimensions INTEGER NOT NULL DEFAULT 256,
+          status TEXT NOT NULL DEFAULT 'ready' CHECK(status IN ('ready', 'indexing', 'error')),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS knowledge_sources (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          knowledge_base_id TEXT NOT NULL REFERENCES knowledge_bases(id) ON DELETE CASCADE,
+          source_type TEXT NOT NULL CHECK(source_type IN ('file', 'url', 'text', 'faq')),
+          source_name TEXT NOT NULL,
+          original_filename TEXT,
+          source_url TEXT,
+          mime_type TEXT,
+          file_hash TEXT NOT NULL,
+          version INTEGER NOT NULL DEFAULT 1,
+          raw_content TEXT NOT NULL DEFAULT '',
+          processing_status TEXT NOT NULL DEFAULT 'queued' CHECK(processing_status IN ('queued', 'processing', 'ready', 'failed')),
+          error_message TEXT,
+          chunk_count INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(knowledge_base_id, file_hash)
+        );
+
+        CREATE TABLE IF NOT EXISTS document_chunks (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          knowledge_base_id TEXT NOT NULL REFERENCES knowledge_bases(id) ON DELETE CASCADE,
+          source_id TEXT NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
+          chunk_index INTEGER NOT NULL,
+          section_title TEXT NOT NULL DEFAULT '',
+          page_number INTEGER,
+          content TEXT NOT NULL,
+          content_hash TEXT NOT NULL,
+          token_count INTEGER NOT NULL DEFAULT 0,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE VIRTUAL TABLE IF NOT EXISTS document_chunks_fts USING fts5(
+          chunk_id UNINDEXED,
+          organization_id UNINDEXED,
+          knowledge_base_id UNINDEXED,
+          source_id UNINDEXED,
+          section_title,
+          content
+        );
+
+        CREATE TABLE IF NOT EXISTS document_embeddings (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          knowledge_base_id TEXT NOT NULL REFERENCES knowledge_bases(id) ON DELETE CASCADE,
+          chunk_id TEXT UNIQUE NOT NULL REFERENCES document_chunks(id) ON DELETE CASCADE,
+          embedding_model TEXT NOT NULL,
+          embedding_dimensions INTEGER NOT NULL,
+          embedding_vector TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS agent_knowledge_bases (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          agent_id TEXT NOT NULL REFERENCES voice_agents(id) ON DELETE CASCADE,
+          knowledge_base_id TEXT NOT NULL REFERENCES knowledge_bases(id) ON DELETE CASCADE,
+          top_k INTEGER NOT NULL DEFAULT 4,
+          min_score REAL NOT NULL DEFAULT 0.01,
+          grounding_mode TEXT NOT NULL DEFAULT 'strict' CHECK(grounding_mode IN ('strict', 'balanced')),
+          fallback_message TEXT NOT NULL DEFAULT 'I do not have verified information on that right now. Let me have our specialist follow up with you.',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(agent_id, knowledge_base_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS ingestion_jobs (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          knowledge_base_id TEXT NOT NULL REFERENCES knowledge_bases(id) ON DELETE CASCADE,
+          source_id TEXT NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
+          status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued', 'processing', 'ready', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          duration_ms INTEGER,
+          error_message TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_kb_org ON knowledge_bases(organization_id);
+        CREATE INDEX IF NOT EXISTS idx_kb_sources_kb ON knowledge_sources(knowledge_base_id, organization_id);
+        CREATE INDEX IF NOT EXISTS idx_doc_chunks_kb ON document_chunks(knowledge_base_id, organization_id);
+        CREATE INDEX IF NOT EXISTS idx_doc_chunks_src ON document_chunks(source_id);
+        CREATE INDEX IF NOT EXISTS idx_doc_emb_kb ON document_embeddings(knowledge_base_id, organization_id);
+        CREATE INDEX IF NOT EXISTS idx_agent_kb_agent ON agent_knowledge_bases(agent_id, organization_id);
+        CREATE INDEX IF NOT EXISTS idx_ing_jobs_kb ON ingestion_jobs(knowledge_base_id, status);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {
