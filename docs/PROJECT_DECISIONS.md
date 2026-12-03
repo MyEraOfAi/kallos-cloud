@@ -26,3 +26,8 @@
 ### Batch 8 Decisions (2026-12-03)
 - **Canonical Minor-Unit Ledger:** All plan prices, payments, and invoices are stored in integer minor units (`amount_minor` in paise for INR) to avoid floating-point rounding drift.
 - **No Mid-Call Termination:** `monthly_call_minutes` is checked at call admission (`POST /api/v1/calls/trigger`) and committed on call end; active calls are never dropped mid-conversation.
+
+
+### Batch 9 Decisions (2026-12-03)
+- **Single-Writer SQLite Deployment:** `api-gateway` must run as a single-writer container with persistent volume until migrated to PostgreSQL.
+- **Release Classification — B. STAGING READY:** Based strictly on verified automated tests + restore drill, with live external provider credentials (Supabase RLS, Exotel/Twilio, Google/Cal.com, Razorpay) explicitly gated before Limited Pilot or General Availability.

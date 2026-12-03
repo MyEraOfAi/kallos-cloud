@@ -1,5 +1,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import http from 'http';
 import path from 'path';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { DatabaseSync } from 'node:sqlite';
 import { db, initDatabase } from './services/db.js';
+import { hasEncryptionKey } from './services/crypto.js';
 import { isSupabaseLive } from './services/supabase.js';
 import { verifySupabaseJwt, JwtVerificationOptions } from './services/jwt.js';
 import { getMembership } from './services/tenants.js';
@@ -32,8 +34,69 @@ dotenv.config();
 
 export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationOptions = {}): express.Express {
   const app = express();
+  const metrics = {
+    totalRequests: 0,
+    totalErrors: 0,
+    latencySumMs: 0,
+    startedAt: Date.now(),
+  };
 
-  app.use(cors());
+  // Security headers
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
+    next();
+  });
+
+  // Strict CORS allowlist in production; permissive in local dev/test
+  const allowedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.use(
+    cors({
+      origin: (origin, cb) => {
+        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+          return cb(null, true);
+        }
+        return cb(new Error('Origin not allowed by CORS policy'));
+      },
+      credentials: true,
+    })
+  );
+
+  // Correlation ID + Structured JSON Logging + Metrics
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const reqId = String(req.headers['x-request-id'] || crypto.randomUUID());
+    res.setHeader('x-request-id', reqId);
+    (req as any).requestId = reqId;
+    const start = performance.now();
+
+    res.on('finish', () => {
+      const durationMs = Number((performance.now() - start).toFixed(2));
+      metrics.totalRequests += 1;
+      metrics.latencySumMs += durationMs;
+      if (res.statusCode >= 500) metrics.totalErrors += 1;
+      if (process.env.NODE_ENV !== 'test') {
+        console.log(
+          JSON.stringify({
+            ts: new Date().toISOString(),
+            requestId: reqId,
+            method: req.method,
+            path: req.path,
+            status: res.statusCode,
+            durationMs,
+            orgId: (req as any).orgId || null,
+          })
+        );
+      }
+    });
+    next();
+  });
+
   app.use(express.json({
     limit: '8mb',
     verify: (req: any, _res, buf) => { req.rawBody = buf.toString('utf8'); }
@@ -42,6 +105,40 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
     extended: true,
     verify: (req: any, _res, buf) => { req.rawBody = buf.toString('utf8'); }
   }));
+
+  // Distinct Liveness, Readiness, Metrics & Legacy Health Endpoints (never expose secrets)
+  app.get('/health/live', (_req, res) => {
+    res.json({ status: 'alive', service: 'kallos-api-gateway', uptimeSec: Math.floor((Date.now() - metrics.startedAt) / 1000) });
+  });
+
+  app.get('/health/ready', (_req, res) => {
+    try {
+      const row = targetDb.prepare('SELECT 1 AS ok').get() as { ok: number } | undefined;
+      const dbOk = row?.ok === 1;
+      const encOk = hasEncryptionKey();
+      const ready = dbOk && encOk;
+      return res.status(ready ? 200 : 503).json({
+        status: ready ? 'ready' : 'not_ready',
+        checks: {
+          database: dbOk ? 'ok' : 'error',
+          encryptionKey: encOk ? 'configured' : 'missing',
+        },
+      });
+    } catch {
+      return res.status(503).json({ status: 'not_ready', checks: { database: 'error' } });
+    }
+  });
+
+  app.get('/metrics', (_req, res) => {
+    const avgLatencyMs = metrics.totalRequests > 0 ? Number((metrics.latencySumMs / metrics.totalRequests).toFixed(2)) : 0;
+    res.json({
+      uptimeSec: Math.floor((Date.now() - metrics.startedAt) / 1000),
+      totalRequests: metrics.totalRequests,
+      totalErrors: metrics.totalErrors,
+      avgLatencyMs,
+      memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    });
+  });
 
   // Public Health Check Endpoint (no secrets, no tenant data)
   app.get('/health', (_req, res) => {

@@ -1,34 +1,39 @@
-version: '3.8'
-
 services:
   voice-engine:
-    build:
-      context: .
-      dockerfile: apps/voice-engine/Dockerfile
-    ports:
-      - "8000:8000"
-    env_file:
-      - apps/voice-engine/.env
-    depends_on:
-      - redis
-    restart: always
+    build: ./apps/voice-engine
+    restart: unless-stopped
+    environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    expose:
+      - "8000"
 
   api-gateway:
-    build:
-      context: .
-      dockerfile: apps/api-gateway/Dockerfile
+    build: ./apps/api-gateway
+    restart: unless-stopped
+    depends_on:
+      - voice-engine
     ports:
-      - "3000:3000"
-    env_file:
-      - apps/api-gateway/.env
-    restart: always
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
+      - "3001:3001"
     volumes:
-      - redis_data:/data
+      - kallos_data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - VOICE_ENGINE_URL=http://voice-engine:8000
+      - DB_PATH=/app/data/kallos.db
+      - CREDENTIALS_ENCRYPTION_KEY=${CREDENTIALS_ENCRYPTION_KEY}
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173}
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "8080:80"
 
 volumes:
-  redis_data:
+  kallos_data:

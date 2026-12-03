@@ -54,3 +54,11 @@
 - Implemented `RazorpayProvider` with separate Orders & Subscriptions flows, constant-time HMAC-SHA256 verification, and raw-body webhook verification.
 - Removed insecure verification bypass in `routes/billing.ts`; added server-side `PLAN_LIMIT_EXCEEDED` enforcement in `agents.ts` & `calls.ts`.
 - Verified: `npm test` (25/25), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).
+
+
+### 2026-12-03 — Batch 9: Production Hardening & Release Readiness
+- Hardened `index.ts` (security headers, CORS allowlist, correlation logging, `/health/live`, `/health/ready`, `/metrics`) and `oauthState.ts`.
+- Implemented `backupService.ts` with AES-256-GCM encryption, SHA-256 manifests, rotation, and verified restore drill.
+- Added Dockerfiles, `docker-compose.yml`, `.github/workflows/ci.yml`, and React `ErrorBoundary.tsx`.
+- Created `docs/PRODUCTION/*`, `docs/OPERATIONS/INCIDENT_RESPONSE.md`, `docs/SECURITY/BATCH_09_SECURITY_AUDIT.md`, and `docs/batches/BATCH_09_*`.
+- Verified: `npm test` (28/28), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).

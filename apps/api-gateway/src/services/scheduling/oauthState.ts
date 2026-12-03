@@ -18,7 +18,13 @@ export interface OAuthStatePayload {
 const consumedNonces = new Set<string>();
 
 function getStateSecret(): Buffer {
-  const raw = (process.env.CREDENTIALS_ENCRYPTION_KEY || process.env.SUPABASE_JWT_SECRET || 'dev-oauth-state-fallback').trim();
+  const raw = (process.env.CREDENTIALS_ENCRYPTION_KEY || process.env.SUPABASE_JWT_SECRET || '').trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('CREDENTIALS_ENCRYPTION_KEY or SUPABASE_JWT_SECRET is required in production for OAuth state signing.');
+    }
+    return crypto.createHash('sha256').update('dev-oauth-state-fallback', 'utf8').digest();
+  }
   return crypto.createHash('sha256').update(raw, 'utf8').digest();
 }
 

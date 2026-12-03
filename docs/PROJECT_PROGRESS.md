@@ -32,3 +32,11 @@
 - Razorpay Provider & Canonical Ledger: `razorpayProvider.ts`, `subscriptionService.ts`, `entitlementsService.ts`, `routes/billing.ts`, `routes/billingWebhooks.ts`.
 - Server-Side Gates & UI: Enforced `voice_agents` and `monthly_call_minutes` limits in `agents.ts` and `calls.ts`; upgraded `BillingModal.tsx` with plan catalog, usage meters, and invoices.
 - Verified (mocked Razorpay adapter): `apps/api-gateway` `npm test` 25/25 passed, Python `unittest` 6/6 passed, `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors.
+
+
+## Batch 9 — Production Hardening & Release Readiness (Completed 2026-12-03)
+- Security & Observability: Added HTTP security headers, `CORS_ORIGINS` allowlist, `x-request-id` correlation logging, `/health/live`, `/health/ready`, `/metrics`, and production OAuth state secret enforcement.
+- Backup & DR: Added `backupService.ts` (`VACUUM INTO` + AES-256-GCM + SHA-256 manifest + restore drill).
+- Deployment & CI: Added Dockerfiles (`api-gateway`, `voice-engine`, `web`), `docker-compose.yml`, `.github/workflows/ci.yml`, and React `ErrorBoundary.tsx`.
+- Verified: `apps/api-gateway` `npm test` 28/28 passed (`1381.3912ms`), Python `unittest` 6/6 passed (`0.529s`), `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors (`5.16s`).
+- Final Release Classification: **B. STAGING READY** (live external provider credentials & staging infrastructure remain gated).
