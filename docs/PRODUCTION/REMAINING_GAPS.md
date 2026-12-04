@@ -4,13 +4,10 @@
 
 ## 1. Prioritized Remaining Gaps
 
-### P0 — Critical for Commercial / Live Customer Traffic
-1. **Live Bidirectional PSTN Audio Pipeline (`mediaBridge.ts` -> `voice_engine.py` -> `voice/respond`):**
-   - `mediaBridge.ts` handles mu-law/PCM16 codecs and barge-in RMS detection, but does not yet stream caller speech to STT -> `voice/respond` -> TTS -> carrier WS output in real time.
-2. **Inbound Call Authentication & Org Routing (`routes/telephony.ts` `POST /inbound`):**
-   - Must verify Twilio/Exotel webhook signatures on `/inbound` and resolve `organization_id` from the called virtual number.
-3. **Meta Lead Ads Webhook Security & Instant Auto-Dial (`routes/leads.ts` `POST /webhook`):**
-   - Add `X-Hub-Signature-256` verification and enqueue an outbound call job for speed-to-lead (<18s) when org auto-dial is enabled.
+### P0 — External Staging & Live Verification Gates (Local Code Gaps Closed in Batch 10)
+*Batch 10 closed the 3 local P0 code gaps (`mediaBridge.ts` STT->LLM->TTS pipeline, `/telephony/inbound` signature + org routing, and `/leads/webhook` `X-Hub-Signature-256` + durable dial queue). Live verification with real provider credentials remains pending:*
+1. **Live Bidirectional PSTN Audio Verification** (Exotel/Twilio credentials + public HTTPS/WSS).
+2. **Live Meta Lead Ads Webhook Verification** (`META_APP_SECRET` + Meta Lead Form test event).
 
 ### P1 — High Priority for Feature Parity & Pilot
 4. **Human Call Transfer / Handoff:** Implement `<Dial>` / carrier transfer tool for live escalation to human sales reps.

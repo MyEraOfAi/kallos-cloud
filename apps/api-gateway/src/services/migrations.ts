@@ -965,6 +965,39 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 10,
+    name: '010_inbound_routing_and_lead_webhooks',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS phone_number_routes (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          provider TEXT NOT NULL CHECK(provider IN ('exotel', 'twilio')),
+          phone_number TEXT NOT NULL UNIQUE,
+          agent_id TEXT REFERENCES voice_agents(id) ON DELETE SET NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS lead_webhook_events (
+          id TEXT PRIMARY KEY,
+          provider TEXT NOT NULL DEFAULT 'meta',
+          provider_event_id TEXT NOT NULL UNIQUE,
+          organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+          lead_id TEXT REFERENCES leads(id) ON DELETE SET NULL,
+          payload_hash TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('queued', 'pending_calling_window', 'rejected_dnc', 'rejected_no_consent', 'rejected_invalid', 'failed')),
+          reason TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_phone_routes_lookup ON phone_number_routes(phone_number, provider, is_active);
+        CREATE INDEX IF NOT EXISTS idx_lead_wh_org ON lead_webhook_events(organization_id, created_at);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db: DatabaseSync, dbFilePath?: string): { applied: number[] } {

@@ -94,7 +94,7 @@ test('Batch 9: Encrypted SQLite backup, off-host sync failure handling & full di
   ensureOrganizationSubscription(org.id, db);
 
   const { archivePath, manifestPath, manifest } = createEncryptedBackup(db, backupDir, { keepCount: 5 });
-  assert.equal(manifest.schemaVersion, 9);
+  assert.equal(manifest.schemaVersion, 10);
 
   // Off-host sync failure handling (storage unavailable)
   const failedSync = await syncBackupToOffHost(archivePath, manifestPath, manifest, {
@@ -119,7 +119,7 @@ test('Batch 9: Encrypted SQLite backup, off-host sync failure handling & full di
   assert.equal(drill.restored, true);
   assert.equal(drill.integrityOk, true);
   assert.equal(drill.fkViolations, 0);
-  assert.equal(drill.schemaVersion, 9);
+  assert.equal(drill.schemaVersion, 10);
 
   const restoredDb = openDatabase(restoredPath);
   try {

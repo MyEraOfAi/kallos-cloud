@@ -62,3 +62,11 @@
 - Added Dockerfiles, `docker-compose.yml`, `.github/workflows/ci.yml`, and React `ErrorBoundary.tsx`.
 - Created `docs/PRODUCTION/*`, `docs/OPERATIONS/INCIDENT_RESPONSE.md`, `docs/SECURITY/BATCH_09_SECURITY_AUDIT.md`, and `docs/batches/BATCH_09_*`.
 - Verified: `npm test` (28/28), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).
+
+
+### 2026-12-04 — Batch 10: Critical Voice Workflow Completion
+- Added SQLite Migration v10 (`010_inbound_routing_and_lead_webhooks`).
+- Secured `/api/v1/telephony/inbound` with provider-specific signature verification, replay checks, and tenant number routing.
+- Secured `/api/v1/leads/webhook` with `X-Hub-Signature-256`, deduplication, DNC/consent/calling-hours gates, and `campaign_jobs` enqueueing.
+- Wired `STT -> LLM (RAG + Caller Memory) -> TTS` into `mediaBridge.ts` with barge-in cancellation and latency telemetry.
+- Verified: `npm test` (31/31), `python -m unittest` (6/6), `voiceAudio.test.mjs` (1/1), `vite build` (0 errors).

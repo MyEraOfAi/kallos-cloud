@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { db, getAgentById, getCampaignById, getOrgWallet } from '../services/db.js';
+import { normalizeE164Phone } from '../services/memory/identityService.js';
 import {
   AuthenticatedRequest,
   createAuthMiddleware,
@@ -35,23 +37,157 @@ export function createTelephonyRouter(options: TelephonyRouterOptions = {}): Rou
   const requireAuth = createAuthMiddleware(options.jwtOpts || {});
   const requireOrg = createOrgMiddleware(targetDb);
 
-  // Legacy carrier inbound XML endpoint (no tenant secrets exposed)
-  router.post('/inbound', (req: Request, res: Response) => {
-    const from = req.body?.From || req.body?.CallFrom || '+919876543210';
-    const to = req.body?.To || req.body?.CallTo || '+918045678901';
-    const host = req.headers.host || 'localhost:3001';
-    const wsStreamUrl = `wss://${host}/ws/telephony/media/twilio`;
+  function handleInboundWebhook(providerParam: TelephonyProviderName, req: Request, res: Response) {
+    const body = req.body || {};
+    const provider: TelephonyProviderName = providerParam === 'exotel' ? 'exotel' : 'twilio';
+    const rawTo = String(body.To || body.CallTo || '').trim();
+    const rawFrom = String(body.From || body.CallFrom || '').trim();
+    const providerCallId = String(body.CallSid || body.Sid || '').trim();
+    const toNumber = normalizeE164Phone(rawTo);
+    const fromNumber = normalizeE164Phone(rawFrom) || rawFrom || 'unknown';
 
+    if (!toNumber || !providerCallId) {
+      return res.status(400).json({ error: 'Valid receiving phone number (To/CallTo) and CallSid/Sid are required' });
+    }
+
+    // 1. Resolve receiving number to authorized organization & agent (prevents cross-tenant routing)
+    const route = targetDb
+      .prepare('SELECT id, organization_id, agent_id FROM phone_number_routes WHERE phone_number = ? AND provider = ? AND is_active = 1')
+      .get(toNumber, provider) as { id: string; organization_id: string; agent_id: string | null } | undefined;
+
+    if (!route) {
+      console.warn(JSON.stringify({ event: 'inbound_unknown_number', provider, callSid: providerCallId }));
+      return res.status(404).json({ error: 'Receiving phone number is not assigned to any active organization', code: 'UNKNOWN_RECEIVING_NUMBER' });
+    }
+
+    // 2. Provider-specific signature verification using that organization's credentials
+    const creds = registry.getOrgCredentials(route.organization_id, provider, targetDb);
+    const adapter = registry.getProvider(provider);
+    const fullUrl = `${req.protocol}://${req.get('host') || 'localhost'}${req.originalUrl}`;
+
+    const verified = adapter.verifyWebhook(creds, {
+      headers: req.headers,
+      url: fullUrl,
+      body,
+      rawBody: (req as any).rawBody,
+    });
+
+    if (!verified) {
+      console.warn(JSON.stringify({ event: 'inbound_signature_rejected', provider, orgId: route.organization_id, callSid: providerCallId }));
+      return res.status(403).json({ error: 'Invalid provider inbound webhook signature', code: 'INVALID_WEBHOOK_SIGNATURE' });
+    }
+
+    // 3. Optional timestamp replay guard (if x-kallos-webhook-ts or x-exotel-timestamp is provided)
+    const tsHeader = req.headers['x-exotel-timestamp'] || req.headers['x-twilio-timestamp'];
+    if (tsHeader) {
+      const tsMs = Number(tsHeader) > 1e12 ? Number(tsHeader) : Number(tsHeader) * 1000;
+      if (!Number.isNaN(tsMs) && Math.abs(Date.now() - tsMs) > 300_000) {
+        return res.status(403).json({ error: 'Expired webhook timestamp', code: 'WEBHOOK_REPLAY_EXPIRED' });
+      }
+    }
+
+    // 4. Idempotent inbound call-session creation & deduplication
+    const eventKey = `${provider}:inbound:${providerCallId}`;
+    const existingEvt = targetDb.prepare('SELECT id FROM webhook_events WHERE event_key = ?').get(eventKey);
+    let session = targetDb
+      .prepare('SELECT * FROM call_sessions WHERE organization_id = ? AND provider = ? AND provider_call_id = ?')
+      .get(route.organization_id, provider, providerCallId) as Record<string, any> | undefined;
+
+    if (!existingEvt && !session) {
+      const sessionId = `call_${crypto.randomUUID()}`;
+      targetDb.exec('BEGIN IMMEDIATE');
+      try {
+        targetDb
+          .prepare(
+            `INSERT INTO call_sessions
+             (id, organization_id, agent_id, provider, provider_call_id, to_number, from_number, direction, status, lead_name)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'inbound', 'in_progress', 'Inbound Caller')`
+          )
+          .run(sessionId, route.organization_id, route.agent_id, provider, providerCallId, toNumber, fromNumber);
+
+        targetDb
+          .prepare(
+            `INSERT INTO webhook_events (id, provider, event_key, call_id, organization_id, payload_json, status, processed_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'processed', datetime('now'))`
+          )
+          .run(`wevt_${crypto.randomUUID()}`, provider, eventKey, sessionId, route.organization_id, JSON.stringify({ callSid: providerCallId, toNumber }));
+        targetDb.exec('COMMIT');
+      } catch (err) {
+        targetDb.exec('ROLLBACK');
+        throw err;
+      }
+      session = targetDb.prepare('SELECT * FROM call_sessions WHERE id = ?').get(sessionId) as Record<string, any>;
+    }
+
+    const host = req.headers.host || 'localhost:3001';
+    const wsStreamUrl = `wss://${host}/ws/telephony/media/${provider}`;
     res.type('text/xml');
-    return res.send(`<?xml version="1.0" encoding="UTF-8"?>
+    return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect>
     <Stream url="${wsStreamUrl}">
-      <Parameter name="customerPhone" value="${String(from)}" />
-      <Parameter name="callerId" value="${String(to)}" />
+      <Parameter name="callSessionId" value="${String(session?.id || '')}" />
+      <Parameter name="organizationId" value="${route.organization_id}" />
+      <Parameter name="agentId" value="${String(route.agent_id || '')}" />
+      <Parameter name="customerPhone" value="${fromNumber}" />
+      <Parameter name="callerId" value="${toNumber}" />
     </Stream>
   </Connect>
 </Response>`);
+  }
+
+  // Authenticated, tenant-routed inbound carrier webhooks
+  router.post('/inbound/:provider', (req: Request, res: Response) => {
+    const provider = String(req.params.provider) === 'exotel' ? 'exotel' : 'twilio';
+    return handleInboundWebhook(provider, req, res);
+  });
+
+  router.post('/inbound', (req: Request, res: Response) => {
+    const inferred: TelephonyProviderName =
+      req.headers['x-exotel-signature'] || req.query.provider === 'exotel' ? 'exotel' : 'twilio';
+    return handleInboundWebhook(inferred, req, res);
+  });
+
+  // Tenant-Scoped Receiving Phone Number Routing Management
+  router.get('/numbers', requireAuth, requireOrg, requirePermission('calls:read'), (req: AuthenticatedRequest, res: Response) => {
+    const routes = targetDb
+      .prepare('SELECT id, provider, phone_number, agent_id, is_active, created_at FROM phone_number_routes WHERE organization_id = ?')
+      .all(req.orgId!);
+    return res.json({ numbers: routes });
+  });
+
+  router.post('/numbers', requireAuth, requireOrg, requirePermission('settings:write'), (req: AuthenticatedRequest, res: Response) => {
+    const { provider = 'twilio', phoneNumber, agentId } = req.body || {};
+    const norm = normalizeE164Phone(phoneNumber);
+    if (!norm || (provider !== 'twilio' && provider !== 'exotel')) {
+      return res.status(400).json({ error: 'Valid provider (twilio|exotel) and E.164 phoneNumber are required' });
+    }
+    if (agentId) {
+      const owned = getAgentById(req.orgId!, String(agentId), targetDb);
+      if (!owned) return res.status(403).json({ error: 'Agent does not belong to this organization' });
+    }
+    const existing = targetDb
+      .prepare('SELECT organization_id FROM phone_number_routes WHERE phone_number = ?')
+      .get(norm) as { organization_id: string } | undefined;
+    if (existing && existing.organization_id !== req.orgId!) {
+      return res.status(409).json({ error: 'Phone number is already assigned to another organization' });
+    }
+
+    const id = `pnr_${crypto.randomUUID()}`;
+    targetDb
+      .prepare(
+        `INSERT INTO phone_number_routes (id, organization_id, provider, phone_number, agent_id, is_active)
+         VALUES (?, ?, ?, ?, ?, 1)
+         ON CONFLICT(phone_number) DO UPDATE SET
+           agent_id = excluded.agent_id,
+           provider = excluded.provider,
+           is_active = 1,
+           updated_at = datetime('now')`
+      )
+      .run(id, req.orgId!, provider, norm, agentId || null);
+
+    const saved = targetDb.prepare('SELECT * FROM phone_number_routes WHERE phone_number = ?').get(norm);
+    return res.status(201).json({ number: saved });
   });
 
   // GET /api/v1/telephony/providers - List configured provider readiness for active org

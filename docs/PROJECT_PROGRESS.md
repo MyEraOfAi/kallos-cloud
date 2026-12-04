@@ -40,3 +40,9 @@
 - Deployment & CI: Added Dockerfiles (`api-gateway`, `voice-engine`, `web`), `docker-compose.yml`, `.github/workflows/ci.yml`, and React `ErrorBoundary.tsx`.
 - Verified: `apps/api-gateway` `npm test` 28/28 passed (`1381.3912ms`), Python `unittest` 6/6 passed (`0.529s`), `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors (`5.16s`).
 - Final Release Classification: **B. STAGING READY** (live external provider credentials & staging infrastructure remain gated).
+
+
+## Batch 10 — Critical Voice Workflow Completion (Completed 2026-12-04)
+- Migration v10: `phone_number_routes`, `lead_webhook_events`.
+- Inbound Telephony Security (`routes/telephony.ts`), Meta Lead Webhook `X-Hub-Signature-256` + Durable Dial Queue (`routes/leads.ts`), and Bidirectional PSTN `STT -> LLM -> TTS` Bridge (`pstnAudioPipeline.ts`, `mediaBridge.ts`).
+- Verified: `apps/api-gateway` `npm test` 31/31 passed (`1360.5643ms`), Python `unittest` 6/6 passed (`0.661s`), `apps/web` `voiceAudio.test.mjs` 1/1 passed & `npm run build` 0 errors (`6.28s`).
