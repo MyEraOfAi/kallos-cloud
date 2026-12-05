@@ -1,0 +1,48 @@
+# KallOS Cloud — Staging Docker Compose Override (AWS Mumbai EC2 Single-Node)
+# Usage:
+#   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+#
+# Security & Architecture Guarantees:
+#   - No credentials are hardcoded in this file; all runtime vars come from .env.staging (chmod 600).
+#   - Ports 3001 (api-gateway) and 8080 (web) bind ONLY to 127.0.0.1 for host Caddy TLS/WSS proxy.
+#   - voice-engine (:8000) remains strictly internal on the Docker network.
+#   - api-gateway runs as a single replica with persistent volume kallos_data (single-writer SQLite).
+
+services:
+  voice-engine:
+    env_file:
+      - .env.staging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  api-gateway:
+    env_file:
+      - .env.staging
+    depends_on:
+      voice-engine:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3001"
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_WS_URL: ${VITE_WS_URL:-}
+    ports:
+      - "127.0.0.1:8080:80"

@@ -69,13 +69,13 @@
 
 ---
 
-## 3. Staging Deployment Blocker Classification
+## 3. Staging Deployment Blocker Classification (Post-Batch 11)
 
-| Severity | Blocker | Impact | Owner |
+| Severity | Blocker | Status | Owner |
 | :--- | :--- | :--- | :--- |
-| **P0** | AWS Mumbai infrastructure not yet provisioned (EC2, EBS, S3, Secrets Manager, DNS, TLS) | Cannot deploy or reach public HTTPS/WSS endpoints | Project Owner |
-| **P0** | Reverse-proxy HTTPS/WSS termination is not bundled inside `docker-compose.yml` | Browsers & webhooks (Exotel, Meta, Razorpay, Google, Cal.com) require valid `https://` and `wss://` | Project Owner (host Caddy/Nginx) + Repo config review |
-| **P0** | `apps/web/Dockerfile` builds Vite bundle without `VITE_*` build args wired in `docker-compose.yml` | Frontend container will fall back to default `localhost` URLs unless `VITE_API_BASE_URL`, `VITE_WS_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` are passed at image build time | Operator / Build Step |
-| **P0** | `docker-compose.yml` `api-gateway` environment block omits newer Batch 7–10 env vars (`PUBLIC_API_URL`, `METRICS_TOKEN`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `RAZORPAY_*`, `GOOGLE_*`, `CALCOM_*`, `ENFORCE_TRAI_HOURS`, `SUPABASE_SERVICE_ROLE_KEY`) | Runtime integrations (webhooks, OAuth, `/metrics` bearer token, billing) require injecting host `.env` via `env_file` or Compose overrides | Operator / Compose Env |
-| **P1** | Live external credentials & webhook callback URLs not yet verified (`INT-SUP-01`, `INT-TEL-01`, `INT-META-01`, `INT-CAL-01`, `INT-PAY-01`, `INT-BKP-01`) | Staging boots in fallback/unverified state until live keys & webhooks are tested post-deploy | Project Owner + Auditor |
-| **P2** | Multi-instance horizontal scaling & distributed DB | Out of scope for single-node staging (`t3.large` single-writer SQLite); defer until post-pilot | Post-Pilot Architecture |
+| **P0** | AWS Mumbai infrastructure not yet provisioned (EC2, EBS, S3, Secrets Manager, DNS, TLS) | **OPEN (External)** — Cannot deploy or reach public HTTPS/WSS endpoints until provisioned | Project Owner |
+| **P0** | Reverse-proxy HTTPS/WSS termination (`deploy/caddy/Caddyfile.staging` + `127.0.0.1` Compose bindings) | **RESOLVED IN REPO** (Batch 11) — Install Caddy on EC2 host & copy `deploy/caddy/Caddyfile.staging` to `/etc/caddy/Caddyfile` with real domain | Project Owner (host apply) |
+| **P0** | `apps/web/Dockerfile` & `docker-compose.yml` Vite build-time `ARG`/`ENV` wiring | **RESOLVED IN REPO** (Batch 11) — `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`, `VITE_WS_URL` wired via `build.args` | Done |
+| **P0** | `docker-compose.yml` missing Batch 7–10 env pass-through | **RESOLVED IN REPO** (Batch 11) — `docker-compose.staging.yml` (`env_file: .env.staging`) + `.env.staging.example` + `scripts/validate-staging-config.mjs` | Done |
+| **P1** | Live external credentials & webhook callback URLs not yet verified (`INT-SUP-01`, `INT-TEL-01`, `INT-META-01`, `INT-CAL-01`, `INT-PAY-01`, `INT-BKP-01`) | **BLOCKED** — Execute post-deploy on staging | Project Owner + Auditor |
+| **P2** | Multi-instance horizontal scaling & distributed DB | Deferred — Single-node `t3.large` single-writer SQLite (`replicas: 1`) | Post-Pilot Architecture |

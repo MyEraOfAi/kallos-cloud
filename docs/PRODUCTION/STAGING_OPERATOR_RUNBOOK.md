@@ -6,50 +6,57 @@
 
 ---
 
-## 1. Deployment Verification (Pre-Flight Inspection Summary)
+## 1. Deployment Verification (Batch 11 Remediated Configuration)
 
-Inspected `docker-compose.yml`, `apps/api-gateway/Dockerfile`, `apps/voice-engine/Dockerfile`, and `apps/web/Dockerfile`:
+Configuration files in repository:
+- Base Compose: `docker-compose.yml`
+- Staging Override: `docker-compose.staging.yml`
+- Safe Env Template: `.env.staging.example` (render to `/opt/kallos/.env.staging`, `chmod 600`)
+- Host Reverse Proxy Template: `deploy/caddy/Caddyfile.staging` (install at `/etc/caddy/Caddyfile`)
+- Validation Script: `scripts/validate-staging-config.mjs`
 
-| Check | Status | Verified Behavior / Gap |
+| Check | Status | Verified Behavior |
 | :--- | :--- | :--- |
-| **API Gateway Container** | Verified | `node:24-alpine`, compiles TS (`npm run build`), runs `node dist/index.js` on `:3001`, Docker `HEALTHCHECK` probes `http://127.0.0.1:3001/health/live`. |
-| **Voice Engine Container** | Verified | `python:3.12-slim`, runs `uvicorn voice_engine:app --host 0.0.0.0 --port 8000` (internal network only, not exposed publicly). |
-| **Web Container** | Gap Noted | `nginx:1.27-alpine` serves `/usr/share/nginx/html` on `:80` (`8080:80`). `VITE_*` vars are build-time only and are not yet wired as `ARG`s in `apps/web/Dockerfile`. |
-| **Persistent SQLite Volume** | Verified | `docker-compose.yml` mounts named volume `kallos_data:/app/data` with `DB_PATH=/app/data/kallos.db`. Must stay **1 replica** (single-writer). |
-| **TLS / WSS Reverse Proxy** | Gap Noted | `docker-compose.yml` does not bundle Caddy/Nginx TLS. Host-level **Caddy** or **Nginx + Certbot** is required for HTTPS (`443`) & WSS (`/ws/telemetry`). |
-| **Full Env Pass-Through** | Gap Noted | `docker-compose.yml` only lists a subset of env vars for `api-gateway`; use an operator `docker-compose.staging.yml` override with `env_file: /opt/kallos/.env` so all Batch 7–10 vars are loaded without editing app code. |
+| **API Gateway Container** | Verified | `node:24-alpine`, compiles TS (`npm run build`), runs `node dist/index.js` on `127.0.0.1:3001`, `healthcheck` probes `/health/ready` in `docker-compose.staging.yml`. |
+| **Voice Engine Container** | Verified | `python:3.12-slim`, runs `uvicorn voice_engine:app --host 0.0.0.0 --port 8000` (internal network only, `healthcheck` probes `127.0.0.1:8000/health`). |
+| **Web Container** | Verified | `nginx:1.27-alpine` bound to `127.0.0.1:8080:80`; `apps/web/Dockerfile` and Compose wire `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`, `VITE_WS_URL` at build time. |
+| **Persistent SQLite Volume** | Verified | `docker-compose.yml` mounts `kallos_data:/app/data` (`DB_PATH=/app/data/kallos.db`); `docker-compose.staging.yml` enforces `deploy.replicas: 1` (single-writer). |
+| **TLS / WSS Reverse Proxy** | Verified | `deploy/caddy/Caddyfile.staging` provides HTTPS termination, `/ws/telemetry*` WebSocket upgrade, forwarded headers, and placeholder domain (`example.com`). |
+| **Full Env Pass-Through** | Verified | `docker-compose.staging.yml` loads `.env.staging` via `env_file` for both `api-gateway` and `voice-engine` (all Batch 7–10 vars supported, zero hardcoded secrets). |
 
 ---
 
 ## 2. Host Reverse Proxy (TLS + WSS Termination)
 
-Use **Caddy** (simplest automatic Let's Encrypt TLS + native WebSocket upgrade) on the Ubuntu EC2 host, binding `127.0.0.1:8080` (`web`) and `127.0.0.1:3001` (`api-gateway`):
+Copy `deploy/caddy/Caddyfile.staging` to `/etc/caddy/Caddyfile` on the Ubuntu EC2 host and replace `example.com` with your real staging domain (after DNS A records point to the EC2 Elastic IP):
 
-```caddyfile
-staging.<domain> {
-    reverse_proxy 127.0.0.1:8080
-}
-
-staging-api.<domain> {
-    reverse_proxy 127.0.0.1:3001
-}
+```bash
+sudo cp /opt/kallos/deploy/caddy/Caddyfile.staging /etc/caddy/Caddyfile
+# Edit /etc/caddy/Caddyfile to replace example.com with your domain
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
 ```
 
-Ensure `docker-compose.staging.yml` binds ports to `127.0.0.1:8080:80` and `127.0.0.1:3001:3001` so raw HTTP ports are not exposed directly on the public interface.
+`docker-compose.staging.yml` binds ports strictly to `127.0.0.1:8080` (`web`) and `127.0.0.1:3001` (`api-gateway`), while `voice-engine` (`:8000`) has no host port mapping.
 
 ---
 
-## 3. Startup, Migrations (v1–v10), & Health Verification
+## 3. Pre-Flight Validation, Startup, Migrations (v1–v10), & Health Verification
 
 1. **Pull Code & Render Secrets:**
    ```bash
    cd /opt/kallos
    git pull origin master
-   # Fetch secret JSON from AWS Secrets Manager into /opt/kallos/.env (chmod 600)
+   # Fetch secret JSON from AWS Secrets Manager into /opt/kallos/.env.staging (chmod 600)
    ```
-2. **Start Stack (Single-Writer SQLite):**
+2. **Validate Staging Configuration (Before Startup):**
    ```bash
-   docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+   node scripts/validate-staging-config.mjs --env-file .env.staging
+   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml config --quiet
+   ```
+3. **Start Stack (Single-Writer SQLite):**
+   ```bash
+   docker compose --env-file .env.staging -f docker-compose.yml -f docker-compose.staging.yml up -d --build
    ```
 3. **Verify Schema Migrations (v1–v10):**
    `api-gateway` automatically runs SQLite migrations (`v1`–`v10`) on boot when opening `DB_PATH=/app/data/kallos.db`. Verify migration logs:

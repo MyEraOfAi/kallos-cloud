@@ -1,0 +1,47 @@
+# KallOS Cloud — Host Caddy Reverse Proxy Configuration Template (Staging)
+# Location on EC2 Ubuntu host: /etc/caddy/Caddyfile
+#
+# Prerequisites:
+#   1. DNS A records for staging.example.com and staging-api.example.com point to the EC2 Elastic IP.
+#   2. AWS Security Group allows inbound TCP 80 and TCP 443 from 0.0.0.0/0 (for ACME & HTTPS/WSS).
+#   3. AWS Security Group does NOT expose ports 3001, 8000, or 8080 publicly.
+#   4. Docker Compose binds web to 127.0.0.1:8080 and api-gateway to 127.0.0.1:3001.
+#   5. voice-engine (:8000) remains strictly internal to the Docker network.
+#
+# Replace example.com with your real staging domain before enabling Caddy.
+
+staging.example.com {
+    encode zstd gzip
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
+
+staging-api.example.com {
+    encode zstd gzip
+
+    # WebSocket telemetry endpoint (authenticated via ?token=...&orgId=... or Authorization header)
+    @ws_telemetry {
+        path /ws/telemetry*
+        header Connection *Upgrade*
+        header Upgrade websocket
+    }
+    reverse_proxy @ws_telemetry 127.0.0.1:3001 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # REST API, webhooks (Exotel, Meta, Razorpay, Cal.com), OAuth callbacks, and health endpoints
+    reverse_proxy 127.0.0.1:3001 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
