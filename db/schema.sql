@@ -112,6 +112,11 @@ CREATE TABLE IF NOT EXISTS organization_invitations (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Schema & Table Grants for Supabase PostgREST Roles
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
+
 -- Row Level Security (RLS) for ALL Supabase PostgreSQL tables
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE organization_members ENABLE ROW LEVEL SECURITY;
@@ -131,12 +136,39 @@ CREATE POLICY "org_update_admin" ON organizations FOR UPDATE
 CREATE POLICY "org_delete_owner" ON organizations FOR DELETE
     USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organizations.id AND m.user_id = auth.uid() AND m.role = 'OWNER'));
 
+-- RLS Helper Functions (SECURITY DEFINER to avoid recursive RLS on organization_members)
+CREATE OR REPLACE FUNCTION public.is_org_member(target_org_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.organization_members
+        WHERE org_id = target_org_id AND user_id = auth.uid()
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_org_admin(target_org_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.organization_members
+        WHERE org_id = target_org_id AND user_id = auth.uid() AND role IN ('OWNER', 'ADMIN')
+    );
+$$;
+
 -- Organization Members
 CREATE POLICY "members_select_org" ON organization_members FOR SELECT
-    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid()));
+    USING (user_id = auth.uid() OR public.is_org_member(org_id));
 CREATE POLICY "members_manage_admin" ON organization_members FOR ALL
-    USING (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')))
-    WITH CHECK (EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = organization_members.org_id AND m.user_id = auth.uid() AND m.role IN ('OWNER', 'ADMIN')));
+    USING (public.is_org_admin(org_id))
+    WITH CHECK (public.is_org_admin(org_id));
 
 -- Organization Invitations
 CREATE POLICY "invites_manage_admin" ON organization_invitations FOR ALL
