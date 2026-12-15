@@ -2,10 +2,40 @@ import { useEffect, useRef, useState } from 'react';
 import { 
   ArrowRight, Check, Play, Pause, ShieldCheck, Sparkles, Sliders, 
   CheckCircle2, Zap, PhoneCall, PhoneOff, Volume2, MessageSquare, 
-  Bot, User, Megaphone, X, Building, Car, CreditCard, Stethoscope, ShoppingBag
+  Bot, User, Megaphone, X, Building, Car, CreditCard, Stethoscope, ShoppingBag,
+  Globe, RefreshCw, Clock, Lock, Server, Headphones
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { voiceAudio } from '../lib/voiceAudio';
+import { NeuralVoiceOrb3D } from './NeuralVoiceOrb3D';
+import { ApiShowcase } from './ApiShowcase';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const NATIVE_DIALECT_LABELS: Record<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada', string> = {
+  hinglish: 'Hinglish',
+  telugu: 'తెలుగు Telugu',
+  hindi: 'हिन्दी Hindi',
+  tamil: 'தமிழ் Tamil',
+  kannada: 'ಕನ್ನಡ Kannada',
+};
+
+const HERO_MODE_SPECS: Record<'inbound' | 'bulk' | 'receptionist', { label: string; desc: string }> = {
+  inbound: {
+    label: 'Instant Leads',
+    desc: 'Dials Meta, Google & CRM form leads in < 18 seconds with zero manual follow-up.',
+  },
+  bulk: {
+    label: 'Bulk Campaigns',
+    desc: 'Runs 1,000+ concurrent outbound calls for renewals, COD verification, and reactivation.',
+  },
+  receptionist: {
+    label: '24/7 Inbound',
+    desc: 'Answers every +91 support or booking call with zero hold music and instant CRM sync.',
+  },
+};
 
 interface MarketingLandingProps {
   onOpenConsole: () => void;
@@ -15,6 +45,8 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
   const [activeLang, setActiveLang] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada'>('hinglish');
   const [isPlaying, setIsPlaying] = useState(false);
   const [minutes, setMinutes] = useState(2500);
+  const [activeMode, setActiveMode] = useState<'inbound' | 'bulk' | 'receptionist'>('inbound');
+  const landingRootRef = useRef<HTMLDivElement | null>(null);
 
   // Hero Employee Generator State (Outpero-style Hero Stage)
   const [heroPrompt, setHeroPrompt] = useState(
@@ -124,6 +156,34 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
       clearDemoTimers();
       voiceAudio.stopAll();
     };
+  }, []);
+
+  useEffect(() => {
+    const root = landingRootRef.current;
+    if (!root) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>('.gsap-reveal').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          }
+        );
+      });
+    }, root);
+
+    return () => ctx.revert();
   }, []);
 
   // Play Regional Voice Preview
@@ -243,7 +303,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
   ];
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans relative overflow-x-hidden selection:bg-zinc-700 selection:text-[#FAFAFA]">
+    <div ref={landingRootRef} className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans relative overflow-x-hidden selection:bg-zinc-700 selection:text-[#FAFAFA]">
       {/* Floating Modern Header */}
       <motion.header
         initial={{ y: -20, opacity: 0 }}
@@ -290,42 +350,109 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
         </div>
       </motion.header>
 
-      {/* Hero Section */}
-      <section className="pt-36 pb-12 px-6 max-w-5xl mx-auto text-center space-y-8 relative">
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#111113] border border-[#27272A] text-[#A1A1AA] text-xs font-semibold tracking-wide font-mono"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-[#FAFAFA]" />
-          Autonomous AI Voice Telecaller · Sub-18s Speed-to-Lead
-        </motion.div>
+      {/* Split Architectural Hero Section with 3D Neural Orb */}
+      <section className="relative pt-32 pb-16 px-6 bg-dot-grid border-b border-[#27272A]/60">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          {/* Left Column: Typography, Dual CTAs & 3-Mode Switcher */}
+          <div className="lg:col-span-7 space-y-6 text-left">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111113] border border-[#27272A] text-[#A1A1AA] text-xs font-semibold tracking-wide font-mono-code"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              Autonomous AI Voice Telecaller · Sub-18s Speed-to-Lead
+            </motion.div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-[#FAFAFA] max-w-4xl mx-auto leading-[1.08] font-heading"
-        >
-          India’s Most Natural-Sounding{' '}
-          <span className="text-[#A1A1AA]">
-            AI Voice Employee
-          </span>
-        </motion.h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.08 }}
+              className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-[#FAFAFA] leading-[1.06]"
+            >
+              India’s Most Natural-Sounding{' '}
+              <span className="text-[#A1A1AA]">AI Voice Employee</span>
+            </motion.h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-base sm:text-lg text-[#A1A1AA] max-w-2xl mx-auto font-normal leading-relaxed"
-        >
-          Calls new leads in &lt; 18 seconds across authentic Hinglish, Telugu, Hindi, Tamil &amp; Kannada. Zero robotic accents, zero human fatigue, and instant WhatsApp site pass dispatch.
-        </motion.p>
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.14 }}
+              className="text-base sm:text-lg text-[#A1A1AA] max-w-2xl font-normal leading-relaxed"
+            >
+              Calls new leads in &lt; 18 seconds across authentic Hinglish, Telugu, Hindi, Tamil &amp; Kannada. Zero robotic accents, zero human fatigue, and instant WhatsApp site pass dispatch.
+            </motion.p>
+
+            {/* Dual Tactile CTAs */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.2 }}
+              className="flex flex-wrap items-center gap-3 pt-1"
+            >
+              <button
+                type="button"
+                onClick={handleStartDemoCall}
+                className="tactile-btn px-6 py-3.5 rounded-full bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg"
+              >
+                <PhoneCall className="w-4 h-4 fill-[#09090B]" />
+                <span>Test Live Call</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePlayVoice}
+                className="tactile-btn px-6 py-3.5 rounded-full bg-[#111113] hover:bg-[#18181B] border border-[#27272A] hover:border-zinc-500 text-[#FAFAFA] font-semibold text-xs sm:text-sm inline-flex items-center gap-2"
+              >
+                {isPlaying ? <Pause className="w-4 h-4 text-emerald-400" /> : <Play className="w-4 h-4 text-emerald-400" />}
+                <span>{isPlaying ? 'Pause Voice Sample' : 'Hear Voice Sample'}</span>
+              </button>
+            </motion.div>
+
+            {/* 3-Mode Interactive Switcher */}
+            <div className="pt-3 max-w-xl">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#111113] border border-[#27272A]">
+                {(['inbound', 'bulk', 'receptionist'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setActiveMode(mode)}
+                    className={`tactile-btn px-3.5 py-1.5 rounded-lg text-xs font-mono-code transition ${
+                      activeMode === mode
+                        ? 'bg-[#27272A] text-[#FAFAFA] font-semibold'
+                        : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    }`}
+                  >
+                    {HERO_MODE_SPECS[mode].label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2.5 text-xs text-[#A1A1AA] font-mono-code">
+                {HERO_MODE_SPECS[activeMode].desc}
+              </p>
+            </div>
+          </div>
+
+          {/* Right Column: Interactive Three.js 3D Neural Voice Orb */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.15 }}
+            className="lg:col-span-5"
+          >
+            <div className="relative h-[340px] sm:h-[420px] w-full rounded-2xl border border-[#27272A] bg-[#111113]/85 backdrop-blur-sm overflow-hidden shadow-2xl">
+              <NeuralVoiceOrb3D
+                isSpeaking={isPlaying || isAiSpeaking}
+                activeMode={activeMode}
+                activeLang={heroDialect}
+              />
+            </div>
+          </motion.div>
+        </div>
       </section>
 
       {/* Hero Stage: Hire Your AI Employee In 30 Seconds */}
-      <section id="hero-stage" className="pb-20 px-6 max-w-4xl mx-auto relative z-20">
+      <section id="hero-stage" className="pt-14 pb-20 px-6 max-w-5xl mx-auto relative z-20">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -348,7 +475,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
             </div>
 
             {/* Dialect Selector */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#09090B] border border-[#27272A]">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#09090B] border border-[#27272A]">
               {(['hinglish', 'telugu', 'hindi', 'tamil', 'kannada'] as const).map(d => (
                 <button
                   key={d}
@@ -356,13 +483,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                     voiceAudio.stopAll();
                     setHeroDialect(d);
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-mono capitalize transition ${
+                  className={`tactile-btn px-3 py-1 rounded-lg text-xs font-mono transition ${
                     heroDialect === d
                       ? 'bg-[#FAFAFA] text-[#09090B] font-bold'
                       : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
-                  {d}
+                  {NATIVE_DIALECT_LABELS[d]}
                 </button>
               ))}
             </div>
@@ -453,7 +580,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
             </div>
 
             {/* Language Tabs */}
-            <div className="flex items-center gap-1 bg-[#09090B] p-1.5 rounded-full border border-[#27272A]">
+            <div className="flex flex-wrap items-center gap-1 bg-[#09090B] p-1.5 rounded-full border border-[#27272A]">
               {(['hinglish', 'telugu', 'hindi', 'tamil', 'kannada'] as const).map(lang => (
                 <button
                   key={lang}
@@ -462,7 +589,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                     setActiveLang(lang);
                     setIsPlaying(false);
                   }}
-                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize transition ${
+                  className={`tactile-btn relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
                     activeLang === lang ? 'text-[#09090B] font-bold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
@@ -473,7 +600,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                       transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                     />
                   )}
-                  <span className="relative z-10">{lang}</span>
+                  <span className="relative z-10">{NATIVE_DIALECT_LABELS[lang]}</span>
                 </button>
               ))}
             </div>
@@ -616,8 +743,92 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
         </div>
       </section>
 
+      {/* 6-Card Infrastructure Bento Grid */}
+      <section className="gsap-reveal py-20 px-6 max-w-6xl mx-auto space-y-10">
+        <div className="text-center space-y-3">
+          <div className="text-xs uppercase tracking-wider text-emerald-400 font-mono-code font-bold">
+            Built In, So You Don&apos;t Have To
+          </div>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FAFAFA]">
+            Production Telephony &amp; Compliance Out of the Box
+          </h2>
+          <p className="text-[#A1A1AA] text-sm max-w-2xl mx-auto font-sans">
+            Every KallOS workspace ships with Indian carrier trunks, TRAI DLT compliance, automatic retries, and WhatsApp follow-up already wired.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              icon: Server,
+              tag: 'PROVISIONING',
+              title: 'Numbers in 5 mins',
+              desc: 'Instant +91 DLT-verified DIDs with local caller IDs—zero carrier paperwork or SIP trunk setup.',
+              stat: '+91 DID Ready',
+            },
+            {
+              icon: RefreshCw,
+              tag: 'RETRY ENGINE',
+              title: 'Auto-retries & DND Scrub',
+              desc: 'Smart TRAI-window retry scheduling automatically skips DND numbers and re-dials busy leads.',
+              stat: '99.4% Compliance',
+            },
+            {
+              icon: Globe,
+              tag: 'MULTILINGUAL',
+              title: '5 Indian Dialects',
+              desc: 'Native Sarvam bulbul:v3 voices fluent in Hinglish, Telugu, Hindi, Tamil, and Kannada code-switching.',
+              stat: '< 420ms TTFB',
+            },
+            {
+              icon: Clock,
+              tag: 'SPEED TO LEAD',
+              title: 'Sub-18s Webhook Dial',
+              desc: 'CRM, Meta Ads, and website form leads are called before the prospect even closes the browser tab.',
+              stat: '< 18s Pickup',
+            },
+            {
+              icon: Headphones,
+              tag: 'OMNICHANNEL',
+              title: 'Mid-Call WhatsApp Drop',
+              desc: 'Sends site visit passes, payment links, and KYC checklists while the prospect is still on the line.',
+              stat: 'Instant Dispatch',
+            },
+            {
+              icon: Lock,
+              tag: 'SECURITY',
+              title: 'DPDP & Audit Ready',
+              desc: 'Encrypted call recordings, automated PII masking, and immutable off-host backup snapshots.',
+              stat: 'AES-256 Encrypted',
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="group p-6 rounded-2xl bg-[#111113] border border-[#27272A] hover:border-zinc-600 transition-colors space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-[#09090B] border border-[#27272A] flex items-center justify-center text-emerald-400">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-mono-code uppercase tracking-wider text-[#A1A1AA] bg-[#09090B] border border-[#27272A] px-2.5 py-1 rounded-full">
+                    {card.tag}
+                  </span>
+                </div>
+                <h3 className="font-display text-lg font-semibold text-[#FAFAFA]">{card.title}</h3>
+                <p className="text-xs text-[#A1A1AA] leading-relaxed">{card.desc}</p>
+                <div className="pt-2 border-t border-[#27272A]/70 text-[11px] font-mono-code text-emerald-400 tabular-nums">
+                  {card.stat}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Comparison Matrix */}
-      <section id="compare" className="py-20 px-6 max-w-5xl mx-auto space-y-8">
+      <section id="compare" className="gsap-reveal py-20 px-6 max-w-5xl mx-auto space-y-8">
         <div className="text-center space-y-3">
           <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">
             Platform Capabilities Matrix
@@ -752,15 +963,18 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
         </div>
       </section>
 
+      {/* Developer API & Telemetry Showcase */}
+      <ApiShowcase onOpenConsole={onOpenConsole} />
+
       {/* Pricing Table */}
-      <section id="pricing" className="py-20 px-6 max-w-4xl mx-auto space-y-10">
+      <section id="pricing" className="gsap-reveal py-20 px-6 max-w-6xl mx-auto space-y-10">
         <div className="text-center space-y-2">
           <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">Transparent Unit Rates</div>
           <h2 className="text-3xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">Pay-Per-Connected-Minute Billing</h2>
           <p className="text-xs sm:text-sm text-[#A1A1AA] font-sans">No monthly seat licenses. You only pay for connected talk time.</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <motion.div
             whileHover={{ y: -4 }}
             className="cyber-panel p-8 rounded-2xl space-y-4"
@@ -781,7 +995,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
           <motion.div
             whileHover={{ y: -4 }}
-            className="cyber-panel p-8 rounded-2xl space-y-4 border-[#3F3F46] relative"
+            className="cyber-panel p-8 rounded-2xl space-y-4 border-emerald-500/40 relative"
           >
             <span className="absolute top-5 right-6 text-[10px] font-bold uppercase bg-[#FAFAFA] text-[#09090B] px-2.5 py-0.5 rounded-full font-mono">
               Most Popular
@@ -794,11 +1008,49 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
               Telugu, Tamil, Kannada, Hindi &amp; Hinglish. Fluid code-switching between vernacular and English.
             </p>
             <ul className="text-xs text-[#FAFAFA] space-y-2 pt-3 border-t border-[#27272A] font-mono">
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Native vernacular accents</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Automated mid-call WhatsApp drop</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Real-time supervisor barge-in</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Native vernacular accents</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Automated mid-call WhatsApp drop</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Real-time supervisor barge-in</li>
             </ul>
           </motion.div>
+
+          <motion.div
+            whileHover={{ y: -4 }}
+            className="cyber-panel p-8 rounded-2xl space-y-4"
+          >
+            <div className="text-xs uppercase font-bold text-emerald-400 tracking-wider font-mono">Enterprise Volume</div>
+            <div className="text-4xl font-extrabold text-[#FAFAFA] font-mono tabular-nums">
+              ₹ 3.50 <span className="text-xs text-[#A1A1AA] font-sans font-normal">/ connected min</span>
+            </div>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed font-sans">
+              For 50,000+ monthly minutes with custom SIP trunking, dedicated concurrency, and SLA guarantees.
+            </p>
+            <ul className="text-xs text-[#FAFAFA] space-y-2 pt-3 border-t border-[#27272A] font-mono">
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> 100+ parallel carrier channels</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Custom CRM &amp; ERP webhooks</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-400" /> Dedicated Solutions Engineer</li>
+            </ul>
+          </motion.div>
+        </div>
+
+        {/* Dedicated +91 Number Add-on Bar */}
+        <div className="rounded-2xl border border-[#27272A] bg-[#111113] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-mono-code uppercase tracking-wider text-emerald-400 font-semibold">
+              Optional Telecom Add-On
+            </div>
+            <div className="text-sm sm:text-base font-semibold text-[#FAFAFA]">
+              Dedicated +91 DLT-Verified Caller ID
+            </div>
+            <div className="text-xs text-[#A1A1AA]">
+              Own your branded inbound/outbound Indian virtual number with zero spam-flagging risk.
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="text-2xl font-extrabold text-[#FAFAFA] font-mono tabular-nums">
+              ₹ 649 <span className="text-xs text-[#A1A1AA] font-normal">/ month</span>
+            </div>
+          </div>
         </div>
 
         <div className="text-center pt-2">
