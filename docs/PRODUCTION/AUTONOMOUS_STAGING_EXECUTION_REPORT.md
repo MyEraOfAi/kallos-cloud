@@ -1,50 +1,49 @@
 # KallOS Cloud — Autonomous Staging Execution Report
 
 **Branch:** `master`  
-**Latest Code Commits:** `a525c38` (Auth fix), `0a39558` (Supabase RLS fix), `0a504b3` (PaaS & Off-host backup/restore)  
+**Latest Deployment Commit:** `8348ffb`  
 **Execution Date:** 2026-12-15  
+**Status:** **LIVE STAGING DEPLOYED & VERIFIED (₹0 / Zero-KYC Stack)**
 
 ---
 
-## 1. Phase 1 — Auth, Supabase RLS & PaaS Preparation (COMPLETED)
+## 1. Live Cloud Deployment URLs
 
-- **Auth & UI (`a525c38`):** Replaced stray `"Site"` label with `"Back"` in `AuthPage.tsx`; added friendly `Failed to fetch` network error handling in `AuthPage.tsx` and `AuthContext.tsx`.
-- **Supabase Schema & RLS (`0a39558`):** Fixed `42P17` infinite recursion on `organization_members` (`is_org_member` / `is_org_admin` `SECURITY DEFINER`) and `42501` missing table grants in `db/schema.sql`.
-- **PaaS & Ephemeral-Disk Resilience (`0a504b3`):**
-  - Added `apps/web/vercel.json` SPA rewrite (`/* -> /index.html`).
-  - Updated `apps/voice-engine/Dockerfile` to bind dynamic `${PORT:-8000}`.
-  - Added `apps/api-gateway/src/services/offhostBackupService.ts` + wired `AUTO_RESTORE_FROM_OFFHOST=true` boot restore and authenticated `POST /api/v1/backups/offhost` & `POST /api/v1/backups/verify-restore` endpoints in `apps/api-gateway/src/index.ts`.
-- **Verification Results:**
-  - `apps/api-gateway` `npm test`: **31/31 passed** (`1749.1709ms`)
-  - `apps/voice-engine` `python -m unittest discover -s tests -v`: **6/6 passed** (`0.607s`)
-  - `apps/web` `npm run build` (`tsc -b && vite build`): **0 errors** (`4.47s`)
+| Service | Platform | Live URL | Status |
+| :--- | :--- | :--- | :--- |
+| **Web Frontend (`apps/web`)** | Railway (`miraculous-serenity`) | `https://miraculous-serenity-production-6666843a.up.railway.app` | **LIVE (`200 OK`)** |
+| **API Gateway (`apps/api-gateway`)** | Railway (`carefree-charm`) | `https://carefree-charm-production-fbffa408.up.railway.app` | **LIVE (`200 OK`)** |
+| **Voice Engine (`apps/voice-engine`)** | Railway (`kallos-cloud`) | `https://kallos-cloud-production.up.railway.app` | **LIVE (`200 OK`)** |
+| **Auth & PostgreSQL RLS** | Supabase (`kallos-staging`, `ap-south-1`) | `https://qampprinwddiqstbqloj.supabase.co` | **LIVE (`Healthy`)** |
+| **Off-Host Encrypted Backups** | Supabase Storage (`kallos-staging-backups`) | Private bucket in `qampprinwddiqstbqloj` | **LIVE (`BKP-01 PASS`)** |
+| **GitHub Repository** | GitHub | `https://github.com/MyEraOfAi/kallos-cloud` | **Synced (`master`)** |
 
 ---
 
-## 2. Phase 2 — Supabase Staging (`INT-SUP-01`) & Off-Host Backup (`BKP-01`) (PASSED)
+## 2. Live Cloud Verification Evidence
 
-- **Supabase Project:** `kallos-staging` (`qampprinwddiqstbqloj`) in `MyEraOfAi's Org` (`FREE` plan, `ap-south-1`). `Freelancer CRM` and `style.ai` were untouched.
-- **`INT-SUP-01`:** Signup `200`, Login `200`, PostgreSQL RLS isolation (`User A = 1 row`, `User B = 0 rows`), API Gateway JWT auth (`201` org create, `403` cross-tenant).
-- **Off-Host Encrypted Backup (`BKP-01`):**
-  - Created private Supabase Storage bucket `kallos-staging-backups` in `qampprinwddiqstbqloj` (zero KYC, zero card).
-  - Executed `uploadEncryptedBackupOffhost` + `verifyOffhostBackupRestore`: `backupId = kallos-backup-1797318821542-d96b64`, **`restored: true, integrityOk: true, fkViolations: 0, schemaVersion: 10`**.
-
----
-
-## 3. Phase 3 & 4 — GitHub Push, Vercel & Render/Railway (HUMAN CHECKPOINTS)
-
-- **GitHub Repo Created:** `https://github.com/MyEraOfAi/kallos-cloud` (private).
-- **Checkpoint 1 (Git Push Auth):** Local Git Credential Manager is signed in as `techfree8591-cpu`, returning `403` when pushing to `MyEraOfAi/kallos-cloud.git`. Re-authenticate Git as `MyEraOfAi` and run `git push -u origin master` (or add `techfree8591-cpu` as collaborator on `https://github.com/MyEraOfAi/kallos-cloud/settings/access`).
-- **Checkpoint 2 (PaaS OAuth Login):** In Chrome 3, sign in via **Continue with GitHub** on:
-  - Vercel: `https://vercel.com/new`
-  - Render: `https://dashboard.render.com/login-next` (or Railway: `https://railway.com/dashboard`)
-- **Note on AWS Account (`309255278072`):** Deferred in favor of Option 2 due to AWS India Aadhaar KYC `Name verification status: Verification Failed` on `https://settings.aws.com/profile`.
+1. **Health & Metrics Gates (`carefree-charm-production-fbffa408.up.railway.app` & `kallos-cloud-production.up.railway.app`):**
+   - `GET /health` (Voice Engine): **200 OK** (`status: healthy`, all 5 languages enabled)
+   - `GET /health/live` (API Gateway): **200 OK** (`status: alive`)
+   - `GET /health/ready` (API Gateway): **200 OK** (`database: ok`, `encryptionKey: configured`)
+   - `GET /metrics` (API Gateway): **401** unauthenticated / **200 OK** with Bearer `METRICS_TOKEN`
+2. **Off-Host Encrypted Backup & Restore (`BKP-01`):**
+   - `POST /api/v1/backups/offhost`: **201 Created** (`kallos-backup-1797320938560-9ab380`, `aes-256-gcm`, `schemaVersion: 10`)
+   - `POST /api/v1/backups/verify-restore`: **200 OK** (`restored: true`, `integrityOk: true`, `fkViolations: 0`, `schemaVersion: 10`)
+3. **Auth, RLS & End-to-End Cloud Flow (`INT-SUP-01` + Live E2E):**
+   - `POST /auth/v1/signup`: **200 OK** (`HAS_TOKEN=true`)
+   - Supabase PostgreSQL RLS isolation: User A = **1 row**, User B = **0 rows**
+   - Live API Gateway E2E: `POST /api/v1/orgs` (**201**), `GET /api/v1/agents` (**200**), `GET /api/v1/leads` (**200**), `POST /api/v1/knowledge-bases` (**201**), `POST /api/v1/voice/tts` (**200 OK**, `X-TTS-Provider: google`, `X-TTS-Language: en-IN`, `13,632` bytes)
+4. **Browser UI Verification (`https://miraculous-serenity-production-6666843a.up.railway.app/`):**
+   - Loaded cleanly with zero console/CORS errors, neutral `#09090B` (`rgb(9, 9, 11)`) dark theme, consistent `5 Dialects` / `5 Indian Languages`, working dialect tabs (`Hinglish` -> `Telugu` -> `Tamil`), and `Multi-Tenant Workspace Auth` view.
 
 ---
 
-## 4. Remaining Manual Provider Keys (Post-Exam / Pilot Prep)
+## 3. Optional Third-Party Provider Keys (Add After Board Exams for Pilot)
 
-- Exotel / Twilio telephony (`INT-TEL-01`)
-- Meta WhatsApp Cloud API (`INT-META-01`)
-- Google OAuth & Cal.com (`INT-CAL-01`)
-- Razorpay Test Mode (`INT-PAY-01`)
+All core infrastructure, auth, database, voice preview, and off-host backups are live. Whenever ready for a controlled pilot, add these optional provider keys in Railway (`carefree-charm` / `kallos-cloud` Variables) or Org Settings UI:
+- **Neural Voice:** `SARVAM_API_KEY`, `OPENAI_API_KEY`
+- **Telephony (`INT-TEL-01`):** `EXOTEL_SID`, `EXOTEL_TOKEN`, `EXOTEL_VIRTUAL_NUMBER`
+- **WhatsApp (`INT-META-01`):** `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `META_WHATSAPP_CLOUD_TOKEN`, `META_WHATSAPP_PHONE_ID`
+- **Scheduling (`INT-CAL-01`):** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `CALCOM_CLIENT_ID`, `CALCOM_CLIENT_SECRET`, `CALCOM_REDIRECT_URI`, `CALCOM_WEBHOOK_SECRET`
+- **Billing (`INT-PAY-01`):** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_MODE=test`
