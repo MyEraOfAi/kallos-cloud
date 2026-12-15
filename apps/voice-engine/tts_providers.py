@@ -45,7 +45,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "language_code": "hi-IN",
         "voice_id": "sarvam_arun_urban",
         "google_lang": "hi",
-        "edge_voice": "hi-IN-MadhurNeural",
+        "edge_voice": "hi-IN-SwaraNeural",
         "sarvam_speaker": "arun",
         "openai_voice": "onyx",
         "available": True,
@@ -134,6 +134,7 @@ class TTSResult:
     audio_bytes: bytes
     media_type: str
     provider: str
+    language_code: str
     fallback_used: bool
     latency_ms: int
     attempts: List[dict]
@@ -256,7 +257,7 @@ async def synthesize_google(text: str, entry: dict, _speed: float, timeout_sec: 
 
 
 async def synthesize_edge(text: str, entry: dict, speed: float, _timeout_sec: float = 6.0) -> tuple[bytes, str]:
-    rate_pct = int(round((speed - 1.0) * 100))
+    rate_pct = 0 if abs(speed - 1.0) <= 0.06 else int(round((speed - 1.0) * 100))
     rate_str = f"+{rate_pct}%" if rate_pct >= 0 else f"{rate_pct}%"
     try:
         communicate = edge_tts.Communicate(text, entry["edge_voice"], rate=rate_str, pitch="+0Hz")
@@ -348,6 +349,7 @@ async def synthesize_speech(
                 audio_bytes=audio_bytes,
                 media_type=media_type,
                 provider=p_name,
+                language_code=entry["language_code"],
                 fallback_used=idx > 0,
                 latency_ms=total_ms,
                 attempts=attempts,

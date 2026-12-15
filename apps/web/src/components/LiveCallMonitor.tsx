@@ -20,7 +20,7 @@ export const LiveCallMonitor: React.FC = () => {
   const [isAiSpeaking, setIsAiSpeaking] = useState<boolean>(false);
   const [isAudioPaused, setIsAudioPaused] = useState<boolean>(false);
   const [ttsError, setTtsError] = useState<string | null>(null);
-  const [ttsMeta, setTtsMeta] = useState<{ provider?: string; latencyMs?: number; fallbackUsed?: boolean } | null>(null);
+  const [ttsMeta, setTtsMeta] = useState<{ provider?: string; language?: string; latencyMs?: number; fallbackUsed?: boolean } | null>(null);
   const [voiceEngineStatus, setVoiceEngineStatus] = useState<'checking' | 'healthy' | 'unavailable'>('checking');
   const [manualInput, setManualInput] = useState<string>('');
 
@@ -44,6 +44,8 @@ export const LiveCallMonitor: React.FC = () => {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const animFrameRef = useRef<number | null>(null);
+  const ringTimeoutRef = useRef<number | null>(null);
+  const callActiveRef = useRef<boolean>(false);
 
   useEffect(() => {
     api.getVoiceHealth().then((h) => {
@@ -67,6 +69,11 @@ export const LiveCallMonitor: React.FC = () => {
 
   useEffect(() => {
     return () => {
+      callActiveRef.current = false;
+      if (ringTimeoutRef.current) {
+        window.clearTimeout(ringTimeoutRef.current);
+        ringTimeoutRef.current = null;
+      }
       voiceAudio.stopAll();
       stopMicrophoneStream();
       if (recognitionRef.current) {
@@ -150,7 +157,14 @@ export const LiveCallMonitor: React.FC = () => {
         const recognition = new SpeechRecognition();
         recognition.continuous = true;
         recognition.interimResults = false;
-        recognition.lang = selectedDialect === 'telugu' ? 'te-IN' : selectedDialect === 'hindi' ? 'hi-IN' : 'en-IN';
+        const speechLangMap: Record<string, string> = {
+          hinglish: 'en-IN',
+          hindi: 'hi-IN',
+          telugu: 'te-IN',
+          tamil: 'ta-IN',
+          kannada: 'kn-IN',
+        };
+        recognition.lang = speechLangMap[selectedDialect] || 'en-IN';
 
         recognition.onresult = (event: any) => {
           const current = event.resultIndex;
@@ -190,6 +204,12 @@ export const LiveCallMonitor: React.FC = () => {
   };
 
   const handleStartCall = async () => {
+    if (ringTimeoutRef.current) {
+      window.clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
+    voiceAudio.stopAll();
+    callActiveRef.current = true;
     setIsCallActive(true);
     setCallDuration(1);
     setIsPassDispatched(false);
@@ -222,8 +242,11 @@ export const LiveCallMonitor: React.FC = () => {
 
     const greetingText = greetings[selectedDialect] || greetings.hinglish;
 
-    setTimeout(async () => {
+    ringTimeoutRef.current = window.setTimeout(async () => {
+      ringTimeoutRef.current = null;
+      if (!callActiveRef.current) return;
       await voiceAudio.playPickup();
+      if (!callActiveRef.current) return;
 
       const initialEntry: TranscriptEntry = {
         role: 'agent',
@@ -309,6 +332,11 @@ export const LiveCallMonitor: React.FC = () => {
   };
 
   const handleHangUp = async () => {
+    callActiveRef.current = false;
+    if (ringTimeoutRef.current) {
+      window.clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
     voiceAudio.stopAll();
     stopMicrophoneStream();
     setIsCallActive(false);
@@ -435,7 +463,10 @@ export const LiveCallMonitor: React.FC = () => {
             <select
               value={selectedDialect}
               disabled={isCallActive}
-              onChange={(e) => setSelectedDialect(e.target.value as any)}
+              onChange={(e) => {
+                voiceAudio.stopAll();
+                setSelectedDialect(e.target.value as any);
+              }}
               className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50 font-semibold text-cyan-300"
             >
               <option value="hinglish">Hinglish (Metro India)</option>
@@ -485,8 +516,11 @@ export const LiveCallMonitor: React.FC = () => {
             </div>
             <div className="flex items-center gap-2">
               {ttsMeta?.provider && (
-                <span className="text-[10px] text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded-full border border-white/[0.07]">
-                  {ttsMeta.provider} • {ttsMeta.latencyMs ?? 0}ms{ttsMeta.fallbackUsed ? ' (fallback)' : ''}
+                <span className="text-[10px] text-zinc-300 bg-white/[0.04] px-2.5 py-0.5 rounded-full border border-[#27272A]">
+                  {ttsMeta.provider === 'sarvam' || ttsMeta.provider === 'openai'
+                    ? `Studio Neural Voice (${ttsMeta.provider})`
+                    : 'Standard Preview Voice (Configure Sarvam/OpenAI API key for studio neural voice)'}
+                  {ttsMeta.language ? ` • ${ttsMeta.language}` : ''} • {ttsMeta.latencyMs ?? 0}ms
                 </span>
               )}
               {isTtsLoading && (

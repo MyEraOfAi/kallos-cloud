@@ -192,6 +192,7 @@ export function createVoiceRouter(options: VoiceRouterOptions = {}): Router {
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Length', String(audioBuffer.length));
       res.setHeader('X-TTS-Provider', upstream.headers.get('x-tts-provider') || provider);
+      res.setHeader('X-TTS-Language', upstream.headers.get('x-tts-language') || language);
       res.setHeader('X-TTS-Fallback-Used', upstream.headers.get('x-tts-fallback-used') || 'false');
       res.setHeader('X-TTS-Latency-Ms', String(totalLatencyMs));
       res.setHeader('Cache-Control', 'no-store');

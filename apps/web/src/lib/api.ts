@@ -625,6 +625,7 @@ export const api = {
     return {
       blob,
       provider: res.headers.get('x-tts-provider') || undefined,
+      language: res.headers.get('x-tts-language') || undefined,
       fallbackUsed: res.headers.get('x-tts-fallback-used') === 'true',
       latencyMs: res.headers.get('x-tts-latency-ms') ? Number(res.headers.get('x-tts-latency-ms')) : undefined,
     };

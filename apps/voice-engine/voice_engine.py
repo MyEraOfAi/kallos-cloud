@@ -100,6 +100,7 @@ async def text_to_speech(payload: TTSRequest):
             media_type=result.media_type,
             headers={
                 "X-TTS-Provider": result.provider,
+                "X-TTS-Language": result.language_code,
                 "X-TTS-Fallback-Used": str(result.fallback_used).lower(),
                 "X-TTS-Latency-Ms": str(result.latency_ms),
                 "X-Request-Id": req_id,

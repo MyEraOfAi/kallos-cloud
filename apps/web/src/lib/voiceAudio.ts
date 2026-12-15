@@ -7,6 +7,7 @@
 export interface DynamicSpeechResult {
   blob: Blob;
   provider?: string;
+  language?: string;
   fallbackUsed?: boolean;
   latencyMs?: number;
 }
@@ -14,7 +15,7 @@ export interface DynamicSpeechResult {
 export interface SpeakDynamicOptions {
   dedupeKey?: string;
   onLoading?: (loading: boolean) => void;
-  onStart?: (meta: { provider?: string; fallbackUsed?: boolean; latencyMs?: number }) => void;
+  onStart?: (meta: { provider?: string; language?: string; fallbackUsed?: boolean; latencyMs?: number }) => void;
   onEnd?: () => void;
   onError?: (message: string) => void;
 }
@@ -100,6 +101,7 @@ export class VoiceAudioManager {
       options.onLoading?.(false);
       options.onStart?.({
         provider: result.provider,
+        language: result.language,
         fallbackUsed: result.fallbackUsed,
         latencyMs: result.latencyMs,
       });

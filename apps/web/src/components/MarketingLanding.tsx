@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { 
   ArrowRight, Check, Play, Pause, ShieldCheck, Sparkles, Sliders, 
   CheckCircle2, Zap, PhoneCall, PhoneOff, Volume2, MessageSquare, 
-  Bot, Building, Car, CreditCard, Stethoscope, ShoppingBag
+  Bot, User, Megaphone, X, Building, Car, CreditCard, Stethoscope, ShoppingBag
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { voiceAudio } from '../lib/voiceAudio';
@@ -28,6 +28,9 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
   const [demoTranscript, setDemoTranscript] = useState<{ role: 'agent' | 'user'; text: string }[]>([]);
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [isPassDispatched, setIsPassDispatched] = useState(false);
+  const ringTimeoutRef = useRef<number | null>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
+  const demoActiveRef = useRef<boolean>(false);
 
   const voiceScenarios = {
     hinglish: {
@@ -94,7 +97,36 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
   const currentScenario = voiceScenarios[activeLang];
 
-  // Play High-Fidelity Studio Neural Audio File
+  const clearDemoTimers = () => {
+    if (ringTimeoutRef.current !== null) {
+      window.clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isDemoCallOpen) {
+        handleEndDemoCall(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDemoCallOpen]);
+
+  useEffect(() => {
+    return () => {
+      demoActiveRef.current = false;
+      clearDemoTimers();
+      voiceAudio.stopAll();
+    };
+  }, []);
+
+  // Play Regional Voice Preview
   const handlePlayVoice = () => {
     if (isPlaying) {
       voiceAudio.stopAll();
@@ -110,6 +142,10 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
   // Launch In-Browser Interactive Phone Call Simulator
   const handleStartDemoCall = () => {
+    clearDemoTimers();
+    voiceAudio.stopAll();
+    setIsPlaying(false);
+    demoActiveRef.current = true;
     setIsDemoCallOpen(true);
     setDemoCallStatus('ringing');
     setIsPassDispatched(false);
@@ -117,22 +153,29 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
     voiceAudio.startRinging();
 
+    const scenario = voiceScenarios[heroDialect];
+    const introText = scenario.dialogue[0]?.text || voiceScenarios.hinglish.dialogue[0].text;
+    const introAudio = heroDialect === 'hinglish' ? '/audio/agent_priya_intro.mp3' : scenario.audioFile;
+
     // 1.8 seconds telecom ringing before pickup
-    setTimeout(async () => {
+    ringTimeoutRef.current = window.setTimeout(async () => {
+      ringTimeoutRef.current = null;
+      if (!demoActiveRef.current) return;
       await voiceAudio.playPickup();
+      if (!demoActiveRef.current) return;
+
       setDemoCallStatus('connected');
       setIsAiSpeaking(true);
-
-      const introText = "Namaste Rahul ji! Main Priya bol rahi hoon Horizon Residences Whitefield se. Kya aap abhi do minute baat kar sakte hain?";
       setDemoTranscript([{ role: 'agent', text: introText }]);
 
-      voiceAudio.playAudio('/audio/agent_priya_intro.mp3', () => {
+      voiceAudio.playAudio(introAudio, () => {
         setIsAiSpeaking(false);
       });
     }, 1800);
   };
 
   const handleDemoUserRespond = (userSpokenText: string, actionType: 'price' | 'confirm' | 'busy') => {
+    if (!demoActiveRef.current) return;
     setDemoTranscript(prev => [...prev, { role: 'user', text: userSpokenText }]);
     setIsAiSpeaking(true);
 
@@ -152,14 +195,22 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
     }
   };
 
-  const handleEndDemoCall = () => {
+  const handleEndDemoCall = (immediate = false) => {
+    demoActiveRef.current = false;
+    clearDemoTimers();
     voiceAudio.stopAll();
     setDemoCallStatus('ended');
     setIsAiSpeaking(false);
-    setTimeout(() => {
+    if (immediate) {
       setIsDemoCallOpen(false);
       setDemoCallStatus('idle');
-    }, 800);
+      return;
+    }
+    closeTimeoutRef.current = window.setTimeout(() => {
+      closeTimeoutRef.current = null;
+      setIsDemoCallOpen(false);
+      setDemoCallStatus('idle');
+    }, 350);
   };
 
   // Quick Prompt Chips
@@ -192,10 +243,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
   ];
 
   return (
-    <div className="min-h-screen bg-[#06080F] text-slate-100 font-sans relative overflow-x-hidden selection:bg-cyan-500/25 selection:text-cyan-200">
-      {/* Top Laser Accent Line */}
-      <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-cyan-400 to-transparent fixed top-0 left-0 z-50 shadow-[0_0_15px_rgba(6,182,212,0.8)]" />
-
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans relative overflow-x-hidden selection:bg-zinc-700 selection:text-[#FAFAFA]">
       {/* Floating Modern Header */}
       <motion.header
         initial={{ y: -20, opacity: 0 }}
@@ -203,30 +251,30 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="fixed top-4 left-0 right-0 z-40 max-w-6xl mx-auto px-4"
       >
-        <div className="bg-[#0A0D18]/90 backdrop-blur-2xl border border-white/[0.08] rounded-full px-6 py-3 flex items-center justify-between shadow-2xl">
+        <div className="bg-[#111113]/95 backdrop-blur-xl border border-[#27272A] rounded-full px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-iris-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
-              <Zap className="w-4 h-4 fill-white" />
+            <div className="w-8 h-8 rounded-xl bg-[#FAFAFA] flex items-center justify-center text-[#09090B]">
+              <Zap className="w-4 h-4 fill-[#09090B]" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-extrabold text-base tracking-tight text-white font-heading">KallOS</span>
-              <span className="text-[10px] text-cyan-400 font-mono font-bold tracking-widest uppercase">Cloud</span>
+              <span className="font-extrabold text-base tracking-tight text-[#FAFAFA] font-heading">KallOS</span>
+              <span className="text-[10px] text-[#A1A1AA] font-mono font-bold tracking-widest uppercase">Cloud</span>
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-slate-300">
-            <a href="#hero-stage" className="hover:text-cyan-400 transition-colors">Hire Telecaller</a>
-            <a href="#engines" className="hover:text-cyan-400 transition-colors">Dialing Engines</a>
-            <a href="#studio" className="hover:text-cyan-400 transition-colors">Vernacular Voices</a>
-            <a href="#compare" className="hover:text-cyan-400 transition-colors">Why KallOS</a>
-            <a href="#calculator" className="hover:text-cyan-400 transition-colors">ROI Calculator</a>
-            <a href="#pricing" className="hover:text-cyan-400 transition-colors">Pricing</a>
+          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-[#A1A1AA]">
+            <a href="#hero-stage" className="hover:text-[#FAFAFA] transition-colors">Hire Telecaller</a>
+            <a href="#engines" className="hover:text-[#FAFAFA] transition-colors">Dialing Engines</a>
+            <a href="#studio" className="hover:text-[#FAFAFA] transition-colors">Vernacular Voices</a>
+            <a href="#compare" className="hover:text-[#FAFAFA] transition-colors">Why KallOS</a>
+            <a href="#calculator" className="hover:text-[#FAFAFA] transition-colors">ROI Calculator</a>
+            <a href="#pricing" className="hover:text-[#FAFAFA] transition-colors">Pricing</a>
           </nav>
 
           <div className="flex items-center gap-3">
             <button
               onClick={onOpenConsole}
-              className="text-xs font-semibold text-slate-300 hover:text-white px-3 py-1.5 transition"
+              className="text-xs font-semibold text-[#A1A1AA] hover:text-[#FAFAFA] px-3 py-1.5 transition"
             >
               Sign In
             </button>
@@ -234,7 +282,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={onOpenConsole}
-              className="px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 text-xs font-bold transition shadow-lg shadow-cyan-500/25 flex items-center gap-1.5"
+              className="px-5 py-2 rounded-full bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] text-xs font-bold transition flex items-center gap-1.5"
             >
               Launch Console <ArrowRight className="w-3.5 h-3.5" />
             </motion.button>
@@ -244,15 +292,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
       {/* Hero Section */}
       <section className="pt-36 pb-12 px-6 max-w-5xl mx-auto text-center space-y-8 relative">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[350px] bg-gradient-to-tr from-cyan-500/10 via-iris-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-semibold tracking-wide shadow-inner font-mono"
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#111113] border border-[#27272A] text-[#A1A1AA] text-xs font-semibold tracking-wide font-mono"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+          <Sparkles className="w-3.5 h-3.5 text-[#FAFAFA]" />
           Autonomous AI Voice Telecaller · Sub-18s Speed-to-Lead
         </motion.div>
 
@@ -260,10 +306,10 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.08] font-heading"
+          className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-[#FAFAFA] max-w-4xl mx-auto leading-[1.08] font-heading"
         >
           India’s Most Natural-Sounding{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-teal-200 to-indigo-300">
+          <span className="text-[#A1A1AA]">
             AI Voice Employee
           </span>
         </motion.h1>
@@ -272,45 +318,48 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal leading-relaxed"
+          className="text-base sm:text-lg text-[#A1A1AA] max-w-2xl mx-auto font-normal leading-relaxed"
         >
-          Calls new leads in &lt;18 seconds across authentic Hinglish, Telugu, Hindi, Tamil & Kannada. Zero robotic accents, zero human fatigue, and instant WhatsApp site pass dispatch.
+          Calls new leads in &lt; 18 seconds across authentic Hinglish, Telugu, Hindi, Tamil &amp; Kannada. Zero robotic accents, zero human fatigue, and instant WhatsApp site pass dispatch.
         </motion.p>
       </section>
 
-      {/* The Outpero-Style "Hero Stage": Hire Your AI Employee In 30 Seconds */}
+      {/* Hero Stage: Hire Your AI Employee In 30 Seconds */}
       <section id="hero-stage" className="pb-20 px-6 max-w-4xl mx-auto relative z-20">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.25 }}
-          className="p-6 sm:p-8 rounded-3xl bg-[#0B0F1E]/95 border border-cyan-500/30 shadow-[0_0_50px_-10px_rgba(6,182,212,0.18)] space-y-5"
+          className="p-6 sm:p-8 rounded-2xl bg-[#111113] border border-[#27272A] space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <div className="w-8 h-8 rounded-xl bg-[#18181B] border border-[#27272A] flex items-center justify-center text-[#FAFAFA]">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-white font-heading">
+                <h3 className="font-extrabold text-base text-[#FAFAFA] font-heading">
                   Describe what your AI Telecaller should do
                 </h3>
-                <p className="text-[11px] text-slate-400 font-mono">
+                <p className="text-[11px] text-[#A1A1AA] font-mono">
                   Zero setup required · Configures prompt, dialect, and opening pitch instantly
                 </p>
               </div>
             </div>
 
             {/* Dialect Selector */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#09090B] border border-[#27272A]">
               {(['hinglish', 'telugu', 'hindi', 'tamil', 'kannada'] as const).map(d => (
                 <button
                   key={d}
-                  onClick={() => setHeroDialect(d)}
+                  onClick={() => {
+                    voiceAudio.stopAll();
+                    setHeroDialect(d);
+                  }}
                   className={`px-3 py-1 rounded-lg text-xs font-mono capitalize transition ${
                     heroDialect === d
-                      ? 'bg-cyan-500 text-slate-950 font-bold shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#FAFAFA] text-[#09090B] font-bold'
+                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
                   {d}
@@ -326,21 +375,21 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
               value={heroPrompt}
               onChange={(e) => setHeroPrompt(e.target.value)}
               placeholder="e.g. Call leads within 30 seconds, qualify for 3BHK apartments, answer questions on parking and amenities, and book Saturday site visits..."
-              className="w-full bg-[#070A14] border border-white/[0.12] rounded-2xl p-4 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition resize-none font-sans leading-relaxed"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl p-4 text-sm text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B] transition resize-none font-sans leading-relaxed"
             />
 
             {/* Preset Industry Chips */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">Industry Presets:</span>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">Industry Presets:</span>
               {promptPresets.map((preset, idx) => {
                 const Icon = preset.icon;
                 return (
                   <button
                     key={idx}
                     onClick={() => setHeroPrompt(preset.prompt)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] text-[11px] text-slate-300 hover:text-cyan-300 transition font-mono"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA] transition font-mono"
                   >
-                    <Icon className="w-3 h-3 text-cyan-400" />
+                    <Icon className="w-3 h-3 text-[#FAFAFA]" />
                     <span>{preset.label}</span>
                   </button>
                 );
@@ -349,13 +398,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
           </div>
 
           {/* Action Row */}
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/[0.06]">
-            <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-              <span className="flex items-center gap-1 text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" /> High-Accuracy Neural Pitch
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#27272A]">
+            <div className="flex items-center gap-3 text-xs text-[#A1A1AA] font-mono">
+              <span className="flex items-center gap-1 text-[#10B981]">
+                <CheckCircle2 className="w-3.5 h-3.5" /> High-Accuracy Voice Pitch
               </span>
               <span>·</span>
-              <span className="text-cyan-400">TRAI DLT Ready</span>
+              <span className="text-[#FAFAFA]">TRAI DLT Ready</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -363,9 +412,9 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleStartDemoCall}
-                className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-cyan-500/25 flex items-center gap-2"
+                className="px-6 py-3 rounded-full bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs transition flex items-center gap-2"
               >
-                <PhoneCall className="w-4 h-4 fill-slate-950" />
+                <PhoneCall className="w-4 h-4 fill-[#09090B]" />
                 <span>Test Live Spoken Call In Browser</span>
               </motion.button>
             </div>
@@ -374,37 +423,37 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
         {/* Live Metrics Quick Bar */}
         <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto text-left font-mono">
-          <div className="p-4 rounded-2xl bg-[#0B0F1A] border border-white/[0.07] space-y-1">
-            <div className="text-2xl font-extrabold text-white tabular-nums">&lt; 18s</div>
-            <div className="text-xs text-slate-400 font-medium font-sans">Speed to Lead</div>
+          <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
+            <div className="text-2xl font-extrabold text-[#FAFAFA] tabular-nums">&lt; 18s</div>
+            <div className="text-xs text-[#A1A1AA] font-medium font-sans">Speed to Lead</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#0B0F1A] border border-white/[0.07] space-y-1">
-            <div className="text-2xl font-extrabold text-cyan-400">7 Dialects</div>
-            <div className="text-xs text-slate-400 font-medium font-sans">Indian Regional Accents</div>
+          <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
+            <div className="text-2xl font-extrabold text-[#FAFAFA]">5 Dialects</div>
+            <div className="text-xs text-[#A1A1AA] font-medium font-sans">Indian Regional Accents</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#0B0F1A] border border-white/[0.07] space-y-1">
-            <div className="text-2xl font-extrabold text-white tabular-nums">₹ 5.00</div>
-            <div className="text-xs text-slate-400 font-medium font-sans">Per Connected Minute</div>
+          <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
+            <div className="text-2xl font-extrabold text-[#FAFAFA] tabular-nums">₹ 5.00</div>
+            <div className="text-xs text-[#A1A1AA] font-medium font-sans">Per Connected Minute</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#0B0F1A] border border-white/[0.07] space-y-1">
-            <div className="text-2xl font-extrabold text-emerald-400 tabular-nums">₹ 0.00</div>
-            <div className="text-xs text-slate-400 font-medium font-sans">For Unanswered Calls</div>
+          <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
+            <div className="text-2xl font-extrabold text-[#10B981] tabular-nums">₹ 0.00</div>
+            <div className="text-xs text-[#A1A1AA] font-medium font-sans">For Unanswered Calls</div>
           </div>
         </div>
       </section>
 
-      {/* Multilingual Voice Studio (Authentic Neural Audio Players) */}
+      {/* Multilingual Voice Studio */}
       <section id="studio" className="py-16 px-6 max-w-4xl mx-auto">
-        <div className="cyber-panel rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
+        <div className="cyber-panel rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-5">
             <div>
-              <div className="text-xs uppercase tracking-wider text-cyan-400 font-mono font-bold">Interactive Voice Studio</div>
-              <h2 className="text-xl font-bold text-white mt-0.5 font-heading">{currentScenario.title}</h2>
-              <div className="text-xs text-slate-400 font-mono mt-0.5">{currentScenario.speaker} · {currentScenario.accent}</div>
+              <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">Interactive Voice Studio</div>
+              <h2 className="text-xl font-bold text-[#FAFAFA] mt-0.5 font-heading">{currentScenario.title}</h2>
+              <div className="text-xs text-[#A1A1AA] font-mono mt-0.5">{currentScenario.speaker} · {currentScenario.accent}</div>
             </div>
 
-            {/* Fluid Language Tabs */}
-            <div className="flex items-center gap-1 bg-[#06080F] p-1.5 rounded-full border border-white/[0.08]">
+            {/* Language Tabs */}
+            <div className="flex items-center gap-1 bg-[#09090B] p-1.5 rounded-full border border-[#27272A]">
               {(['hinglish', 'telugu', 'hindi', 'tamil', 'kannada'] as const).map(lang => (
                 <button
                   key={lang}
@@ -414,13 +463,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                     setIsPlaying(false);
                   }}
                   className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize transition ${
-                    activeLang === lang ? 'text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
+                    activeLang === lang ? 'text-[#09090B] font-bold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
                   {activeLang === lang && (
                     <motion.div
                       layoutId="activeVoiceTab"
-                      className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan-400 to-teal-400 shadow-md shadow-cyan-500/20"
+                      className="absolute inset-0 rounded-full bg-[#FAFAFA]"
                       transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                     />
                   )}
@@ -444,16 +493,17 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                 {currentScenario.dialogue.map((item, idx) => (
                   <div
                     key={idx}
-                    className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                    className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed ${
                       item.role === 'agent'
-                        ? 'bg-[#101524] border border-cyan-500/25 text-slate-100 rounded-tl-none shadow-sm'
-                        : 'bg-[#080B14] border border-white/[0.07] text-slate-300 rounded-tr-none ml-6'
+                        ? 'bg-[#18181B] border border-[#27272A] text-[#FAFAFA] rounded-tl-none'
+                        : 'bg-[#09090B] border border-[#27272A] text-[#A1A1AA] rounded-tr-none ml-6'
                     }`}
                   >
-                    <div className="text-[10px] uppercase font-bold tracking-wider mb-1 text-cyan-400 font-mono">
-                      {item.role === 'agent' ? '🤖 AI Telecaller (KallOS)' : '👤 Prospective Customer'}
+                    <div className="text-[10px] uppercase font-bold tracking-wider mb-1 text-[#A1A1AA] font-mono inline-flex items-center gap-1.5">
+                      {item.role === 'agent' ? <Bot className="w-3 h-3 text-[#FAFAFA]" /> : <User className="w-3 h-3 text-[#A1A1AA]" />}
+                      <span>{item.role === 'agent' ? 'AI Telecaller (KallOS)' : 'Prospective Customer'}</span>
                     </div>
-                    "{item.text}"
+                    <div>"{item.text}"</div>
                   </div>
                 ))}
               </motion.div>
@@ -461,13 +511,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
           </div>
 
           {/* Audio Equalizer & Spoken Preview Bar */}
-          <div className="bg-[#080B14] p-4 rounded-2xl border border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-[#09090B] p-4 rounded-xl border border-[#27272A] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handlePlayVoice}
-                className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 flex items-center justify-center transition shadow-lg shadow-cyan-500/25"
+                className="w-10 h-10 rounded-full bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] flex items-center justify-center transition"
               >
                 {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
               </motion.button>
@@ -477,7 +527,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                   <span
                     key={i}
                     className={`w-1 rounded-full transition-all duration-200 ${
-                      isPlaying ? 'bg-cyan-400 animate-pulse' : 'bg-slate-700'
+                      isPlaying ? 'bg-[#FAFAFA] animate-pulse' : 'bg-zinc-700'
                     }`}
                     style={{
                       height: isPlaying ? `${Math.max(6, (h * (i % 2 === 0 ? 1.2 : 0.8)))}px` : `${h * 0.4}px`
@@ -485,13 +535,13 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                   />
                 ))}
               </div>
-              <span className="text-xs text-slate-400 font-mono">
-                {isPlaying ? 'Playing studio neural voice...' : 'Click to hear authentic regional audio'}
+              <span className="text-xs text-[#A1A1AA] font-mono">
+                {isPlaying ? 'Playing regional voice preview...' : 'Click to hear authentic regional audio'}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-950/40 px-3.5 py-1.5 rounded-full border border-emerald-500/30 font-mono">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#10B981] bg-[#18181B] px-3.5 py-1.5 rounded-full border border-[#27272A] font-mono">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
               <span>{currentScenario.outcome}</span>
             </div>
           </div>
@@ -501,10 +551,10 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
       {/* The 3 Calling Engines (Bento Grid) */}
       <section id="engines" className="py-20 px-6 max-w-6xl mx-auto space-y-12">
         <div className="text-center space-y-3">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">
             Three High-Performance Dialing Engines
           </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
+          <p className="text-[#A1A1AA] text-sm max-w-xl mx-auto">
             Calibrated for high-velocity Indian business workflows and strict TRAI regulatory compliance
           </p>
         </div>
@@ -513,128 +563,128 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
-            className="cyber-panel p-8 rounded-3xl space-y-4"
+            className="cyber-panel p-8 rounded-2xl space-y-4"
           >
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center font-bold text-xl">
-              ⚡
+            <div className="w-12 h-12 rounded-xl bg-[#18181B] border border-[#27272A] text-[#FAFAFA] flex items-center justify-center">
+              <Zap className="w-5 h-5" />
             </div>
-            <h3 className="text-xl font-bold font-heading text-white">Instant Inbound Closer</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed font-sans">
+            <h3 className="text-xl font-bold font-heading text-[#FAFAFA]">Instant Inbound Closer</h3>
+            <p className="text-[#A1A1AA] text-xs sm:text-sm leading-relaxed font-sans">
               Catches webhooks from Meta Ads, 99acres, and Google Ads. Automatically dials the lead in under 18 seconds while intent is at its peak.
             </p>
-            <div className="pt-2 text-xs text-cyan-400 font-semibold space-y-1.5 font-mono">
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> 74% higher connect rate vs manual teams</div>
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> Cal.com live appointment booking</div>
+            <div className="pt-2 text-xs text-[#A1A1AA] font-semibold space-y-1.5 font-mono">
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> 74% higher connect rate vs manual teams</div>
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Cal.com live appointment booking</div>
             </div>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
-            className="cyber-panel p-8 rounded-3xl space-y-4"
+            className="cyber-panel p-8 rounded-2xl space-y-4"
           >
-            <div className="w-12 h-12 rounded-2xl bg-iris-500/10 border border-iris-500/25 text-iris-400 flex items-center justify-center font-bold text-xl">
-              📣
+            <div className="w-12 h-12 rounded-xl bg-[#18181B] border border-[#27272A] text-[#FAFAFA] flex items-center justify-center">
+              <Megaphone className="w-5 h-5" />
             </div>
-            <h3 className="text-xl font-bold font-heading text-white">Smart Campaign Bulk Dialer</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed font-sans">
+            <h3 className="text-xl font-bold font-heading text-[#FAFAFA]">Smart Campaign Bulk Dialer</h3>
+            <p className="text-[#A1A1AA] text-xs sm:text-sm leading-relaxed font-sans">
               Upload spreadsheets with 5,000+ past or cold leads. Runs up to 100 simultaneous calls with strict TRAI 9 AM–8 PM window compliance and DLT protection.
             </p>
-            <div className="pt-2 text-xs text-iris-400 font-semibold space-y-1.5 font-mono">
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> Answering Machine Detection (AMD)</div>
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> Zero charge for ringing or busy numbers</div>
+            <div className="pt-2 text-xs text-[#A1A1AA] font-semibold space-y-1.5 font-mono">
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Answering Machine Detection (AMD)</div>
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Zero charge for ringing or busy numbers</div>
             </div>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.2 }}
-            className="cyber-panel p-8 rounded-3xl space-y-4"
+            className="cyber-panel p-8 rounded-2xl space-y-4"
           >
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-bold text-xl">
-              📞
+            <div className="w-12 h-12 rounded-xl bg-[#18181B] border border-[#27272A] text-[#FAFAFA] flex items-center justify-center">
+              <PhoneCall className="w-5 h-5" />
             </div>
-            <h3 className="text-xl font-bold font-heading text-white">24/7 Dedicated Receptionist</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed font-sans">
+            <h3 className="text-xl font-bold font-heading text-[#FAFAFA]">24/7 Dedicated Receptionist</h3>
+            <p className="text-[#A1A1AA] text-xs sm:text-sm leading-relaxed font-sans">
               Assign a dedicated +91 phone number. Never miss an after-hours buyer, answer complex multi-turn queries, and warm-transfer VIPs to senior sales reps.
             </p>
-            <div className="pt-2 text-xs text-emerald-400 font-semibold space-y-1.5 font-mono">
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> Unlimited concurrent channel lines</div>
-              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5" /> Live supervisor whisper & barge-in</div>
+            <div className="pt-2 text-xs text-[#A1A1AA] font-semibold space-y-1.5 font-mono">
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Unlimited concurrent channel lines</div>
+              <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Live supervisor whisper &amp; barge-in</div>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Comparison Matrix: KallOS vs Outpero vs Human Call Centers vs Dev APIs */}
+      {/* Comparison Matrix */}
       <section id="compare" className="py-20 px-6 max-w-5xl mx-auto space-y-8">
         <div className="text-center space-y-3">
-          <div className="text-xs uppercase tracking-wider text-cyan-400 font-mono font-bold">
+          <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">
             Platform Capabilities Matrix
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">
             Why High-Growth Companies Choose KallOS
           </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto font-sans">
+          <p className="text-[#A1A1AA] text-sm max-w-xl mx-auto font-sans">
             A complete out-of-the-box autonomous platform vs legacy human call centers and raw developer APIs.
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono border-collapse rounded-2xl overflow-hidden border border-white/[0.08]">
+          <table className="w-full text-left text-xs font-mono border-collapse rounded-2xl overflow-hidden border border-[#27272A]">
             <thead>
-              <tr className="bg-[#0B0F1E] border-b border-white/[0.08] text-slate-300">
-                <th className="p-4 font-bold text-sm">Feature / Metric</th>
-                <th className="p-4 font-bold text-sm text-cyan-400 bg-cyan-950/30 border-x border-cyan-500/20">
-                  ⚡ KallOS Cloud
+              <tr className="bg-[#111113] border-b border-[#27272A] text-[#A1A1AA]">
+                <th className="p-4 font-bold text-sm text-[#FAFAFA]">Feature / Metric</th>
+                <th className="p-4 font-bold text-sm text-[#FAFAFA] bg-[#18181B] border-x border-[#27272A]">
+                  <span className="inline-flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" /> KallOS Cloud</span>
                 </th>
-                <th className="p-4 font-bold text-sm text-slate-400">Outpero</th>
-                <th className="p-4 font-bold text-sm text-slate-400">Human BPO Callers</th>
-                <th className="p-4 font-bold text-sm text-slate-400">Developer APIs (Vapi/Retell)</th>
+                <th className="p-4 font-bold text-sm text-[#A1A1AA]">Outpero</th>
+                <th className="p-4 font-bold text-sm text-[#A1A1AA]">Human BPO Callers</th>
+                <th className="p-4 font-bold text-sm text-[#A1A1AA]">Developer APIs (Vapi/Retell)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06] bg-[#070A14]">
+            <tbody className="divide-y divide-[#27272A] bg-[#09090B]">
               <tr>
-                <td className="p-4 text-white font-semibold">Speed to Dial Inbound Leads</td>
-                <td className="p-4 text-cyan-300 font-bold bg-cyan-950/20 border-x border-cyan-500/20">&lt; 18 seconds</td>
-                <td className="p-4 text-slate-300">&lt; 30 seconds</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">Speed to Dial Inbound Leads</td>
+                <td className="p-4 text-[#FAFAFA] font-bold bg-[#18181B] border-x border-[#27272A]">&lt; 18 seconds</td>
+                <td className="p-4 text-[#A1A1AA]">&lt; 30 seconds</td>
                 <td className="p-4 text-rose-400">25 to 90 mins</td>
-                <td className="p-4 text-slate-300">Requires custom code</td>
+                <td className="p-4 text-[#A1A1AA]">Requires custom code</td>
               </tr>
               <tr>
-                <td className="p-4 text-white font-semibold">Native Vernacular Dialects</td>
-                <td className="p-4 text-cyan-300 font-bold bg-cyan-950/20 border-x border-cyan-500/20">7 Indian Languages</td>
-                <td className="p-4 text-slate-300">7 Languages</td>
-                <td className="p-4 text-slate-300">Limited by agent hire</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">Native Vernacular Dialects</td>
+                <td className="p-4 text-[#FAFAFA] font-bold bg-[#18181B] border-x border-[#27272A]">5 Indian Languages</td>
+                <td className="p-4 text-[#A1A1AA]">5 Languages</td>
+                <td className="p-4 text-[#A1A1AA]">Limited by agent hire</td>
                 <td className="p-4 text-rose-400">English primary (poor Indian TTS)</td>
               </tr>
               <tr>
-                <td className="p-4 text-white font-semibold">TRAI DLT & DNC Protection</td>
-                <td className="p-4 text-emerald-400 font-bold bg-cyan-950/20 border-x border-cyan-500/20">100% Automated Scrub</td>
-                <td className="p-4 text-emerald-400 font-bold">Supported</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">TRAI DLT &amp; DNC Protection</td>
+                <td className="p-4 text-[#10B981] font-bold bg-[#18181B] border-x border-[#27272A]">100% Automated Scrub</td>
+                <td className="p-4 text-[#10B981] font-bold">Supported</td>
                 <td className="p-4 text-amber-400">Manual error prone</td>
                 <td className="p-4 text-rose-400">None (BYO carrier)</td>
               </tr>
               <tr>
-                <td className="p-4 text-white font-semibold">Automated WhatsApp VIP Pass</td>
-                <td className="p-4 text-emerald-400 font-bold bg-cyan-950/20 border-x border-cyan-500/20">Immediate Mid-Call</td>
-                <td className="p-4 text-slate-300">Post-Call</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">Automated WhatsApp VIP Pass</td>
+                <td className="p-4 text-[#10B981] font-bold bg-[#18181B] border-x border-[#27272A]">Immediate Mid-Call</td>
+                <td className="p-4 text-[#A1A1AA]">Post-Call</td>
                 <td className="p-4 text-amber-400">Manual typing after call</td>
                 <td className="p-4 text-rose-400">None (Manual webhook setup)</td>
               </tr>
               <tr>
-                <td className="p-4 text-white font-semibold">Call Concurrency Capacity</td>
-                <td className="p-4 text-cyan-300 font-bold bg-cyan-950/20 border-x border-cyan-500/20">100+ Parallel Lines</td>
-                <td className="p-4 text-slate-300">Multi-channel add-on</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">Call Concurrency Capacity</td>
+                <td className="p-4 text-[#FAFAFA] font-bold bg-[#18181B] border-x border-[#27272A]">100+ Parallel Lines</td>
+                <td className="p-4 text-[#A1A1AA]">Multi-channel add-on</td>
                 <td className="p-4 text-rose-400">1 call per human</td>
-                <td className="p-4 text-slate-300">Rate limited by API tier</td>
+                <td className="p-4 text-[#A1A1AA]">Rate limited by API tier</td>
               </tr>
               <tr>
-                <td className="p-4 text-white font-semibold">Cost per Connected Minute</td>
-                <td className="p-4 text-cyan-300 font-bold bg-cyan-950/20 border-x border-cyan-500/20">₹ 5.00 / min</td>
-                <td className="p-4 text-slate-300">₹ 6.00 / min</td>
+                <td className="p-4 text-[#FAFAFA] font-semibold">Cost per Connected Minute</td>
+                <td className="p-4 text-[#FAFAFA] font-bold bg-[#18181B] border-x border-[#27272A]">₹ 5.00 / min</td>
+                <td className="p-4 text-[#A1A1AA]">₹ 6.00 / min</td>
                 <td className="p-4 text-rose-400">₹ 18,000/mo fixed + desk</td>
-                <td className="p-4 text-slate-300">$0.05 + STT + LLM + TTS + SIP</td>
+                <td className="p-4 text-[#A1A1AA]">$0.05 + STT + LLM + TTS + SIP</td>
               </tr>
             </tbody>
           </table>
@@ -643,23 +693,23 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
 
       {/* Unit Economics & ROI Calculator */}
       <section id="calculator" className="py-20 px-6 max-w-4xl mx-auto space-y-8">
-        <div className="cyber-panel p-8 sm:p-12 rounded-3xl space-y-8 shadow-2xl">
+        <div className="cyber-panel p-8 sm:p-12 rounded-2xl space-y-8">
           <div className="text-center space-y-2">
-            <div className="text-xs uppercase tracking-wider text-cyan-400 font-mono font-bold flex items-center justify-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5" /> Unit Economics & ROI Calculator
+            <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold flex items-center justify-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5" /> Unit Economics &amp; ROI Calculator
             </div>
-            <h2 className="text-3xl font-extrabold tracking-tight font-heading">
+            <h2 className="text-3xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">
               Compare AI Telecalling vs. Human Call Center
             </h2>
-            <p className="text-slate-400 text-xs sm:text-sm font-sans">
+            <p className="text-[#A1A1AA] text-xs sm:text-sm font-sans">
               Calculate exact savings on salaries, dialer software, attrition, and dropped leads.
             </p>
           </div>
 
-          <div className="space-y-4 bg-[#080B14] p-6 rounded-2xl border border-white/[0.07]">
+          <div className="space-y-4 bg-[#09090B] p-6 rounded-xl border border-[#27272A]">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-300 font-semibold font-sans">Monthly Calling Minutes:</span>
-              <span className="font-extrabold text-cyan-400 font-mono text-xl tabular-nums">
+              <span className="text-[#FAFAFA] font-semibold font-sans">Monthly Calling Minutes:</span>
+              <span className="font-extrabold text-[#FAFAFA] font-mono text-xl tabular-nums">
                 {minutes.toLocaleString('en-IN')} mins
               </span>
             </div>
@@ -670,32 +720,32 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
               step="500"
               value={minutes}
               onChange={(e) => setMinutes(Number(e.target.value))}
-              className="w-full accent-cyan-400 h-2 bg-slate-800 rounded-lg cursor-pointer"
+              className="w-full accent-[#FAFAFA] h-2 bg-zinc-800 rounded-lg cursor-pointer"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-[#080B14] border border-white/[0.07] space-y-2">
-              <div className="text-xs text-slate-400 uppercase font-bold tracking-wider font-mono">
+            <div className="p-6 rounded-xl bg-[#09090B] border border-[#27272A] space-y-2">
+              <div className="text-xs text-[#A1A1AA] uppercase font-bold tracking-wider font-mono">
                 Traditional Human Call Center
               </div>
               <div className="text-3xl font-extrabold text-rose-400 font-mono tabular-nums">
                 ₹ {(Math.ceil(minutes / 2400) * 22000).toLocaleString('en-IN')}
               </div>
-              <p className="text-xs text-slate-400 font-sans leading-relaxed">
+              <p className="text-xs text-[#A1A1AA] font-sans leading-relaxed">
                 Requires {Math.ceil(minutes / 2400)} human agents @ ₹22,000/mo salary + manager overhead, sick leaves, and 30-minute response lag.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-cyan-500/10 border border-cyan-500/35 space-y-2 shadow-[0_0_25px_-5px_rgba(6,182,212,0.15)]">
-              <div className="text-xs text-cyan-400 uppercase font-bold tracking-wider font-mono">
+            <div className="p-6 rounded-xl bg-[#18181B] border border-[#27272A] space-y-2">
+              <div className="text-xs text-[#FAFAFA] uppercase font-bold tracking-wider font-mono">
                 KallOS Autonomous Cloud
               </div>
-              <div className="text-3xl font-extrabold text-cyan-300 font-mono tabular-nums">
+              <div className="text-3xl font-extrabold text-[#FAFAFA] font-mono tabular-nums">
                 ₹ {(minutes * 5).toLocaleString('en-IN')}
               </div>
-              <p className="text-xs text-slate-300 font-sans leading-relaxed">
-                Instant &lt;18s pickup speed, zero fixed salary, 100% transcript logging, zero training time, and 24/7 uptime.
+              <p className="text-xs text-[#A1A1AA] font-sans leading-relaxed">
+                Instant &lt; 18s pickup speed, zero fixed salary, 100% transcript logging, zero training time, and 24/7 uptime.
               </p>
             </div>
           </div>
@@ -705,48 +755,48 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
       {/* Pricing Table */}
       <section id="pricing" className="py-20 px-6 max-w-4xl mx-auto space-y-10">
         <div className="text-center space-y-2">
-          <div className="text-xs uppercase tracking-wider text-cyan-400 font-mono font-bold">Transparent Unit Rates</div>
-          <h2 className="text-3xl font-extrabold tracking-tight font-heading">Pay-Per-Connected-Minute Billing</h2>
-          <p className="text-xs sm:text-sm text-slate-400 font-sans">No monthly seat licenses. You only pay for connected talk time.</p>
+          <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">Transparent Unit Rates</div>
+          <h2 className="text-3xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">Pay-Per-Connected-Minute Billing</h2>
+          <p className="text-xs sm:text-sm text-[#A1A1AA] font-sans">No monthly seat licenses. You only pay for connected talk time.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <motion.div
             whileHover={{ y: -4 }}
-            className="cyber-panel p-8 rounded-3xl space-y-4"
+            className="cyber-panel p-8 rounded-2xl space-y-4"
           >
-            <div className="text-xs uppercase font-bold text-slate-400 tracking-wider font-mono">Standard Voice</div>
-            <div className="text-4xl font-extrabold text-white font-mono tabular-nums">
-              ₹ 5.00 <span className="text-xs text-slate-400 font-sans font-normal">/ connected min</span>
+            <div className="text-xs uppercase font-bold text-[#A1A1AA] tracking-wider font-mono">Standard Voice</div>
+            <div className="text-4xl font-extrabold text-[#FAFAFA] font-mono tabular-nums">
+              ₹ 5.00 <span className="text-xs text-[#A1A1AA] font-sans font-normal">/ connected min</span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed font-sans">
-              Metro Hinglish & Urban Hindi. Optimized for high-volume lead qualification and pan-India outbound sales.
+            <p className="text-xs text-[#A1A1AA] leading-relaxed font-sans">
+              Metro Hinglish &amp; Urban Hindi. Optimized for high-volume lead qualification and pan-India outbound sales.
             </p>
-            <ul className="text-xs text-slate-300 space-y-2 pt-3 border-t border-white/[0.07] font-mono">
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Per-second billing after first 30s</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Zero charge on voicemail/busy calls</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> 50 free minutes on signup</li>
+            <ul className="text-xs text-[#FAFAFA] space-y-2 pt-3 border-t border-[#27272A] font-mono">
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Transparent per-connected-minute billing</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Zero charge on voicemail/busy calls</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> 50 free minutes on signup</li>
             </ul>
           </motion.div>
 
           <motion.div
             whileHover={{ y: -4 }}
-            className="cyber-panel p-8 rounded-3xl space-y-4 border-cyan-500/40 shadow-xl shadow-cyan-500/10 relative"
+            className="cyber-panel p-8 rounded-2xl space-y-4 border-[#3F3F46] relative"
           >
-            <span className="absolute top-5 right-6 text-[10px] font-bold uppercase bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 px-2.5 py-0.5 rounded-full font-mono">
+            <span className="absolute top-5 right-6 text-[10px] font-bold uppercase bg-[#FAFAFA] text-[#09090B] px-2.5 py-0.5 rounded-full font-mono">
               Most Popular
             </span>
-            <div className="text-xs uppercase font-bold text-cyan-400 tracking-wider font-mono">Regional & Multi-Lingual</div>
-            <div className="text-4xl font-extrabold text-cyan-300 font-mono tabular-nums">
-              ₹ 6.80 <span className="text-xs text-slate-400 font-sans font-normal">/ connected min</span>
+            <div className="text-xs uppercase font-bold text-[#FAFAFA] tracking-wider font-mono">Regional &amp; Multi-Lingual</div>
+            <div className="text-4xl font-extrabold text-[#FAFAFA] font-mono tabular-nums">
+              ₹ 6.80 <span className="text-xs text-[#A1A1AA] font-sans font-normal">/ connected min</span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-              Telugu, Tamil, Kannada, Marathi & regional accents. Fluid code-switching between vernacular and English.
+            <p className="text-xs text-[#A1A1AA] leading-relaxed font-sans">
+              Telugu, Tamil, Kannada, Hindi &amp; Hinglish. Fluid code-switching between vernacular and English.
             </p>
-            <ul className="text-xs text-slate-300 space-y-2 pt-3 border-t border-white/[0.07] font-mono">
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Native vernacular accents</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Automated mid-call WhatsApp drop</li>
-              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-cyan-400" /> Real-time supervisor barge-in</li>
+            <ul className="text-xs text-[#FAFAFA] space-y-2 pt-3 border-t border-[#27272A] font-mono">
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Native vernacular accents</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Automated mid-call WhatsApp drop</li>
+              <li className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-[#FAFAFA]" /> Real-time supervisor barge-in</li>
             </ul>
           </motion.div>
         </div>
@@ -756,18 +806,19 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={onOpenConsole}
-            className="px-8 py-4 rounded-full bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 font-bold text-sm transition shadow-xl shadow-cyan-500/25"
+            className="px-8 py-4 rounded-full bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-sm transition inline-flex items-center gap-2"
           >
-            Start Free Trial (No Credit Card Required) →
+            <span>Start Free Trial (No Credit Card Required)</span>
+            <ArrowRight className="w-4 h-4" />
           </motion.button>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.07] py-12 px-6 max-w-6xl mx-auto text-xs text-slate-500 flex flex-wrap items-center justify-between gap-4 font-mono">
+      <footer className="border-t border-[#27272A] py-12 px-6 max-w-6xl mx-auto text-xs text-[#A1A1AA] flex flex-wrap items-center justify-between gap-4 font-mono">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-cyan-400" />
-          <span>TRAI TCCCPR & DLT-registered telecom integration · DPDP Act Compliant</span>
+          <ShieldCheck className="w-4 h-4 text-[#FAFAFA]" />
+          <span>TRAI TCCCPR &amp; DLT-registered telecom integration · DPDP Act Compliant</span>
         </div>
         <div>
           © 2026 KallOS Cloud Inc. Engineered for enterprise revenue calling.
@@ -777,55 +828,69 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
       {/* In-Browser Interactive Call Demo Modal */}
       <AnimatePresence>
         {isDemoCallOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div
+            onClick={() => handleEndDemoCall(true)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-lg bg-[#0A0E1A] border border-cyan-500/40 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden"
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-lg bg-[#111113] border border-[#27272A] rounded-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden"
             >
               {/* Top Call Status Header */}
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                     demoCallStatus === 'ringing'
                       ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse'
                       : demoCallStatus === 'connected'
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-500/15 text-[#10B981] border border-emerald-500/30'
+                      : 'bg-zinc-800 text-[#A1A1AA]'
                   }`}>
                     <PhoneCall className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-extrabold text-base text-white font-heading">
-                      Priya · AI Senior Closer
+                    <h4 className="font-extrabold text-base text-[#FAFAFA] font-heading">
+                      {voiceScenarios[heroDialect].speaker}
                     </h4>
-                    <div className="text-xs font-mono text-cyan-400 flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${demoCallStatus === 'connected' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+                    <div className="text-xs font-mono text-[#A1A1AA] flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-full ${demoCallStatus === 'connected' ? 'bg-[#10B981] animate-pulse' : 'bg-amber-400'}`} />
                       <span>{demoCallStatus === 'ringing' ? 'Dialing +91 Carrier Trunk (Ringing...)' : 'Call Connected · Live Audio'}</span>
                     </div>
                   </div>
                 </div>
 
-                <button
-                  onClick={handleEndDemoCall}
-                  className="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-mono hover:bg-rose-500/25 transition flex items-center gap-1.5"
-                >
-                  <PhoneOff className="w-3.5 h-3.5" />
-                  <span>Hang Up</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleEndDemoCall(false)}
+                    className="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-mono hover:bg-rose-500/25 transition flex items-center gap-1.5"
+                  >
+                    <PhoneOff className="w-3.5 h-3.5" />
+                    <span>Hang Up</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close live call modal"
+                    onClick={() => handleEndDemoCall(true)}
+                    className="p-1.5 rounded-xl bg-[#09090B] text-[#A1A1AA] hover:text-[#FAFAFA] border border-[#27272A] transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Call Waveform & Speaking Visualizer */}
               {demoCallStatus === 'connected' && (
-                <div className="p-4 rounded-2xl bg-[#06080F] border border-white/[0.06] flex items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-[#09090B] border border-[#27272A] flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isAiSpeaking ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-800 text-slate-500'}`}>
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isAiSpeaking ? 'bg-[#18181B] text-[#FAFAFA] border border-[#27272A]' : 'bg-zinc-900 text-[#A1A1AA]'}`}>
                       <Volume2 className={`w-4 h-4 ${isAiSpeaking ? 'animate-pulse' : ''}`} />
                     </div>
                     <div className="text-xs font-mono">
-                      <div className="text-white font-bold">{isAiSpeaking ? 'Priya is Speaking...' : 'Priya is Listening to You'}</div>
-                      <div className="text-[10px] text-slate-400">Low-latency acoustic duplex stream</div>
+                      <div className="text-[#FAFAFA] font-bold">{isAiSpeaking ? 'AI Closer is Speaking...' : 'AI Closer is Listening to You'}</div>
+                      <div className="text-[10px] text-[#A1A1AA]">Low-latency acoustic duplex stream</div>
                     </div>
                   </div>
 
@@ -834,7 +899,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                     {[10, 22, 16, 28, 14, 24, 18, 12].map((h, i) => (
                       <span
                         key={i}
-                        className={`w-1 rounded-full transition-all duration-150 ${isAiSpeaking ? 'bg-cyan-400 animate-pulse' : 'bg-slate-700'}`}
+                        className={`w-1 rounded-full transition-all duration-150 ${isAiSpeaking ? 'bg-[#10B981] animate-pulse' : 'bg-zinc-700'}`}
                         style={{ height: isAiSpeaking ? `${h}px` : '4px' }}
                       />
                     ))}
@@ -845,7 +910,7 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
               {/* Transcript Display */}
               <div className="space-y-3 max-h-56 overflow-y-auto pr-1 font-sans text-xs">
                 {demoCallStatus === 'ringing' && (
-                  <div className="text-center py-8 text-slate-400 font-mono text-xs animate-pulse">
+                  <div className="text-center py-8 text-[#A1A1AA] font-mono text-xs animate-pulse">
                     Connecting to Bangalore telecom PRI switchboard...
                   </div>
                 )}
@@ -854,14 +919,14 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                     key={i}
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={`p-3.5 rounded-2xl leading-relaxed ${
+                    className={`p-3.5 rounded-xl leading-relaxed ${
                       t.role === 'agent'
-                        ? 'bg-[#10162A] border border-cyan-500/25 text-slate-100 rounded-tl-none mr-6'
-                        : 'bg-[#06080F] border border-white/[0.08] text-cyan-300 rounded-tr-none ml-6'
+                        ? 'bg-[#18181B] border border-[#27272A] text-[#FAFAFA] rounded-tl-none mr-6'
+                        : 'bg-[#09090B] border border-[#27272A] text-[#A1A1AA] rounded-tr-none ml-6'
                     }`}
                   >
-                    <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                      {t.role === 'agent' ? 'Priya (AI Voice)' : 'You (Lead)'}
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA] mb-1">
+                      {t.role === 'agent' ? 'AI Closer (KallOS)' : 'You (Lead)'}
                     </span>
                     "{t.text}"
                   </motion.div>
@@ -873,38 +938,38 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono flex items-center justify-between"
+                  className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[#10B981] text-xs font-mono flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <MessageSquare className="w-4 h-4 text-[#10B981] shrink-0" />
                     <span>WhatsApp VIP Gate Pass Dispatched to +91 98765 43210</span>
                   </div>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
                 </motion.div>
               )}
 
               {/* Interactive Quick Spoken Replies */}
               {demoCallStatus === 'connected' && (
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                  <div className="text-[11px] font-mono text-slate-400">
-                    Click a quick objection or customer response to test Priya's real reply:
+                <div className="space-y-2 pt-2 border-t border-[#27272A]">
+                  <div className="text-[11px] font-mono text-[#A1A1AA]">
+                    Click a quick objection or customer response to test the AI reply:
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       onClick={() => handleDemoUserRespond("Corner 3BHK flats ka price kitna hai all-inclusive?", 'price')}
-                      className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-slate-200 text-left font-mono hover:border-cyan-400 transition"
+                      className="p-2.5 rounded-xl bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-xs text-[#FAFAFA] text-left font-mono transition"
                     >
                       "3BHK Price kitna hai?"
                     </button>
                     <button
                       onClick={() => handleDemoUserRespond("Haan Saturday 11:30 AM walkthrough slot finalize kar dijiye.", 'confirm')}
-                      className="p-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-xs text-cyan-300 text-left font-mono transition"
+                      className="p-2.5 rounded-xl bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-xs text-[#10B981] text-left font-mono transition"
                     >
                       "Saturday 11:30 AM confirm"
                     </button>
                     <button
                       onClick={() => handleDemoUserRespond("Main abhi meeting mein hoon, baad mein brochure dekhunga.", 'busy')}
-                      className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-slate-300 text-left font-mono hover:border-slate-500 transition"
+                      className="p-2.5 rounded-xl bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-xs text-[#A1A1AA] text-left font-mono transition"
                     >
                       "Abhi busy hoon, baad mein"
                     </button>

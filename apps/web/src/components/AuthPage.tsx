@@ -52,27 +52,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#06080F] text-slate-100 flex items-center justify-center p-4 font-sans">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] flex items-center justify-center p-4 font-sans">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md rounded-3xl bg-[#090D18] border border-white/[0.08] p-7 space-y-6 shadow-2xl"
+        className="w-full max-w-md rounded-2xl bg-[#111113] border border-[#27272A] p-7 space-y-6"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-400 flex items-center justify-center text-slate-950 font-black">
+            <div className="w-9 h-9 rounded-xl bg-[#FAFAFA] flex items-center justify-center text-[#09090B] font-black">
               K
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-white font-heading">KallOS Cloud</h1>
-              <p className="text-[11px] font-mono text-cyan-400">Multi-Tenant Workspace Auth</p>
+              <h1 className="text-lg font-extrabold text-[#FAFAFA] font-heading">KallOS Cloud</h1>
+              <p className="text-[11px] font-mono text-[#A1A1AA]">Multi-Tenant Workspace Auth</p>
             </div>
           </div>
 
           {onBackToMarketing && (
             <button
               onClick={onBackToMarketing}
-              className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1 font-mono"
+              className="text-xs text-[#A1A1AA] hover:text-[#FAFAFA] inline-flex items-center gap-1 font-mono"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Site</span>
@@ -80,18 +80,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
           )}
         </div>
 
-        <div className="flex gap-2 bg-[#06080F] p-1 rounded-xl border border-white/[0.06] text-xs font-mono">
+        <div className="flex gap-2 bg-[#09090B] p-1 rounded-xl border border-[#27272A] text-xs font-mono">
           <button
             type="button"
             onClick={() => { setMode('login'); setErrorMsg(null); }}
-            className={`flex-1 py-2 rounded-lg transition ${mode === 'login' ? 'bg-cyan-500/15 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white'}`}
+            className={`flex-1 py-2 rounded-lg transition ${mode === 'login' ? 'bg-[#FAFAFA] text-[#09090B] font-bold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
           >
             Sign In
           </button>
           <button
             type="button"
             onClick={() => { setMode('register'); setErrorMsg(null); }}
-            className={`flex-1 py-2 rounded-lg transition ${mode === 'register' ? 'bg-cyan-500/15 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white'}`}
+            className={`flex-1 py-2 rounded-lg transition ${mode === 'register' ? 'bg-[#FAFAFA] text-[#09090B] font-bold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
           >
             Create Account
           </button>
@@ -113,8 +113,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-mono">
           <div className="space-y-1.5">
-            <label className="text-slate-300 font-semibold flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-cyan-400" />
+            <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-[#A1A1AA]" />
               <span>Work Email</span>
             </label>
             <input
@@ -123,14 +123,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="founder@company.in"
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B]"
             />
           </div>
 
           {mode !== 'forgot' && (
             <div className="space-y-1.5">
-              <label className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-cyan-400" />
+              <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#A1A1AA]" />
                 <span>Password</span>
               </label>
               <input
@@ -140,7 +140,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B]"
               />
             </div>
           )}
@@ -148,7 +148,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 hover:opacity-95 transition flex items-center justify-center gap-2 disabled:opacity-50 font-heading"
+            className="w-full py-3 rounded-xl bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs transition flex items-center justify-center gap-2 disabled:opacity-50 font-heading"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>
@@ -157,14 +157,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
           </button>
         </form>
 
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 pt-2 border-t border-white/[0.06]">
-          <span className="inline-flex items-center gap-1 text-emerald-400">
+        <div className="flex items-center justify-between text-[11px] font-mono text-[#A1A1AA] pt-2 border-t border-[#27272A]">
+          <span className="inline-flex items-center gap-1 text-[#10B981]">
             <ShieldCheck className="w-3.5 h-3.5" /> Supabase JWT Verified
           </span>
           <button
             type="button"
             onClick={() => setMode(mode === 'forgot' ? 'login' : 'forgot')}
-            className="text-cyan-400 hover:underline"
+            className="text-[#FAFAFA] hover:underline"
           >
             {mode === 'forgot' ? 'Back to Sign In' : 'Forgot password?'}
           </button>
