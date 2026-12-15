@@ -35,7 +35,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "voice_id": "sarvam_meera_metro",
         "google_lang": "en-IN",
         "edge_voice": "en-IN-NeerjaExpressiveNeural",
-        "sarvam_speaker": "meera",
+        "sarvam_speaker": "priya",
         "openai_voice": "nova",
         "available": True,
         "config_requirements": "Zero-key via Google/Edge TTS; enhanced with SARVAM_API_KEY or OPENAI_API_KEY",
@@ -46,7 +46,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "voice_id": "sarvam_arun_urban",
         "google_lang": "hi",
         "edge_voice": "hi-IN-SwaraNeural",
-        "sarvam_speaker": "arun",
+        "sarvam_speaker": "rahul",
         "openai_voice": "onyx",
         "available": True,
         "config_requirements": "Zero-key via Google/Edge TTS; enhanced with SARVAM_API_KEY or OPENAI_API_KEY",
@@ -57,7 +57,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "voice_id": "sarvam_kavya_telugu",
         "google_lang": "te",
         "edge_voice": "te-IN-ShrutiNeural",
-        "sarvam_speaker": "pavithra",
+        "sarvam_speaker": "kavya",
         "openai_voice": "nova",
         "available": True,
         "config_requirements": "Zero-key via Google/Edge TTS; enhanced with SARVAM_API_KEY",
@@ -68,7 +68,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "voice_id": "sarvam_ananya_tamil",
         "google_lang": "ta",
         "edge_voice": "ta-IN-PallaviNeural",
-        "sarvam_speaker": "meera",
+        "sarvam_speaker": "shruti",
         "openai_voice": "nova",
         "available": True,
         "config_requirements": "Zero-key via Google/Edge TTS; enhanced with SARVAM_API_KEY",
@@ -79,7 +79,7 @@ VOICE_REGISTRY: Dict[str, dict] = {
         "voice_id": "sarvam_sneha_kannada",
         "google_lang": "kn",
         "edge_voice": "kn-IN-SapnaNeural",
-        "sarvam_speaker": "meera",
+        "sarvam_speaker": "shreya",
         "openai_voice": "nova",
         "available": True,
         "config_requirements": "Zero-key via Google/Edge TTS; enhanced with SARVAM_API_KEY",
@@ -173,15 +173,13 @@ async def synthesize_sarvam(text: str, entry: dict, speed: float, timeout_sec: f
     url = "https://api.sarvam.ai/text-to-speech"
     headers = {"api-subscription-key": api_key, "Content-Type": "application/json"}
     body = {
-        "inputs": [text],
+        "text": text,
         "target_language_code": entry["language_code"],
         "speaker": entry["sarvam_speaker"],
-        "pitch": 0,
         "pace": speed,
-        "loudness": 1.5,
         "speech_sample_rate": 16000,
         "enable_preprocessing": True,
-        "model": "bulbul:v1",
+        "model": "bulbul:v3",
     }
     try:
         async with httpx.AsyncClient() as client:
