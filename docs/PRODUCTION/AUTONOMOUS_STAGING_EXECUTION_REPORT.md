@@ -1,9 +1,9 @@
 # KallOS Cloud — Autonomous Staging Execution Report
 
 **Branch:** `master`  
-**Latest Deployment Commit:** `8348ffb`  
+**Latest Deployment Commit:** `6d2f030`  
 **Execution Date:** 2026-12-15  
-**Status:** **LIVE STAGING DEPLOYED & VERIFIED (₹0 / Zero-KYC Stack)**
+**Status:** **LIVE STAGING DEPLOYED, SARVAM NEURAL VOICE VERIFIED & FROZEN FOR EXAM BREAK**
 
 ---
 
@@ -23,12 +23,17 @@
 ## 2. Live Cloud Verification Evidence
 
 1. **Health & Metrics Gates (`carefree-charm-production-fbffa408.up.railway.app` & `kallos-cloud-production.up.railway.app`):**
-   - `GET /health` (Voice Engine): **200 OK** (`status: healthy`, all 5 languages enabled)
+   - `GET /health` (Voice Engine): **200 OK** (`status: healthy`, `sarvam_tts: configured`, all 5 languages enabled)
    - `GET /health/live` (API Gateway): **200 OK** (`status: alive`)
    - `GET /health/ready` (API Gateway): **200 OK** (`database: ok`, `encryptionKey: configured`)
    - `GET /metrics` (API Gateway): **401** unauthenticated / **200 OK** with Bearer `METRICS_TOKEN`
-2. **Off-Host Encrypted Backup & Restore (`BKP-01`):**
-   - `POST /api/v1/backups/offhost`: **201 Created** (`kallos-backup-1797320938560-9ab380`, `aes-256-gcm`, `schemaVersion: 10`)
+2. **Sarvam AI Neural Voice Activation (`bulbul:v3`):**
+   - Created `kallos-staging` API key in Sarvam Dashboard (`indus.sarvam.ai/key-management`) and configured `SARVAM_API_KEY` on Railway (`kallos-cloud` & `carefree-charm`) + local gitignored `.env` (no secrets printed or committed).
+   - Upgraded `apps/voice-engine/tts_providers.py` (`6d2f030`) from retired `bulbul:v1` to `bulbul:v3` with valid speakers (`priya`, `rahul`, `kavya`, `shruti`, `shreya`).
+   - Verified `python sarvam_test.py` (`sarvam-105b-conversations`) -> `Hello!`.
+   - Verified live `POST /api/v1/voice/tts` (`"Namaste, KallOS test."`, 21 chars): **200 OK**, **`X-TTS-Provider: sarvam`**, **`X-TTS-Language: en-IN`**, `64,568` audio bytes.
+3. **Off-Host Encrypted Backup & Restore (`BKP-01`):**
+   - `POST /api/v1/backups/offhost` (post-Sarvam snapshot): **201 Created** (`kallos-backup-1797322628607-ec9918`, `aes-256-gcm`, `schemaVersion: 10`)
    - `POST /api/v1/backups/verify-restore`: **200 OK** (`restored: true`, `integrityOk: true`, `fkViolations: 0`, `schemaVersion: 10`)
 3. **Auth, RLS & End-to-End Cloud Flow (`INT-SUP-01` + Live E2E):**
    - `POST /auth/v1/signup`: **200 OK** (`HAS_TOKEN=true`)
