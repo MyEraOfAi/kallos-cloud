@@ -7,7 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { DatabaseSync } from 'node:sqlite';
-import { db, initDatabase } from './services/db.js';
+import { db, initDatabase, openDatabase } from './services/db.js';
+import { uploadEncryptedBackupOffhost, verifyOffhostBackupRestore, autoRestoreFromOffhostIfEmpty } from './services/offhostBackupService.js';
 import { encryptSecret, decryptSecret } from './services/crypto.js';
 import { createAuthMiddleware } from './middleware/auth.js';
 import { isSupabaseLive } from './services/supabase.js';
@@ -139,7 +140,7 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
   });
 
   const requireMetricsAuth = createAuthMiddleware(jwtOpts);
-  app.get('/metrics', (req: Request, res: Response, next: NextFunction) => {
+  const requireOpsAuth = (req: Request, res: Response, next: NextFunction) => {
     const metricsToken = (process.env.METRICS_TOKEN || '').trim();
     const authHeader = String(req.headers.authorization || '');
     if (metricsToken && authHeader.startsWith('Bearer ')) {
@@ -152,7 +153,9 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
       }
     }
     return requireMetricsAuth(req as any, res, next);
-  }, (_req, res) => {
+  };
+
+  app.get('/metrics', requireOpsAuth, (_req, res) => {
     const avgLatencyMs = metrics.totalRequests > 0 ? Number((metrics.latencySumMs / metrics.totalRequests).toFixed(2)) : 0;
     res.json({
       uptimeSec: Math.floor((Date.now() - metrics.startedAt) / 1000),
@@ -161,6 +164,24 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
       avgLatencyMs,
       memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
     });
+  });
+
+  app.post('/api/v1/backups/offhost', requireOpsAuth, async (_req, res, next) => {
+    try {
+      const result = await uploadEncryptedBackupOffhost(targetDb);
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/v1/backups/verify-restore', requireOpsAuth, async (_req, res, next) => {
+    try {
+      const result = await verifyOffhostBackupRestore();
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Public Health Check Endpoint (no secrets, no tenant data)
@@ -283,19 +304,45 @@ const __filename = fileURLToPath(import.meta.url);
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 
 if (isDirectRun) {
-  initDatabase(db);
-  const app = createApp(db);
-  const PORT = Number(process.env.PORT) || 3001;
+  (async () => {
+    const targetDbPath = process.env.DB_PATH || path.resolve(path.dirname(__filename), '../data/kallos_production.sqlite');
+    let activeDb: DatabaseSync = db;
 
-  const server = http.createServer(app);
-  attachAuthenticatedWebSocket(server, db);
-  attachTelephonyMediaWebSocket(server);
+    const restored = await autoRestoreFromOffhostIfEmpty(
+      targetDbPath,
+      () => {
+        try {
+          const row = activeDb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='organizations'").get();
+          if (!row) return true;
+          const cnt = activeDb.prepare('SELECT COUNT(*) AS c FROM organizations').get() as { c: number } | undefined;
+          return !cnt || cnt.c === 0;
+        } catch {
+          return true;
+        }
+      },
+      () => {
+        try { activeDb.close(); } catch {}
+      }
+    );
 
-  server.listen(PORT, () => {
-    console.log(`=======================================================`);
-    console.log(`KallOS API Gateway running on http://localhost:${PORT}`);
-    console.log(`WebSocket Telemetry (Authenticated) on ws://localhost:${PORT}/ws/telemetry`);
-    console.log(`Database: Embedded SQLite (WAL + Tenant-Isolated)`);
-    console.log(`=======================================================`);
-  });
+    if (restored) {
+      activeDb = openDatabase(targetDbPath);
+    }
+
+    initDatabase(activeDb);
+    const app = createApp(activeDb);
+    const PORT = Number(process.env.PORT) || 3001;
+
+    const server = http.createServer(app);
+    attachAuthenticatedWebSocket(server, activeDb);
+    attachTelephonyMediaWebSocket(server);
+
+    server.listen(PORT, () => {
+      console.log(`=======================================================`);
+      console.log(`KallOS API Gateway running on http://localhost:${PORT}`);
+      console.log(`WebSocket Telemetry (Authenticated) on ws://localhost:${PORT}/ws/telemetry`);
+      console.log(`Database: Embedded SQLite (WAL + Tenant-Isolated)`);
+      console.log(`=======================================================`);
+    });
+  })();
 }
