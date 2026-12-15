@@ -1,54 +1,50 @@
 # KallOS Cloud — Autonomous Staging Execution Report
 
 **Branch:** `master`  
-**Phase 1 Commit:** `a525c38`  
+**Latest Code Commits:** `a525c38` (Auth fix), `0a39558` (Supabase RLS fix), `0a504b3` (PaaS & Off-host backup/restore)  
 **Execution Date:** 2026-12-15  
 
 ---
 
-## 1. Phase 1 — Auth `Failed to fetch` & UI Cleanup (COMPLETED)
+## 1. Phase 1 — Auth, Supabase RLS & PaaS Preparation (COMPLETED)
 
-- **Fixes Applied (`a525c38`):**
-  - `apps/web/src/components/AuthPage.tsx`: Replaced stray `"Site"` label with `"Back"` (`type="button"`).
-  - `apps/web/src/components/AuthPage.tsx`: Added explicit network/DNS error handling (`TypeError` / `Failed to fetch` / `NetworkError`) to display: `"Unable to reach authentication server. Check VITE_SUPABASE_URL and ensure the Supabase project is active."`
-  - `apps/web/src/lib/AuthContext.tsx`: Added `.catch(...)` on `supabase.auth.getSession()`.
+- **Auth & UI (`a525c38`):** Replaced stray `"Site"` label with `"Back"` in `AuthPage.tsx`; added friendly `Failed to fetch` network error handling in `AuthPage.tsx` and `AuthContext.tsx`.
+- **Supabase Schema & RLS (`0a39558`):** Fixed `42P17` infinite recursion on `organization_members` (`is_org_member` / `is_org_admin` `SECURITY DEFINER`) and `42501` missing table grants in `db/schema.sql`.
+- **PaaS & Ephemeral-Disk Resilience (`0a504b3`):**
+  - Added `apps/web/vercel.json` SPA rewrite (`/* -> /index.html`).
+  - Updated `apps/voice-engine/Dockerfile` to bind dynamic `${PORT:-8000}`.
+  - Added `apps/api-gateway/src/services/offhostBackupService.ts` + wired `AUTO_RESTORE_FROM_OFFHOST=true` boot restore and authenticated `POST /api/v1/backups/offhost` & `POST /api/v1/backups/verify-restore` endpoints in `apps/api-gateway/src/index.ts`.
 - **Verification Results:**
-  - `apps/web` `npm run build` (`tsc -b && vite build`): **0 errors** (`5.39s`)
-  - `apps/api-gateway` `npm test`: **31/31 passed** (`2778.0256ms`)
+  - `apps/api-gateway` `npm test`: **31/31 passed** (`1749.1709ms`)
+  - `apps/voice-engine` `python -m unittest discover -s tests -v`: **6/6 passed** (`0.607s`)
+  - `apps/web` `npm run build` (`tsc -b && vite build`): **0 errors** (`4.47s`)
 
 ---
 
-## 2. Phase 2 — Supabase Staging Setup & `INT-SUP-01` (PASSED)
+## 2. Phase 2 — Supabase Staging (`INT-SUP-01`) & Off-Host Backup (`BKP-01`) (PASSED)
 
-- **Project Created:** `kallos-staging` (`qampprinwddiqstbqloj`) inside `MyEraOfAi's Org` (`FREE` plan, `South Asia (Mumbai) ap-south-1`). `Freelancer CRM` and `style.ai` in `techfree8591-cpu's Org` were left completely untouched.
-- **Schema & RLS Fixes Applied (`db/schema.sql`):**
-  - Executed `db/schema.sql` in Supabase SQL Editor (`Success. No rows returned`).
-  - Live `INT-SUP-01` testing uncovered and resolved two real PostgreSQL issues in `db/schema.sql`:
-    1. Added `SECURITY DEFINER` helpers `public.is_org_member(UUID)` and `public.is_org_admin(UUID)` to eliminate `42P17` infinite RLS recursion on `organization_members`.
-    2. Added `GRANT USAGE ON SCHEMA public` and `GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public` for `authenticated` and `service_role` (`42501` permission fix).
-- **Local Env Updated (gitignored):** `apps/web/.env` and `apps/api-gateway/.env` updated with `https://qampprinwddiqstbqloj.supabase.co` and project keys (no secrets committed).
-- **Live `INT-SUP-01` Verification Evidence:**
-  - `POST /auth/v1/signup`: **HTTP 200** (`USER_CREATED=true`)
-  - `POST /auth/v1/token?grant_type=password` (User A & User B): **HTTP 200**
-  - Supabase PostgreSQL RLS (`GET /rest/v1/organizations?id=eq.<OrgA>`): User A = **HTTP 200 (1 row)**, User B = **HTTP 200 (0 rows)**
-  - API Gateway (`127.0.0.1:3001` with live Supabase JWTs): `POST /api/v1/orgs` (User A) = **HTTP 201**, `GET /api/v1/leads` (`X-Organization-Id: <OrgA>`, User B) = **HTTP 403**
-  - **Result:** **`INT-SUP-01 = PASS`**
+- **Supabase Project:** `kallos-staging` (`qampprinwddiqstbqloj`) in `MyEraOfAi's Org` (`FREE` plan, `ap-south-1`). `Freelancer CRM` and `style.ai` were untouched.
+- **`INT-SUP-01`:** Signup `200`, Login `200`, PostgreSQL RLS isolation (`User A = 1 row`, `User B = 0 rows`), API Gateway JWT auth (`201` org create, `403` cross-tenant).
+- **Off-Host Encrypted Backup (`BKP-01`):**
+  - Created private Supabase Storage bucket `kallos-staging-backups` in `qampprinwddiqstbqloj` (zero KYC, zero card).
+  - Executed `uploadEncryptedBackupOffhost` + `verifyOffhostBackupRestore`: `backupId = kallos-backup-1797318821542-d96b64`, **`restored: true, integrityOk: true, fkViolations: 0, schemaVersion: 10`**.
 
 ---
 
-## 3. Phase 3 & 4 — AWS Mumbai (`ap-south-1`) Provisioning & `BKP-01` (HUMAN CHECKPOINT)
+## 3. Phase 3 & 4 — GitHub Push, Vercel & Render/Railway (HUMAN CHECKPOINTS)
 
-- **Blocker (AWS Account Billing Signup Incomplete — "Assembly Required"):**
-  - AWS Console is signed in on account `133214920692` (`Console Home | Assembly Required`).
-  - Attempting to open S3 (`ap-south-1`) redirected to `https://signup.aws.amazon.com/billing/signup/incomplete`, and AWS Budgets returned `AccessDeniedException` on `AccountFullAccessRole`.
-- **Action Needed from Project Owner:** Complete the AWS billing/payment-method verification step at `https://signup.aws.amazon.com/billing/signup/incomplete` so S3, IAM, Budgets, and EC2 (`t3.micro` Free Tier) are activated on account `133214920692`.
-- **`BKP-01` & Staging URLs Status:** **BLOCKED** pending AWS billing signup completion.
+- **GitHub Repo Created:** `https://github.com/MyEraOfAi/kallos-cloud` (private).
+- **Checkpoint 1 (Git Push Auth):** Local Git Credential Manager is signed in as `techfree8591-cpu`, returning `403` when pushing to `MyEraOfAi/kallos-cloud.git`. Re-authenticate Git as `MyEraOfAi` and run `git push -u origin master` (or add `techfree8591-cpu` as collaborator on `https://github.com/MyEraOfAi/kallos-cloud/settings/access`).
+- **Checkpoint 2 (PaaS OAuth Login):** In Chrome 3, sign in via **Continue with GitHub** on:
+  - Vercel: `https://vercel.com/new`
+  - Render: `https://dashboard.render.com/login-next` (or Railway: `https://railway.com/dashboard`)
+- **Note on AWS Account (`309255278072`):** Deferred in favor of Option 2 due to AWS India Aadhaar KYC `Name verification status: Verification Failed` on `https://settings.aws.com/profile`.
 
 ---
 
 ## 4. Remaining Manual Provider Keys (Post-Exam / Pilot Prep)
 
-- Exotel / Twilio telephony SID, token, and virtual number (`INT-TEL-01`)
-- Meta WhatsApp Cloud API token, phone ID, app secret, verify token (`INT-META-01`)
-- Google OAuth & Cal.com OAuth/webhook credentials (`INT-CAL-01`)
-- Razorpay Test Mode API key/secret/webhook secret (`INT-PAY-01`)
+- Exotel / Twilio telephony (`INT-TEL-01`)
+- Meta WhatsApp Cloud API (`INT-META-01`)
+- Google OAuth & Cal.com (`INT-CAL-01`)
+- Razorpay Test Mode (`INT-PAY-01`)
