@@ -282,8 +282,15 @@ export async function autoRestoreFromOffhostIfEmpty(
   try {
     const archivePath = path.join(tmpDir, `${latest.backupId}.enc`);
     const manifestPath = path.join(tmpDir, `${latest.backupId}.manifest.json`);
+    const stagedDbPath = path.join(tmpDir, 'staged.sqlite');
     fs.writeFileSync(archivePath, archiveBuf);
     fs.writeFileSync(manifestPath, manifestBuf);
+
+    // Decrypt and verify integrity into a staged temp file BEFORE closing the active DB
+    const result = restoreEncryptedBackup(archivePath, manifestPath, stagedDbPath);
+    if (!result.integrityOk) {
+      throw new Error('Staged off-host backup failed integrity_check');
+    }
 
     closeCurrentDb();
     for (const suffix of ['-wal', '-shm']) {
@@ -291,9 +298,10 @@ export async function autoRestoreFromOffhostIfEmpty(
         fs.unlinkSync(`${dbPath}${suffix}`);
       }
     }
-    const result = restoreEncryptedBackup(archivePath, manifestPath, dbPath);
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    fs.copyFileSync(stagedDbPath, dbPath);
     console.log(`[OffhostRestore] Restored ${latest.backupId} from ${cfg.mode}:${cfg.bucket} (integrityOk=${result.integrityOk}, schemaVersion=${result.schemaVersion})`);
-    return result.integrityOk;
+    return true;
   } catch (err: any) {
     console.warn(`[OffhostRestore] Skipped auto-restore: ${err?.message || err}`);
     return false;
