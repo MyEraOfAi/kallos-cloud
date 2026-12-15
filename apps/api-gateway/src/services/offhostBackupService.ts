@@ -159,11 +159,12 @@ async function getObject(cfg: OffhostStorageConfig, key: string): Promise<Buffer
     return Buffer.from(await res.arrayBuffer());
   }
 
-  const url = `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${key.replace(/^\/+/, '')}`;
+  const url = `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${key.replace(/^\/+/, '')}?t=${Date.now()}`;
   const res = await fetch(url, {
     headers: {
       apikey: cfg.supabaseServiceKey!,
       Authorization: `Bearer ${cfg.supabaseServiceKey!}`,
+      'Cache-Control': 'no-cache',
     },
     signal: AbortSignal.timeout(15000),
   });
