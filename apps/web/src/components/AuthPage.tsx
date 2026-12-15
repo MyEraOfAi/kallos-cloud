@@ -45,7 +45,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
         setInfoMsg('Password recovery instructions have been sent to your email.');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Authentication failed');
+      const rawMsg = String(err?.message || '');
+      if (err instanceof TypeError || /failed to fetch|networkerror|fetch failed|load failed/i.test(rawMsg)) {
+        setErrorMsg('Unable to reach authentication server. Check VITE_SUPABASE_URL and ensure the Supabase project is active.');
+      } else {
+        setErrorMsg(rawMsg || 'Authentication failed');
+      }
     } finally {
       setLoading(false);
     }
@@ -71,11 +76,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
 
           {onBackToMarketing && (
             <button
+              type="button"
               onClick={onBackToMarketing}
               className="text-xs text-[#A1A1AA] hover:text-[#FAFAFA] inline-flex items-center gap-1 font-mono"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Site</span>
+              <span>Back</span>
             </button>
           )}
         </div>
