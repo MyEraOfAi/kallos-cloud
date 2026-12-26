@@ -14,6 +14,8 @@ import {
   Building2,
   BookOpen,
   Calendar,
+  BarChart3,
+  Phone,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -35,6 +37,8 @@ const navGroups = [
     title: 'Pipeline & Calling',
     items: [
       { id: 'leads', icon: Users, label: 'Lead Center' },
+      { id: 'performance', icon: BarChart3, label: 'Performance' },
+      { id: 'instant', icon: Zap, label: 'Instant Leads' },
       { id: 'appointments', icon: Calendar, label: 'Appointments' },
       { id: 'campaigns', icon: Megaphone, label: 'Bulk Campaigns' },
       { id: 'history', icon: History, label: 'Call History' },
@@ -43,6 +47,7 @@ const navGroups = [
   {
     title: 'Workspace',
     items: [
+      { id: 'numbers', icon: Phone, label: 'Numbers & Channels' },
       { id: 'integrations', icon: Network, label: 'Integrations & MCP' },
       { id: 'billing', icon: CreditCard, label: 'Credits & Billing' },
       { id: 'org', icon: Building2, label: 'Organization' },

@@ -67,14 +67,14 @@ export const BillingModal: React.FC = () => {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
-              Subscription, Usage & Billing
+              Credits, Usage &amp; Billing
             </h1>
             <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               Razorpay Verified
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Canonical organization subscription, server-enforced plan entitlements, and immutable GST-ready invoice history.
+          <p className="text-xs text-[#A1A1AA] mt-1 font-mono-code">
+            1 credit = ₹1 · Billed in 30-second blocks · ₹0 for unanswered/busy calls · Custom volume rates as low as ₹3.50/min.
           </p>
         </div>
 

@@ -12,6 +12,9 @@ import { SettingsCenter } from './components/SettingsCenter';
 import { OrganizationCenter } from './components/OrganizationCenter';
 import { KnowledgeBaseCenter } from './components/KnowledgeBaseCenter';
 import { AppointmentsCenter } from './components/AppointmentsCenter';
+import { PerformanceCenter } from './components/PerformanceCenter';
+import { InstantLeadsCenter } from './components/InstantLeadsCenter';
+import { NumbersChannelsCenter } from './components/NumbersChannelsCenter';
 import { AuthPage } from './components/AuthPage';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Globe, Building2, LogOut, Loader2, Plus, Search, X } from 'lucide-react';
@@ -22,9 +25,12 @@ const WORKSPACE_COMMANDS = [
   { id: 'agents', label: 'Agent Studio', group: 'Operations' },
   { id: 'knowledge', label: 'Knowledge Base', group: 'Operations' },
   { id: 'leads', label: 'Lead Center', group: 'Pipeline' },
+  { id: 'performance', label: 'Performance', group: 'Pipeline' },
+  { id: 'instant', label: 'Instant Leads', group: 'Pipeline' },
   { id: 'appointments', label: 'Appointments', group: 'Pipeline' },
   { id: 'campaigns', label: 'Bulk Campaigns', group: 'Pipeline' },
   { id: 'history', label: 'Call History', group: 'Pipeline' },
+  { id: 'numbers', label: 'Numbers & Channels', group: 'Workspace' },
   { id: 'integrations', label: 'Integrations & MCP', group: 'Workspace' },
   { id: 'billing', label: 'Credits & Billing', group: 'Workspace' },
   { id: 'org', label: 'Organization', group: 'Workspace' },
@@ -207,6 +213,10 @@ function ConsoleApp() {
           </div>
 
           <div className="flex items-center gap-2.5 text-xs">
+            <span className="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111113] border border-[#27272A] font-mono-code text-[11px] text-[#A1A1AA] tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              0 on calls · 0.0/min
+            </span>
             {activeOrg && (
               <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-[#111113] border border-[#27272A] font-mono-code text-[11px]">
                 <Building2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -257,8 +267,11 @@ function ConsoleApp() {
               {currentTab === 'agents' && <AgentStudio />}
               {currentTab === 'knowledge' && <KnowledgeBaseCenter />}
               {currentTab === 'leads' && <LeadCenter />}
+              {currentTab === 'performance' && <PerformanceCenter />}
+              {currentTab === 'instant' && <InstantLeadsCenter onOpenIntegrations={() => setCurrentTab('integrations')} />}
               {currentTab === 'appointments' && <AppointmentsCenter />}
               {currentTab === 'campaigns' && <CampaignsManager />}
+              {currentTab === 'numbers' && <NumbersChannelsCenter />}
               {currentTab === 'integrations' && <IntegrationsHub />}
               {currentTab === 'history' && <CallLogs />}
               {currentTab === 'billing' && <BillingModal />}

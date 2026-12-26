@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { 
   UploadCloud, CheckCircle2, Clock, AlertCircle, Phone, Zap, 
-  Play, Plus, Trash2, FileSpreadsheet, RefreshCw, X 
+  Play, Plus, Trash2, FileSpreadsheet, RefreshCw, X, Download 
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { CustomerMemoryDrawer } from './CustomerMemoryDrawer';
@@ -188,6 +188,25 @@ export const LeadCenter: React.FC = () => {
             title="Refresh Leads"
           >
             <RefreshCw className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const header = 'Name,Phone,Source,Property,Budget,Status\n';
+              const rows = leads.map((l) => `"${l.name}","${l.phone}","${l.source}","${l.property}","${l.budget}","${l.status}"`).join('\n');
+              const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'kallos-leads.csv';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="tactile-btn px-3.5 py-2.5 rounded-xl bg-[#111113] hover:bg-[#18181B] text-[#FAFAFA] border border-[#27272A] text-xs font-mono-code inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export CSV</span>
           </button>
 
           {leads.length > 0 && (

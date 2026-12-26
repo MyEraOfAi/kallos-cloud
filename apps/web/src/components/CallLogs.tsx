@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Pause, Volume2, Search, Filter, ShieldCheck, RefreshCw, Radio } from 'lucide-react';
+import { Play, Pause, Volume2, Search, Filter, ShieldCheck, RefreshCw, Radio, Download } from 'lucide-react';
 import { api } from '../lib/api';
 import { voiceAudio } from '../lib/voiceAudio';
 import { CustomerMemoryDrawer } from './CustomerMemoryDrawer';
@@ -116,12 +116,48 @@ export const CallLogs: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            onClick={() => {
+              const header = 'ID,Lead,Phone,Agent,Duration,Direction,Intent,Cost\n';
+              const rows = calls.map((c) => `"${c.id}","${c.leadName}","${c.phone}","${c.agentName}","${c.duration}","${c.direction}","${c.sentiment}","${c.cost}"`).join('\n');
+              const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'kallos-conversations.csv';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="tactile-btn px-3.5 py-2.5 rounded-xl bg-[#111113] hover:bg-[#18181B] text-[#FAFAFA] border border-[#27272A] text-xs font-mono-code inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export CSV</span>
+          </button>
+          <button
             onClick={() => fetchCalls()}
             className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-[#27272A] transition"
             title="Refresh Call Logs"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
+        </div>
+      </div>
+
+      {/* Summary KPI Strip & Retention Notice */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A]">
+          <div className="text-[11px] font-mono-code text-[#A1A1AA]">Total Calls</div>
+          <div className="font-display text-2xl font-bold text-[#FAFAFA] tabular-nums mt-0.5">{calls.length}</div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A]">
+          <div className="text-[11px] font-mono-code text-[#A1A1AA]">Qualified Prospects</div>
+          <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums mt-0.5">
+            {calls.filter((c) => c.sentiment === 'High Buyer Intent').length}
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A]">
+          <div className="text-[11px] font-mono-code text-[#A1A1AA]">Transcript Vault</div>
+          <div className="text-xs font-mono-code text-[#FAFAFA] mt-1.5">Recordings auto-prune; transcripts stay active.</div>
         </div>
       </div>
 

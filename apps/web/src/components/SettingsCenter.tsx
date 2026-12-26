@@ -541,6 +541,37 @@ export const SettingsCenter = () => {
           </div>
         </div>
       </div>
+
+      {/* Smart Follow-Ups & In-App Notification Preferences */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+        <div className="p-6 rounded-2xl bg-[#111113] border border-[#27272A] space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-semibold text-[#FAFAFA]">Smart follow-ups &amp; Caller Memory</h3>
+            <span className="text-[10px] font-mono-code px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+              Active
+            </span>
+          </div>
+          <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            Your AI employees remember callers they have spoken to—greeting returning contacts with prior context and automatically booking requested callbacks.
+          </p>
+        </div>
+
+        <div className="p-6 rounded-2xl bg-[#111113] border border-[#27272A] space-y-3">
+          <h3 className="font-display text-base font-semibold text-[#FAFAFA]">In-App Bell &amp; Pop-Up Alerts</h3>
+          <div className="space-y-2 text-xs font-mono-code">
+            {[
+              'New qualified results & booked site visits',
+              'Reminders to call pending leads',
+              'Daily Morning Brief (yesterday stats)',
+            ].map((item) => (
+              <label key={item} className="flex items-center justify-between py-1 text-[#A1A1AA] cursor-pointer">
+                <span>{item}</span>
+                <input type="checkbox" defaultChecked className="accent-emerald-500 rounded" />
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
