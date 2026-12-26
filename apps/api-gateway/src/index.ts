@@ -58,10 +58,21 @@ export function createApp(targetDb: DatabaseSync = db, jwtOpts: JwtVerificationO
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  const defaultTrustedOrigins = new Set([
+    'https://kallos-cloud.vercel.app',
+    'https://web-opal-kappa-33.vercel.app',
+    'https://miraculous-serenity-production-6666843a.up.railway.app',
+  ]);
   app.use(
     cors({
       origin: (origin, cb) => {
-        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        if (
+          !origin ||
+          allowedOrigins.length === 0 ||
+          allowedOrigins.includes(origin) ||
+          defaultTrustedOrigins.has(origin) ||
+          /^https:\/\/kallos-cloud-[a-z0-9-]+-myeraofai\.vercel\.app$/i.test(origin)
+        ) {
           return cb(null, true);
         }
         return cb(new Error('Origin not allowed by CORS policy'));
