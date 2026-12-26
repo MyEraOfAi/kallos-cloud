@@ -5,14 +5,25 @@ import { motion } from 'framer-motion';
 
 interface AuthPageProps {
   onBackToMarketing?: () => void;
+  initialMode?: 'login' | 'register' | 'forgot' | 'update_password';
+  onRecoveryComplete?: () => void;
 }
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
+export const AuthPage: React.FC<AuthPageProps> = ({
+  onBackToMarketing,
+  initialMode = 'login',
+  onRecoveryComplete,
+}) => {
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'update_password'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search || window.location.hash.replace(/^#/, '?'));
+    return params.get('error_description') || null;
+  });
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,12 +48,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
           setInfoMsg('Account created! Please check your email inbox to verify your account before signing in.');
           setMode('login');
         }
-      } else {
+      } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/#reset`,
+          redirectTo: `${window.location.origin}/?auth=reset`,
         });
         if (error) throw error;
-        setInfoMsg('Password recovery instructions have been sent to your email.');
+        setInfoMsg('Password recovery instructions have been sent to your email. Open the link on this browser to set a new password.');
+      } else if (mode === 'update_password') {
+        if (password.length < 6) {
+          throw new Error('New password must be at least 6 characters.');
+        }
+        if (password !== confirmPassword) {
+          throw new Error('Passwords do not match.');
+        }
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setInfoMsg('Password updated successfully! Entering your workspace...');
+        if (onRecoveryComplete) {
+          window.setTimeout(() => onRecoveryComplete(), 900);
+        }
       }
     } catch (err: any) {
       const rawMsg = String(err?.message || '');
@@ -118,26 +142,28 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-mono">
-          <div className="space-y-1.5">
-            <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-[#A1A1AA]" />
-              <span>Work Email</span>
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="founder@company.in"
-              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B]"
-            />
-          </div>
+          {mode !== 'update_password' && (
+            <div className="space-y-1.5">
+              <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                <span>Work Email</span>
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="founder@company.in"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B]"
+              />
+            </div>
+          )}
 
           {mode !== 'forgot' && (
             <div className="space-y-1.5">
               <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-[#A1A1AA]" />
-                <span>Password</span>
+                <span>{mode === 'update_password' ? 'New Password' : 'Password'}</span>
               </label>
               <input
                 type="password"
@@ -151,6 +177,24 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
             </div>
           )}
 
+          {mode === 'update_password' && (
+            <div className="space-y-1.5">
+              <label className="text-[#FAFAFA] font-semibold flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                <span>Confirm New Password</span>
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B]"
+              />
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -158,7 +202,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBackToMarketing }) => {
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>
-              {mode === 'login' ? 'Sign In to Workspace' : mode === 'register' ? 'Register Account' : 'Send Recovery Email'}
+              {mode === 'login'
+                ? 'Sign In to Workspace'
+                : mode === 'register'
+                ? 'Register Account'
+                : mode === 'update_password'
+                ? 'Update Password & Continue'
+                : 'Send Recovery Email'}
             </span>
           </button>
         </form>

@@ -65,11 +65,29 @@ function ConsoleApp() {
     organizations,
     activeOrg,
     orgsLoading,
+    isPasswordRecovery,
+    clearPasswordRecovery,
     signOut,
     switchOrganization,
     createOrganization,
     acceptInvitation,
   } = useAuth();
+
+  if (isPasswordRecovery) {
+    return (
+      <AuthPage
+        initialMode="update_password"
+        onRecoveryComplete={() => {
+          clearPasswordRecovery();
+          setViewMode('dashboard');
+        }}
+        onBackToMarketing={() => {
+          clearPasswordRecovery();
+          setViewMode('public');
+        }}
+      />
+    );
+  }
 
   if (viewMode === 'public') {
     return <MarketingLanding onOpenConsole={() => setViewMode('dashboard')} />;

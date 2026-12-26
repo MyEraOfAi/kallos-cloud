@@ -20,6 +20,8 @@ interface AuthContextValue {
   organizations: OrganizationItem[];
   activeOrg: OrganizationItem | null;
   orgsLoading: boolean;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
   signOut: () => Promise<void>;
   refreshOrganizations: () => Promise<void>;
   switchOrganization: (orgId: string) => void;
@@ -35,6 +37,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [organizations, setOrganizations] = useState<OrganizationItem[]>([]);
   const [activeOrgId, setActiveOrgId] = useState<string>('');
   const [orgsLoading, setOrgsLoading] = useState<boolean>(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.search.includes('auth=reset') ||
+      window.location.hash.includes('type=recovery') ||
+      window.location.hash === '#reset'
+    );
+  });
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false);
+    if (typeof window !== 'undefined') {
+      const cleanUrl = `${window.location.origin}/`;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  }, []);
 
   const loadOrganizations = useCallback(async (accessToken: string) => {
     setOrgsLoading(true);
@@ -76,7 +94,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
       setSession(nextSession);
       if (nextSession?.access_token) {
         loadOrganizations(nextSession.access_token);
@@ -144,6 +165,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         organizations,
         activeOrg,
         orgsLoading,
+        isPasswordRecovery,
+        clearPasswordRecovery,
         signOut,
         refreshOrganizations,
         switchOrganization,
