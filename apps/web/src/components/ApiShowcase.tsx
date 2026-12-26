@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Check, Copy, Terminal, Webhook, Radio } from 'lucide-react';
+import { Check, Copy, Terminal, Webhook, Radio, Workflow } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type SdkTab = 'curl' | 'node' | 'python';
+type SdkTab = 'curl' | 'node' | 'python' | 'mcp';
 
 const CODE_SNIPPETS: Record<
   SdkTab,
@@ -19,11 +19,13 @@ const CODE_SNIPPETS: Record<
     endpoint: 'POST /api/v1/calls',
     code: `curl -X POST https://carefree-charm-production-fbffa408.up.railway.app/api/v1/calls \\
   -H "Authorization: Bearer $KALLOS_API_KEY" \\
+  -H "Idempotency-Key: lead-1042" \\
   -H "Content-Type: application/json" \\
   -d '{
     "to": "+919876543210",
     "language": "hinglish",
     "voiceProvider": "sarvam",
+    "dry_run": true,
     "agentPrompt": "Confirm site visit tomorrow at 11 AM and qualify budget.",
     "webhookUrl": "https://yourapp.com/webhooks/kallos"
   }'`,
@@ -38,6 +40,7 @@ const CODE_SNIPPETS: Record<
     method: "POST",
     headers: {
       Authorization: \`Bearer \${process.env.KALLOS_API_KEY}\`,
+      "Idempotency-Key": "tts-1042",
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -67,11 +70,48 @@ async def stream_call_events():
 
 asyncio.run(stream_call_events())`,
   },
+  mcp: {
+    label: 'MCP',
+    filename: 'kallos-mcp-setup.sh',
+    endpoint: 'HTTP MCP /mcp/dev',
+    code: `# Connect Claude Code, Cursor, or VS Code directly to KallOS Cloud
+claude mcp add --transport http kallos-dev \\
+  "https://carefree-charm-production-fbffa408.up.railway.app/mcp/dev?toolsets=read,build,employee" \\
+  --header "Authorization: Bearer $KALLOS_API_KEY"
+
+# Available AI tools: list_employees, create_employee, place_dry_run_call, get_lead_transcript`,
+  },
 };
+
+const N8N_NODE_JSON = JSON.stringify(
+  {
+    name: 'KallOS Dispatch Call',
+    type: 'n8n-nodes-base.httpRequest',
+    typeVersion: 4.2,
+    parameters: {
+      method: 'POST',
+      url: 'https://carefree-charm-production-fbffa408.up.railway.app/api/v1/calls',
+      sendHeaders: true,
+      headerParameters: {
+        parameters: [
+          { name: 'Authorization', value: 'Bearer {{$env.KALLOS_API_KEY}}' },
+          { name: 'Idempotency-Key', value: '={{$json.leadId}}' },
+        ],
+      },
+      sendBody: true,
+      specifyBody: 'json',
+      jsonBody:
+        '={ "to": $json.phone, "language": "hinglish", "voiceProvider": "sarvam", "dry_run": true }',
+    },
+  },
+  null,
+  2
+);
 
 export function ApiShowcase({ onOpenConsole }: { onOpenConsole: () => void }) {
   const [activeTab, setActiveTab] = useState<SdkTab>('curl');
   const [copied, setCopied] = useState(false);
+  const [copiedN8n, setCopiedN8n] = useState(false);
 
   const snippet = CODE_SNIPPETS[activeTab];
 
@@ -80,6 +120,16 @@ export function ApiShowcase({ onOpenConsole }: { onOpenConsole: () => void }) {
       await navigator.clipboard.writeText(snippet.code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
+  };
+
+  const handleCopyN8n = async () => {
+    try {
+      await navigator.clipboard.writeText(N8N_NODE_JSON);
+      setCopiedN8n(true);
+      window.setTimeout(() => setCopiedN8n(false), 1800);
     } catch {
       // Clipboard API may be unavailable in restricted contexts
     }
@@ -114,8 +164,15 @@ export function ApiShowcase({ onOpenConsole }: { onOpenConsole: () => void }) {
             <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#111113] border border-[#27272A]">
               <Radio className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
               <div>
-                <div className="text-sm font-medium text-[#FAFAFA]">Live WebSocket Telemetry</div>
-                <div className="text-xs text-[#A1A1AA]">Monitor barge-in events, TTFB latency, and active agent state in real time.</div>
+                <div className="text-sm font-medium text-[#FAFAFA]">Live WebSocket Telemetry &amp; Dry-Run Mode</div>
+                <div className="text-xs text-[#A1A1AA]">Validate DND, calling hours &amp; balance with <code className="text-emerald-400">dry_run: true</code> and <code className="text-emerald-400">Idempotency-Key</code> before dialing.</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#111113] border border-[#27272A]">
+              <Workflow className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+              <div>
+                <div className="text-sm font-medium text-[#FAFAFA]">Native MCP, n8n, Make &amp; Zapier</div>
+                <div className="text-xs text-[#A1A1AA]">Connect Claude Code or Cursor via <code className="text-emerald-400">/mcp/dev</code>, or paste directly onto your n8n canvas.</div>
               </div>
             </div>
           </div>
@@ -137,7 +194,7 @@ export function ApiShowcase({ onOpenConsole }: { onOpenConsole: () => void }) {
             {/* Terminal Chrome Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#27272A] bg-[#09090B]">
               <div className="flex items-center gap-1.5">
-                {(['curl', 'node', 'python'] as SdkTab[]).map((tab) => {
+                {(['curl', 'node', 'python', 'mcp'] as SdkTab[]).map((tab) => {
                   const isActive = activeTab === tab;
                   return (
                     <button
@@ -159,10 +216,28 @@ export function ApiShowcase({ onOpenConsole }: { onOpenConsole: () => void }) {
                 })}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <span className="hidden sm:inline-block text-[11px] font-mono-code text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
                   {snippet.endpoint}
                 </span>
+                <button
+                  type="button"
+                  onClick={handleCopyN8n}
+                  aria-label="Copy as n8n node"
+                  className="tactile-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#27272A] bg-[#111113] text-xs font-mono-code text-[#A1A1AA] hover:text-[#FAFAFA] hover:border-emerald-500/40"
+                >
+                  {copiedN8n ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-400">n8n Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Workflow className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Copy n8n</span>
+                    </>
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={handleCopy}

@@ -3,7 +3,8 @@ import {
   ArrowRight, Check, Play, Pause, ShieldCheck, Sparkles, Sliders, 
   CheckCircle2, Zap, PhoneCall, PhoneOff, Volume2, MessageSquare, 
   Bot, User, Megaphone, X, Building, Car, CreditCard, Stethoscope, ShoppingBag,
-  Globe, RefreshCw, Clock, Lock, Server, Headphones
+  Globe, RefreshCw, Clock, Lock, Server, Headphones, Mic, MicOff, Cpu,
+  GraduationCap, Gem, Utensils, Plane, Sun, Briefcase, Truck, Hammer, Scissors
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
@@ -48,11 +49,81 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
   const [activeMode, setActiveMode] = useState<'inbound' | 'bulk' | 'receptionist'>('inbound');
   const landingRootRef = useRef<HTMLDivElement | null>(null);
 
-  // Hero Employee Generator State (Outpero-style Hero Stage)
+  // Hero Employee Generator State (Outpero-style Hero Stage + KallOS Engine Core)
   const [heroPrompt, setHeroPrompt] = useState(
     'Qualify property buyers interested in 3BHK luxury apartments, explain ₹1.35 Cr pricing, and book a physical site visit for Saturday 11:30 AM.'
   );
   const [heroDialect, setHeroDialect] = useState<'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada'>('hinglish');
+  const [naturalSpoken, setNaturalSpoken] = useState(true);
+  const [isListeningMic, setIsListeningMic] = useState(false);
+  const [micStatus, setMicStatus] = useState<string | null>(null);
+
+  const VOICE_ROSTER: Record<
+    'hinglish' | 'telugu' | 'hindi' | 'tamil' | 'kannada',
+    { voiceName: string; engine: string; placeholder: string }
+  > = {
+    hinglish: {
+      voiceName: 'Priya · Metro Hinglish (bulbul:v3)',
+      engine: 'Sarvam Neural + GPT-4o Realtime Failover',
+      placeholder: 'Ring each new 3BHK lead in <18s, explain ₹1.35 Cr pricing in natural Hinglish, and send a WhatsApp site pass...',
+    },
+    telugu: {
+      voiceName: 'Kavya · Native Telugu (bulbul:v3)',
+      engine: 'Sarvam Neural + Sub-420ms Duplex Core',
+      placeholder: 'Call Hyderabad gated-community enquiries in natural Telugu, confirm 2BHK interest, and book a weekend visit...',
+    },
+    hindi: {
+      voiceName: 'Vikram · Urban Hindi (bulbul:v3)',
+      engine: 'Sarvam Neural + TRAI DLT Verified Trunk',
+      placeholder: 'Call pre-approved SME loan leads in polite Hindi, share 10.75% rate, and send digital KYC checklist on WhatsApp...',
+    },
+    tamil: {
+      voiceName: 'Ananya · Chennai Tamil (bulbul:v3)',
+      engine: 'Sarvam Neural + Acoustic Barge-In Engine',
+      placeholder: 'Call EV SUV test-drive enquiries in fluent Tamil, answer battery range questions, and lock Sunday 11 AM slot...',
+    },
+    kannada: {
+      voiceName: 'Sneha · Bengaluru Kannada (bulbul:v3)',
+      engine: 'Sarvam Neural + Smart Follow-Up Memory',
+      placeholder: 'Confirm clinic specialist appointments in warm Kannada 24h prior and send Google Maps pin to WhatsApp...',
+    },
+  };
+
+  const handleVoiceDictation = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setMicStatus('Voice dictation requires Chrome/Edge; you can type or pick any of the 14 templates below.');
+      return;
+    }
+    if (isListeningMic) {
+      setIsListeningMic(false);
+      return;
+    }
+    setMicStatus('Listening... speak what your AI employee should do');
+    setIsListeningMic(true);
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = heroDialect === 'hindi' ? 'hi-IN' : 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) {
+          setHeroPrompt(transcript);
+          setMicStatus('Voice brief captured.');
+        }
+        setIsListeningMic(false);
+      };
+      recognition.onerror = () => {
+        setMicStatus('Could not capture audio. Check mic permission or type your brief.');
+        setIsListeningMic(false);
+      };
+      recognition.onend = () => setIsListeningMic(false);
+      recognition.start();
+    } catch {
+      setIsListeningMic(false);
+    }
+  };
 
   // Interactive Live Call Demo Modal State
   const [isDemoCallOpen, setIsDemoCallOpen] = useState(false);
@@ -273,32 +344,77 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
     }, 350);
   };
 
-  // Quick Prompt Chips
+  // Quick Prompt Chips (14 Vertical Templates)
   const promptPresets = [
     {
-      label: "Real Estate (3BHK)",
+      label: "Real Estate",
       icon: Building,
       prompt: "Qualify property buyers interested in 3BHK luxury apartments, explain ₹1.35 Cr pricing, and book a physical site visit for Saturday 11:30 AM."
     },
     {
-      label: "BFSI SME Loan",
+      label: "BFSI & Loans",
       icon: CreditCard,
       prompt: "Call business owners who submitted loan enquiries, confirm 10.75% interest rates, and dispatch instant KYC digital checklist to WhatsApp."
     },
     {
-      label: "Automobile EV Drive",
+      label: "Coaching & EdTech",
+      icon: GraduationCap,
+      prompt: "Call admission enquiries within 18 seconds, qualify target exam batch, book a free demo class, and send fee structure on WhatsApp."
+    },
+    {
+      label: "Hospital & Clinic",
+      icon: Stethoscope,
+      prompt: "Call patients 24 hours prior to specialist consultations, confirm attendance, and send clinic Google Maps location pin."
+    },
+    {
+      label: "Auto Dealership",
       icon: Car,
       prompt: "Call prospective EV SUV buyers, answer range & battery warranty questions, and reserve a test-drive slot for Sunday 11:00 AM."
     },
     {
-      label: "E-Commerce COD Confirm",
-      icon: ShoppingBag,
-      prompt: "Verify delivery address for Cash-on-Delivery orders over ₹2,500, confirm recipient availability, and reduce RTO return rate."
+      label: "Interiors & Build",
+      icon: Hammer,
+      prompt: "Call flat owners seeking modular kitchen & interior quotes, confirm possession date, and schedule a free site measurement."
     },
     {
-      label: "Healthcare Clinic",
-      icon: Stethoscope,
-      prompt: "Call patients 24 hours prior to specialist consultations, confirm attendance, and send clinic Google Maps location pin."
+      label: "Local Services",
+      icon: Scissors,
+      prompt: "Call salon, gym, and appliance repair leads to confirm booking slots, membership renewals, and technician arrival windows."
+    },
+    {
+      label: "Jewellery & Fashion",
+      icon: Gem,
+      prompt: "Notify VIP buyers about new bridal collections, ready custom orders, and festive preview appointments."
+    },
+    {
+      label: "Hotels & Dining",
+      icon: Utensils,
+      prompt: "Confirm table reservations, banquet hall enquiries, and post-stay guest feedback calls automatically."
+    },
+    {
+      label: "Travel & Tours",
+      icon: Plane,
+      prompt: "Follow up on holiday package enquiries, confirm travel dates & group size, and dispatch itinerary PDFs via WhatsApp."
+    },
+    {
+      label: "Solar & Home",
+      icon: Sun,
+      prompt: "Qualify rooftop solar leads on monthly electricity bill, explain PM Surya Ghar subsidy, and book a site survey."
+    },
+    {
+      label: "Recruitment",
+      icon: Briefcase,
+      prompt: "Screen inbound job applicants on notice period, expected CTC, and availability, then schedule recruiter interviews."
+    },
+    {
+      label: "Wholesale & B2B",
+      icon: Truck,
+      prompt: "Call retail dealers for weekly restock orders, pending invoice reminders, and new distributor schemes."
+    },
+    {
+      label: "E-Commerce COD",
+      icon: ShoppingBag,
+      prompt: "Verify delivery address for Cash-on-Delivery orders over ₹2,500, confirm recipient availability, and reduce RTO return rate."
     }
   ];
 
@@ -495,28 +611,65 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
             </div>
           </div>
 
-          {/* Interactive Prompt Textarea */}
+          {/* Interactive Prompt Textarea + Voice Engine Core Controls */}
           <div className="space-y-3">
-            <textarea
-              rows={3}
-              value={heroPrompt}
-              onChange={(e) => setHeroPrompt(e.target.value)}
-              placeholder="e.g. Call leads within 30 seconds, qualify for 3BHK apartments, answer questions on parking and amenities, and book Saturday site visits..."
-              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl p-4 text-sm text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B] transition resize-none font-sans leading-relaxed"
-            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code">
+              <div className="inline-flex items-center gap-2 text-[#A1A1AA]">
+                <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Voice &amp; Engine Core: <strong className="text-[#FAFAFA]">{VOICE_ROSTER[heroDialect].voiceName}</strong></span>
+                <span className="hidden md:inline text-[#71717A]">· {VOICE_ROSTER[heroDialect].engine}</span>
+              </div>
 
-            {/* Preset Industry Chips */}
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[#A1A1AA] hover:text-[#FAFAFA] select-none">
+                <input
+                  type="checkbox"
+                  checked={naturalSpoken}
+                  onChange={(e) => setNaturalSpoken(e.target.checked)}
+                  className="accent-emerald-500 rounded"
+                />
+                <span>Natural spoken cadence</span>
+              </label>
+            </div>
+
+            <div className="relative">
+              <textarea
+                rows={3}
+                value={heroPrompt}
+                onChange={(e) => setHeroPrompt(e.target.value)}
+                placeholder={VOICE_ROSTER[heroDialect].placeholder}
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl p-4 pr-36 text-sm text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#52525B] transition resize-none font-sans leading-relaxed"
+              />
+              <button
+                type="button"
+                onClick={handleVoiceDictation}
+                title="Describe it by voice"
+                className={`tactile-btn absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-mono-code ${
+                  isListeningMic
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300 animate-pulse'
+                    : 'bg-[#111113] border-[#27272A] text-[#A1A1AA] hover:text-[#FAFAFA] hover:border-zinc-500'
+                }`}
+              >
+                {isListeningMic ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-emerald-400" />}
+                <span>{isListeningMic ? 'Listening...' : 'Describe by voice'}</span>
+              </button>
+            </div>
+
+            {micStatus && (
+              <div className="text-[11px] font-mono-code text-emerald-400">{micStatus}</div>
+            )}
+
+            {/* 14 Vertical Templates */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">Industry Presets:</span>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">14 Vertical Templates:</span>
               {promptPresets.map((preset, idx) => {
                 const Icon = preset.icon;
                 return (
                   <button
                     key={idx}
                     onClick={() => setHeroPrompt(preset.prompt)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA] transition font-mono"
+                    className="tactile-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA] transition font-mono"
                   >
-                    <Icon className="w-3 h-3 text-[#FAFAFA]" />
+                    <Icon className="w-3 h-3 text-emerald-400" />
                     <span>{preset.label}</span>
                   </button>
                 );
@@ -768,9 +921,9 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
             },
             {
               icon: RefreshCw,
-              tag: 'RETRY ENGINE',
-              title: 'Auto-retries & DND Scrub',
-              desc: 'Smart TRAI-window retry scheduling automatically skips DND numbers and re-dials busy leads.',
+              tag: 'RETRY & HOURS',
+              title: 'Smart Follow-ups & DND',
+              desc: 'Remembers returning callers, books requested callbacks automatically, and enforces TRAI windows (Bulk 9 AM–9 PM · Instant 6 AM–10 PM).',
               stat: '99.4% Compliance',
             },
             {
@@ -971,7 +1124,9 @@ export const MarketingLanding: React.FC<MarketingLandingProps> = ({ onOpenConsol
         <div className="text-center space-y-2">
           <div className="text-xs uppercase tracking-wider text-[#A1A1AA] font-mono font-bold">Transparent Unit Rates</div>
           <h2 className="text-3xl font-extrabold tracking-tight font-heading text-[#FAFAFA]">Pay-Per-Connected-Minute Billing</h2>
-          <p className="text-xs sm:text-sm text-[#A1A1AA] font-sans">No monthly seat licenses. You only pay for connected talk time.</p>
+          <p className="text-xs sm:text-sm text-[#A1A1AA] font-sans">
+            No monthly seat licenses. Billed in 30-second blocks on connected talk time only — ₹0 for ringing, busy, or unanswered calls.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

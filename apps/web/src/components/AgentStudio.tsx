@@ -14,6 +14,8 @@ interface Agent {
   first_message: string;
   voice_id: string;
   speed: number;
+  natural_spoken?: boolean;
+  smart_followups?: boolean;
 }
 
 export const AgentStudio: React.FC = () => {
@@ -368,6 +370,44 @@ export const AgentStudio: React.FC = () => {
                 <option value="sarvam_kavya_telugu">Sarvam · Kavya (Telugu)</option>
                 <option value="elevenlabs_priya">ElevenLabs · Priya (Studio HQ)</option>
               </select>
+            </div>
+          </div>
+
+          {/* Engine Core & Smart Follow-Ups Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0C1120] border border-white/[0.08] text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={selectedAgent.natural_spoken ?? true}
+                  onChange={(e) => setSelectedAgent({ ...selectedAgent, natural_spoken: e.target.checked })}
+                  className="accent-cyan-400 rounded"
+                />
+                <span>Natural spoken cadence</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={selectedAgent.smart_followups ?? true}
+                  onChange={(e) => setSelectedAgent({ ...selectedAgent, smart_followups: e.target.checked })}
+                  className="accent-emerald-400 rounded"
+                />
+                <span>Smart follow-ups (Caller memory + Callbacks)</span>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+                {selectedAgent.mode === 'bulk_campaign'
+                  ? 'Hours: 9 AM–9 PM IST'
+                  : selectedAgent.mode === 'instant_lead'
+                  ? 'Hours: 6 AM–10 PM IST'
+                  : '24/7 Inbound Active'}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+                Failover: Active
+              </span>
             </div>
           </div>
 
