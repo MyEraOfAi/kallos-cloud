@@ -114,13 +114,13 @@ export const CampaignsManager = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Bulk Outbound Campaigns
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               High-Concurrency Engine
             </span>
           </div>
@@ -132,7 +132,7 @@ export const CampaignsManager = () => {
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => fetchCampaigns(statusFilter)}
-            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-white/[0.08] transition"
+            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-[#27272A] transition"
             title="Refresh Campaigns"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -141,7 +141,7 @@ export const CampaignsManager = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 text-xs font-bold shadow-lg shadow-cyan-500/20 hover:opacity-95 transition font-heading"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] text-xs font-bold  hover:opacity-95 transition font-display"
           >
             <Plus className="w-4 h-4" />
             <span>New Bulk Campaign</span>
@@ -158,10 +158,10 @@ export const CampaignsManager = () => {
 
       {/* Top Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-[#090D18] border border-white/[0.06] space-y-1">
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
             <span>Total Contacts Dialed</span>
-            <Megaphone className="w-4 h-4 text-cyan-400" />
+            <Megaphone className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl font-extrabold text-white font-mono">{totalDialed.toLocaleString()}</div>
           <div className="text-[11px] text-emerald-400 font-mono flex items-center gap-1">
@@ -169,16 +169,16 @@ export const CampaignsManager = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090D18] border border-white/[0.06] space-y-1">
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
             <span>Active Parallel Trunks</span>
-            <BarChart3 className="w-4 h-4 text-cyan-400" />
+            <BarChart3 className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-extrabold text-cyan-300 font-mono">{activeTrunks} Channels</div>
+          <div className="text-2xl font-extrabold text-emerald-300 font-mono">{activeTrunks} Channels</div>
           <div className="text-[11px] text-slate-400 font-mono">Max capability: 200 concurrent</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090D18] border border-white/[0.06] space-y-1">
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
             <span>Qualified Appointments</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -189,13 +189,13 @@ export const CampaignsManager = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090D18] border border-white/[0.06] space-y-1">
+        <div className="p-4 rounded-2xl bg-[#111113] border border-[#27272A] space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center justify-between">
             <span>TRAI DLT Compliance</span>
-            <ShieldCheck className="w-4 h-4 text-cyan-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl font-extrabold text-white font-mono">Active (100%)</div>
-          <div className="text-[11px] text-cyan-400 font-mono">Auto DNC scrub + 9am-8pm window</div>
+          <div className="text-[11px] text-emerald-400 font-mono">Auto DNC scrub + 9am-8pm window</div>
         </div>
       </div>
 
@@ -208,7 +208,7 @@ export const CampaignsManager = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-[#090D18] border border-white/[0.1] rounded-lg px-2.5 py-1 text-xs text-slate-300 focus:outline-none focus:border-cyan-400"
+              className="bg-[#111113] border border-[#27272A] rounded-lg px-2.5 py-1 text-xs text-slate-300 focus:outline-none focus:border-zinc-500"
             >
               <option value="all">Filter: All</option>
               <option value="running">Running</option>
@@ -220,13 +220,13 @@ export const CampaignsManager = () => {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-[#090D18] border border-white/[0.07] p-10 text-center text-xs text-slate-400 font-mono">
+          <div className="rounded-2xl bg-[#111113] border border-[#27272A] p-10 text-center text-xs text-slate-400 font-mono">
             Loading persisted campaigns from SQLite database...
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="rounded-2xl bg-[#090D18] border border-white/[0.07] p-10 text-center space-y-3">
+          <div className="rounded-2xl bg-[#111113] border border-[#27272A] p-10 text-center space-y-3">
             <Calendar className="w-8 h-8 text-slate-600 mx-auto" />
-            <h4 className="text-sm font-bold text-white font-heading">No Campaigns Configured</h4>
+            <h4 className="text-sm font-bold text-white font-display">No Campaigns Configured</h4>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
               Create your first bulk outbound campaign with automatic DNC scrubbing and carrier concurrency.
             </p>
@@ -239,18 +239,18 @@ export const CampaignsManager = () => {
                 <motion.div
                   key={camp.id}
                   layout
-                  className="p-5 rounded-2xl bg-[#090D18] border border-white/[0.07] hover:border-white/[0.12] transition space-y-4 shadow-xl"
+                  className="p-5 rounded-2xl bg-[#111113] border border-[#27272A] hover:border-[#27272A] transition space-y-4 shadow-xl"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-bold text-base text-white font-heading">{camp.name}</span>
+                        <span className="font-bold text-base text-white font-display">{camp.name}</span>
                         <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full font-bold border ${
                           camp.status === 'running'
                             ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
                             : camp.status === 'paused'
                             ? 'bg-amber-500/10 text-amber-400 border-amber-500/25'
-                            : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25'
+                            : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
                         }`}>
                           {camp.status}
                         </span>
@@ -263,7 +263,7 @@ export const CampaignsManager = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => toggleCampaignStatus(camp)}
-                        className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-white text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition border border-white/[0.08]"
+                        className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-white text-xs font-mono font-semibold inline-flex items-center gap-1.5 transition border border-[#27272A]"
                       >
                         {camp.status === 'running' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                         <span>{camp.status === 'running' ? 'Pause' : 'Activate'}</span>
@@ -285,9 +285,9 @@ export const CampaignsManager = () => {
                       <span className="text-slate-400">
                         Progress: <strong className="text-white">{camp.completedLeads}</strong> / {camp.totalLeads} contacts dialed
                       </span>
-                      <span className="text-cyan-400 font-bold">{progress}%</span>
+                      <span className="text-emerald-400 font-bold">{progress}%</span>
                     </div>
-                    <div className="w-full bg-[#06080F] h-2 rounded-full overflow-hidden border border-white/[0.05]">
+                    <div className="w-full bg-[#09090B] h-2 rounded-full overflow-hidden border border-[#27272A]">
                       <div
                         className="bg-gradient-to-r from-cyan-500 to-teal-400 h-full rounded-full transition-all duration-300"
                         style={{ width: `${progress}%` }}
@@ -296,7 +296,7 @@ export const CampaignsManager = () => {
                   </div>
 
                   {/* Metrics Footer */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-white/[0.05] text-xs font-mono text-slate-400">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#27272A] text-xs font-mono text-slate-400">
                     <div>
                       Concurrency: <strong className="text-white">{camp.concurrency} trunks</strong>
                     </div>
@@ -304,7 +304,7 @@ export const CampaignsManager = () => {
                       Walkthroughs Booked: <strong className="text-emerald-400">{camp.qualifiedLeads}</strong>
                     </div>
                     <div>
-                      TRAI Scrubbing: <strong className="text-cyan-300">{camp.traiCompliant ? 'DLT Verified' : 'Disabled'}</strong>
+                      TRAI Scrubbing: <strong className="text-emerald-300">{camp.traiCompliant ? 'DLT Verified' : 'Disabled'}</strong>
                     </div>
                     <div>
                       Target Window: <strong className="text-slate-200">09:00 - 20:00 IST</strong>
@@ -325,11 +325,11 @@ export const CampaignsManager = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-[#0B0F1C] border border-cyan-500/30 rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl relative"
+              className="w-full max-w-lg bg-[#0B0F1C] border border-emerald-500/30 rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl relative"
             >
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-white font-heading">Configure Bulk Telecalling Campaign</h3>
+                  <h3 className="text-lg font-bold text-white font-display">Configure Bulk Telecalling Campaign</h3>
                   <p className="text-xs text-slate-400 font-mono">TRAI compliant outbound auto-dialer</p>
                 </div>
                 <button
@@ -348,7 +348,7 @@ export const CampaignsManager = () => {
                     placeholder="e.g. Q4 Gated Community Re-Engagement"
                     value={newCampaign.name}
                     onChange={(e) => setNewCampaign({ ...newCampaign, name: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-zinc-500"
                   />
                 </div>
 
@@ -357,7 +357,7 @@ export const CampaignsManager = () => {
                   <select
                     value={newCampaign.agent}
                     onChange={(e) => setNewCampaign({ ...newCampaign, agent: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                   >
                     <option value="Priya (Real Estate Site Closer)">Priya (Metro Hinglish - Site Visit Closer)</option>
                     <option value="Kavya (Luxury Villa Specialist)">Kavya (Native Telugu - Real Estate Specialist)</option>
@@ -368,7 +368,7 @@ export const CampaignsManager = () => {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <label className="text-slate-300 font-semibold">Parallel Trunk Concurrency</label>
-                    <span className="text-cyan-400 font-bold">{newCampaign.concurrency} lines simultaneously</span>
+                    <span className="text-emerald-400 font-bold">{newCampaign.concurrency} lines simultaneously</span>
                   </div>
                   <input
                     type="range"
@@ -382,9 +382,9 @@ export const CampaignsManager = () => {
                   <span className="text-[11px] text-slate-500 block">Dials up to {newCampaign.concurrency * 60} contacts per hour</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 space-y-1.5">
-                  <div className="flex items-center gap-2 text-cyan-300 font-bold">
-                    <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1.5">
+                  <div className="flex items-center gap-2 text-emerald-300 font-bold">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
                     <span>TRAI Compliance & DLT Safe-Calling</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
@@ -393,7 +393,7 @@ export const CampaignsManager = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.07]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#27272A]">
                 <button
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold"
@@ -403,7 +403,7 @@ export const CampaignsManager = () => {
                 <button
                   onClick={handleCreateCampaign}
                   disabled={!newCampaign.name.trim() || isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/25 disabled:opacity-40 font-heading"
+                  className="px-5 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs  disabled:opacity-40 font-display"
                 >
                   {isSubmitting ? 'Saving...' : 'Launch Batch Campaign'}
                 </button>

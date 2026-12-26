@@ -93,13 +93,13 @@ export const AppointmentsCenter: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Calendar & Appointments
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold">
               Timezone-Safe
             </span>
           </div>
@@ -110,7 +110,7 @@ export const AppointmentsCenter: React.FC = () => {
 
         <button
           onClick={loadAll}
-          className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono text-slate-200 inline-flex items-center gap-2"
+          className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#27272A] text-xs font-mono text-slate-200 inline-flex items-center gap-2"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </button>
@@ -124,10 +124,10 @@ export const AppointmentsCenter: React.FC = () => {
       )}
 
       {/* Availability Explorer */}
-      <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] space-y-4">
+      <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
-            <Clock className="w-4 h-4 text-cyan-400" />
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
+            <Clock className="w-4 h-4 text-emerald-400" />
             <span>Availability Intelligence</span>
             {policy && (
               <span className="text-[11px] font-mono text-slate-400 font-normal">
@@ -140,7 +140,7 @@ export const AppointmentsCenter: React.FC = () => {
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="bg-[#06080F] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white"
+              className="bg-[#09090B] border border-[#27272A] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white"
             >
               <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
               <option value="UTC">UTC</option>
@@ -150,7 +150,7 @@ export const AppointmentsCenter: React.FC = () => {
             </select>
             <button
               onClick={handleCheckSlots}
-              className="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs font-heading"
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs font-display"
             >
               Check Open Slots
             </button>
@@ -163,10 +163,10 @@ export const AppointmentsCenter: React.FC = () => {
               <button
                 key={slot.startUtc}
                 onClick={() => setBookingModal(slot)}
-                className="p-2.5 rounded-xl bg-[#06080F] hover:bg-cyan-500/10 border border-white/[0.08] hover:border-cyan-500/40 text-left text-xs font-mono transition"
+                className="p-2.5 rounded-xl bg-[#09090B] hover:bg-emerald-500/10 border border-[#27272A] hover:border-emerald-500/40 text-left text-xs font-mono transition"
               >
                 <div className="text-white font-bold">{slot.startLocal.replace('T', ' ')}</div>
-                <div className="text-[10px] text-cyan-400 flex items-center gap-1 mt-0.5">
+                <div className="text-[10px] text-emerald-400 flex items-center gap-1 mt-0.5">
                   <Plus className="w-3 h-3" /> Book 30m
                 </div>
               </button>
@@ -176,10 +176,10 @@ export const AppointmentsCenter: React.FC = () => {
       </div>
 
       {/* Appointments List */}
-      <div className="rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
-            <Calendar className="w-4 h-4 text-cyan-400" />
+      <div className="rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#27272A] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
+            <Calendar className="w-4 h-4 text-emerald-400" />
             <span>Scheduled Appointments ({appointments.length})</span>
           </div>
           <div className="text-[11px] font-mono text-slate-400">
@@ -199,7 +199,7 @@ export const AppointmentsCenter: React.FC = () => {
               <div key={appt.id} className="p-4 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-white font-bold font-heading text-sm">{appt.title}</span>
+                    <span className="text-white font-bold font-display text-sm">{appt.title}</span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] border ${
                       appt.status === 'confirmed'
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
@@ -241,34 +241,34 @@ export const AppointmentsCenter: React.FC = () => {
       {/* Booking Modal */}
       {bookingModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <form onSubmit={handleBookSlot} className="w-full max-w-md bg-[#090D18] border border-cyan-500/30 rounded-2xl p-6 space-y-4 text-xs font-mono">
-            <h3 className="text-base font-bold text-white font-heading">Confirm Appointment</h3>
+          <form onSubmit={handleBookSlot} className="w-full max-w-md bg-[#111113] border border-emerald-500/30 rounded-2xl p-6 space-y-4 text-xs font-mono">
+            <h3 className="text-base font-bold text-white font-display">Confirm Appointment</h3>
             <div className="text-slate-400">Slot: {bookingModal.startLocal} ({timezone})</div>
             <input
               required
               placeholder="Appointment Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white"
             />
             <input
               required
               placeholder="Customer Name"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white"
             />
             <input
               placeholder="Customer Phone (+91...)"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setBookingModal(null)} className="px-3 py-1.5 text-slate-400">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold">
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold">
                 Book Slot
               </button>
             </div>

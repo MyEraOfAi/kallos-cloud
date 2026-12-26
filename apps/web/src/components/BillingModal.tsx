@@ -63,13 +63,13 @@ export const BillingModal: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Subscription, Usage & Billing
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               Razorpay Verified
             </span>
           </div>
@@ -81,7 +81,7 @@ export const BillingModal: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={loadBilling}
-            className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-mono text-slate-200 inline-flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#27272A] text-xs font-mono text-slate-200 inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
@@ -107,11 +107,11 @@ export const BillingModal: React.FC = () => {
       )}
 
       {!loading && subscription && (
-        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] flex flex-wrap items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-mono text-slate-400">Current Organization Plan</div>
             <div className="flex items-center gap-2.5">
-              <span className="text-xl font-extrabold text-white font-heading">{activePlan?.name || 'Free Sandbox'}</span>
+              <span className="text-xl font-extrabold text-white font-display">{activePlan?.name || 'Free Sandbox'}</span>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase border ${
                 subscription.status === 'active' || subscription.status === 'trialing'
                   ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
@@ -141,9 +141,9 @@ export const BillingModal: React.FC = () => {
 
       {/* Usage Meters */}
       {Object.keys(usageMap).length > 0 && (
-        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
-            <Gauge className="w-4 h-4 text-cyan-400" />
+        <div className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
+            <Gauge className="w-4 h-4 text-emerald-400" />
             <span>Plan Usage & Entitlements</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -152,13 +152,13 @@ export const BillingModal: React.FC = () => {
               .map(([code, u]: any) => {
                 const pct = u.limit > 0 ? Math.min(100, Math.round((u.currentUsage / u.limit) * 100)) : 0;
                 return (
-                  <div key={code} className="p-3.5 rounded-xl bg-[#06080F] border border-white/[0.06] space-y-2 text-xs font-mono">
+                  <div key={code} className="p-3.5 rounded-xl bg-[#09090B] border border-[#27272A] space-y-2 text-xs font-mono">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-300">{code}</span>
                       <span className="text-white font-bold">{u.currentUsage} / {u.limit}</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                      <div className="h-full bg-cyan-400" style={{ width: `${pct}%` }} />
+                      <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -173,14 +173,14 @@ export const BillingModal: React.FC = () => {
           const price = p.prices?.[0];
           const isCurrent = activePlan?.code === p.code;
           return (
-            <div key={p.id} className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] flex flex-col justify-between space-y-4">
+            <div key={p.id} className="p-5 rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] flex flex-col justify-between space-y-4">
               <div className="space-y-2">
-                <div className="text-sm font-bold text-white font-heading">{p.name}</div>
-                <div className="text-2xl font-extrabold text-cyan-300 font-mono">
+                <div className="text-sm font-bold text-white font-display">{p.name}</div>
+                <div className="text-2xl font-extrabold text-emerald-300 font-mono">
                   {price && price.amount_minor > 0 ? `₹${(price.amount_minor / 100).toLocaleString('en-IN')}/mo` : 'Free'}
                 </div>
                 <p className="text-xs text-slate-400">{p.description}</p>
-                <div className="text-[11px] font-mono text-slate-300 space-y-1 pt-2 border-t border-white/[0.06]">
+                <div className="text-[11px] font-mono text-slate-300 space-y-1 pt-2 border-t border-[#27272A]">
                   <div>• {p.entitlements.voice_agents} Voice Agents</div>
                   <div>• {p.entitlements.monthly_call_minutes} Call mins/mo</div>
                   <div>• {p.entitlements.knowledge_base_documents} KB docs</div>
@@ -189,12 +189,12 @@ export const BillingModal: React.FC = () => {
               <button
                 disabled={isCurrent || p.code === 'free'}
                 onClick={() => handleUpgrade(p.code)}
-                className={`w-full py-2 rounded-xl text-xs font-bold font-heading flex items-center justify-center gap-1.5 ${
+                className={`w-full py-2 rounded-xl text-xs font-bold font-display flex items-center justify-center gap-1.5 ${
                   isCurrent
                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 cursor-default'
                     : p.code === 'free'
                       ? 'bg-white/[0.04] text-slate-500 cursor-default'
-                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                 }`}
               >
                 <CreditCard className="w-3.5 h-3.5" />
@@ -206,9 +206,9 @@ export const BillingModal: React.FC = () => {
       </div>
 
       {/* Invoices */}
-      <div className="rounded-2xl bg-[#0A0E1A]/90 border border-white/[0.07] overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-2 text-sm font-bold text-white font-heading">
-          <FileText className="w-4 h-4 text-cyan-400" />
+      <div className="rounded-2xl bg-[#0A0E1A]/90 border border-[#27272A] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#27272A] flex items-center gap-2 text-sm font-bold text-white font-display">
+          <FileText className="w-4 h-4 text-emerald-400" />
           <span>Invoices ({invoices.length})</span>
         </div>
         {invoices.length === 0 ? (

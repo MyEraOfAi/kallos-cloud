@@ -373,13 +373,13 @@ export const LiveCallMonitor: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Live Call Monitor & Dynamic Voice Cockpit
             </h1>
-            <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               <span className={`w-1.5 h-1.5 rounded-full ${isCallActive ? 'bg-emerald-400 animate-ping' : 'bg-slate-400'}`} />
               {isCallActive ? 'Call Live' : 'Ready to Dial'}
             </span>
@@ -400,7 +400,7 @@ export const LiveCallMonitor: React.FC = () => {
 
         {/* Real-time Telemetry Stats */}
         <div className="flex items-center gap-3">
-          <div className="px-3.5 py-2 rounded-2xl bg-[#090D18] border border-white/[0.07] flex items-center gap-3">
+          <div className="px-3.5 py-2 rounded-2xl bg-[#111113] border border-[#27272A] flex items-center gap-3">
             <div className="text-right">
               <div className="text-[10px] text-slate-500 font-mono uppercase">Call Duration</div>
               <div className="text-xs font-mono font-bold text-white tabular-nums">{formatTimer(callDuration)}</div>
@@ -415,8 +415,8 @@ export const LiveCallMonitor: React.FC = () => {
       </div>
 
       {/* Outbound Dialing Setup Bar */}
-      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-4 shadow-xl">
-        <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider">
+      <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-5 space-y-4 shadow-xl">
+        <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold uppercase tracking-wider">
           <Sliders className="w-3.5 h-3.5" />
           <span>Call & Voice Synthesis Configuration</span>
         </div>
@@ -429,7 +429,7 @@ export const LiveCallMonitor: React.FC = () => {
               value={targetName}
               disabled={isCallActive}
               onChange={(e) => setTargetName(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50"
             />
           </div>
 
@@ -440,7 +440,7 @@ export const LiveCallMonitor: React.FC = () => {
               value={targetPhone}
               disabled={isCallActive}
               onChange={(e) => setTargetPhone(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50 font-mono"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50 font-mono"
             />
           </div>
 
@@ -450,7 +450,7 @@ export const LiveCallMonitor: React.FC = () => {
               value={selectedAgentName}
               disabled={isCallActive}
               onChange={(e) => setSelectedAgentName(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50"
             >
               <option value="Priya">Priya (Senior Site Visit Closer)</option>
               <option value="Kavya">Kavya (Luxury Villa Specialist)</option>
@@ -467,7 +467,7 @@ export const LiveCallMonitor: React.FC = () => {
                 voiceAudio.stopAll();
                 setSelectedDialect(e.target.value as any);
               }}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50 font-semibold text-cyan-300"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50 font-semibold text-emerald-300"
             >
               <option value="hinglish">Hinglish (Metro India)</option>
               <option value="telugu">Telugu (Hyderabad / AP)</option>
@@ -483,7 +483,7 @@ export const LiveCallMonitor: React.FC = () => {
               value={selectedProvider}
               disabled={isCallActive}
               onChange={(e) => setSelectedProvider(e.target.value as any)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50"
             >
               <option value="auto">Auto (Sarvam → OpenAI → Fallback)</option>
               <option value="sarvam">Sarvam AI (Bulbul v1)</option>
@@ -506,10 +506,10 @@ export const LiveCallMonitor: React.FC = () => {
       {/* Main Terminal Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Live Transcript Terminal */}
-        <div className="lg:col-span-8 rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden flex flex-col h-[480px] shadow-2xl">
-          <div className="p-4 bg-[#06080F] border-b border-white/[0.07] flex items-center justify-between text-xs font-mono">
+        <div className="lg:col-span-8 rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden flex flex-col h-[480px] shadow-2xl">
+          <div className="p-4 bg-[#09090B] border-b border-[#27272A] flex items-center justify-between text-xs font-mono">
             <div className="flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${isCallActive ? 'bg-cyan-400 animate-pulse' : 'bg-slate-600'}`} />
+              <span className={`w-2 h-2 rounded-full ${isCallActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
               <span className="text-slate-300 font-bold uppercase tracking-wider">
                 {isCallActive ? `Live Dynamic Voice Session • ${activeSessionId.slice(0, 14)}` : 'Terminal Standby'}
               </span>
@@ -529,7 +529,7 @@ export const LiveCallMonitor: React.FC = () => {
                 </span>
               )}
               {isAiSpeaking && !isAudioPaused && (
-                <span className="text-[10px] text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 font-bold animate-pulse">
+                <span className="text-[10px] text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 font-bold animate-pulse">
                   AI Speaking...
                 </span>
               )}
@@ -545,11 +545,11 @@ export const LiveCallMonitor: React.FC = () => {
           <div className="flex-1 p-5 overflow-y-auto space-y-4 font-sans text-xs scrollbar-thin">
             {!isCallActive && transcripts.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
                   <PhoneCall className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white font-heading">Dynamic Voice Call Ready</h4>
+                  <h4 className="text-sm font-bold text-white font-display">Dynamic Voice Call Ready</h4>
                   <p className="text-xs text-slate-400 max-w-sm mt-1">
                     Click "Start Live Audio Call" below. AI replies are dynamically synthesized via the Python Voice Engine and played in real time.
                   </p>
@@ -561,12 +561,12 @@ export const LiveCallMonitor: React.FC = () => {
                   key={idx}
                   className={`p-3.5 rounded-2xl text-xs leading-relaxed max-w-[85%] ${
                     t.role === 'agent'
-                      ? 'bg-[#10162A] text-slate-100 border border-cyan-500/20 rounded-tl-none shadow-sm'
-                      : 'bg-[#06080F] text-slate-200 border border-white/[0.07] rounded-tr-none ml-auto'
+                      ? 'bg-[#10162A] text-slate-100 border border-emerald-500/20 rounded-tl-none shadow-sm'
+                      : 'bg-[#09090B] text-slate-200 border border-[#27272A] rounded-tr-none ml-auto'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
-                    <span className={t.role === 'agent' ? 'text-cyan-400 font-bold' : 'text-slate-400 font-bold'}>
+                    <span className={t.role === 'agent' ? 'text-emerald-400 font-bold' : 'text-slate-400 font-bold'}>
                       {t.role === 'agent' ? `${selectedAgentName} (AI Voice Closer)` : targetName}
                     </span>
                     <span className="tabular-nums">{t.timestamp}</span>
@@ -580,19 +580,19 @@ export const LiveCallMonitor: React.FC = () => {
 
           {/* Active Call Text Input + Playback Controls + Mic Bar */}
           {isCallActive && (
-            <div className="bg-[#06080F] border-t border-white/[0.06] p-3 space-y-2.5">
+            <div className="bg-[#09090B] border-t border-[#27272A] p-3 space-y-2.5">
               <form onSubmit={handleSendManualText} className="flex items-center gap-2">
                 <input
                   type="text"
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   placeholder="Type a prospect response (or speak into mic)..."
-                  className="flex-1 bg-[#090D18] border border-white/[0.1] rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+                  className="flex-1 bg-[#111113] border border-[#27272A] rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-zinc-500 font-mono"
                 />
                 <button
                   type="submit"
                   disabled={!manualInput.trim()}
-                  className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 disabled:opacity-40 transition"
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 disabled:opacity-40 transition"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Send</span>
@@ -602,7 +602,7 @@ export const LiveCallMonitor: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleTogglePauseAudio}
-                      className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/[0.08]"
+                      className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-[#27272A]"
                       title={isAudioPaused ? 'Resume Audio' : 'Pause Audio'}
                     >
                       {isAudioPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
@@ -620,7 +620,7 @@ export const LiveCallMonitor: React.FC = () => {
               </form>
 
               <div className="flex items-center justify-between gap-3 text-xs font-mono">
-                <div className="flex items-center gap-2 text-cyan-400">
+                <div className="flex items-center gap-2 text-emerald-400">
                   <Mic className="w-3.5 h-3.5" />
                   <span>Mic Input:</span>
                 </div>
@@ -640,18 +640,18 @@ export const LiveCallMonitor: React.FC = () => {
 
         {/* Right: Real Estate Copilot & Actions */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-4 shadow-xl">
-            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider">
+          <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-5 space-y-4 shadow-xl">
+            <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Real Estate Playbook</span>
             </div>
 
             <div className="space-y-2 text-xs text-slate-300 font-mono">
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+              <div className="p-3 rounded-xl bg-white/[0.02] border border-[#27272A]">
                 <div className="text-[10px] text-slate-500 uppercase">Target Objective</div>
                 <div className="font-bold text-white mt-0.5">Saturday 11:30 AM Walkthrough</div>
               </div>
-              <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
+              <div className="p-3 rounded-xl bg-white/[0.02] border border-[#27272A]">
                 <div className="text-[10px] text-slate-500 uppercase">Featured Unit</div>
                 <div className="font-bold text-white mt-0.5">3BHK East Corner (₹1.35 Cr)</div>
               </div>
@@ -659,12 +659,12 @@ export const LiveCallMonitor: React.FC = () => {
 
             {/* In-Call Quick Objection Tests */}
             {isCallActive && (
-              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-2 pt-2 border-t border-[#27272A]">
                 <div className="text-[10px] font-mono uppercase text-slate-400">Simulate Prospect Reply:</div>
                 <div className="grid grid-cols-1 gap-2">
                   <button
                     onClick={() => handleUserSpoke('Can you share the pricing and maintenance cost?')}
-                    className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-slate-300 text-left font-mono hover:border-cyan-500/40 transition"
+                    className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#27272A] text-[11px] text-slate-300 text-left font-mono hover:border-emerald-500/40 transition"
                   >
                     "What is the exact price?"
                   </button>
@@ -676,7 +676,7 @@ export const LiveCallMonitor: React.FC = () => {
                   </button>
                   <button
                     onClick={() => handleUserSpoke('I am driving right now, please send details on WhatsApp.')}
-                    className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-slate-300 text-left font-mono hover:border-slate-500 transition"
+                    className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#27272A] text-[11px] text-slate-300 text-left font-mono hover:border-slate-500 transition"
                   >
                     "Busy right now, send on WhatsApp"
                   </button>
@@ -713,7 +713,7 @@ export const LiveCallMonitor: React.FC = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={handleStartCall}
-            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 font-heading"
+            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 via-teal-400 to-cyan-400 text-slate-950  font-display"
           >
             <PhoneCall className="w-4 h-4 fill-slate-950" />
             <span>Start Live Audio Call</span>
@@ -723,7 +723,7 @@ export const LiveCallMonitor: React.FC = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={handleHangUp}
-            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 font-heading"
+            className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 font-display"
           >
             <PhoneOff className="w-4 h-4" />
             <span>Hang Up & Save Call</span>
@@ -734,10 +734,10 @@ export const LiveCallMonitor: React.FC = () => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setIsWhispering(!isWhispering)}
-          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-heading ${
+          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-display ${
             isWhispering
-              ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-lg shadow-cyan-500/25'
-              : 'bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-cyan-500/30'
+              ? 'bg-emerald-500 text-slate-950 border-cyan-400 '
+              : 'bg-[#09090B] hover:bg-[#121828] text-slate-300 border-[#27272A] hover:border-emerald-500/30'
           }`}
         >
           <Mic className="w-4 h-4" />
@@ -748,10 +748,10 @@ export const LiveCallMonitor: React.FC = () => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setIsBargedIn(!isBargedIn)}
-          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-heading ${
+          className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border font-display ${
             isBargedIn
               ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/25 animate-pulse'
-              : 'bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-rose-500/30'
+              : 'bg-[#09090B] hover:bg-[#121828] text-slate-300 border-[#27272A] hover:border-rose-500/30'
           }`}
         >
           <UserCheck className="w-4 h-4" />
@@ -766,7 +766,7 @@ export const LiveCallMonitor: React.FC = () => {
             setIsMuted(next);
             if (next) handleStopAudio();
           }}
-          className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border bg-[#0B0F1A] hover:bg-[#121828] text-slate-300 border-white/[0.07] hover:border-white/[0.15] font-heading"
+          className="py-3.5 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border bg-[#09090B] hover:bg-[#121828] text-slate-300 border-[#27272A] hover:border-[#27272A] font-display"
         >
           {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-slate-400" />}
           <span>{isMuted ? 'Unmute Audio' : 'Mute Audio Feed'}</span>
@@ -777,9 +777,9 @@ export const LiveCallMonitor: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: -5 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-200 text-xs flex items-center gap-2"
+          className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-cyan-200 text-xs flex items-center gap-2"
         >
-          <ShieldAlert className="w-4 h-4 text-cyan-400 shrink-0" />
+          <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
             <strong>Whisper Coach Mode:</strong> Your microphone input is routed exclusively to the agent's internal reasoning loop. The customer cannot hear your voice.
           </span>

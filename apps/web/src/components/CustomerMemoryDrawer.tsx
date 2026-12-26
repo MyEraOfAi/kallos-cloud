@@ -74,14 +74,14 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
-      <div className="w-full max-w-2xl bg-[#090D18] border-l border-white/[0.08] h-full overflow-y-auto p-6 space-y-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+      <div className="w-full max-w-2xl bg-[#111113] border-l border-[#27272A] h-full overflow-y-auto p-6 space-y-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
-              <Brain className="w-5 h-5 text-cyan-400" />
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+              <Brain className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white font-heading">Customer Memory & Intelligence</h3>
+              <h3 className="text-lg font-bold text-white font-display">Customer Memory & Intelligence</h3>
               <p className="text-xs text-slate-400 font-mono">
                 {profile?.customer?.display_name || displayName || 'Caller'} • {profile?.customer?.primary_contact_reference || phone || 'No contact'}
               </p>
@@ -99,10 +99,10 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
           <>
             {/* Profile & Consent Header */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-[#06080F] border border-white/[0.06] space-y-1.5 text-xs font-mono">
+              <div className="p-4 rounded-2xl bg-[#09090B] border border-[#27272A] space-y-1.5 text-xs font-mono">
                 <div className="text-slate-400">Identity Status</div>
                 <div className="flex items-center gap-2 text-white font-bold">
-                  <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <span>{profile.customer.identity_status}</span>
                 </div>
                 <div className="text-[11px] text-slate-500">
@@ -110,7 +110,7 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#06080F] border border-white/[0.06] space-y-2 text-xs font-mono">
+              <div className="p-4 rounded-2xl bg-[#09090B] border border-[#27272A] space-y-2 text-xs font-mono">
                 <div className="text-slate-400">Persistent Memory Consent</div>
                 <div className="flex items-center justify-between">
                   <span className={isMemoryConsented ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
@@ -137,18 +137,18 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
 
             {/* Pending Follow-up Actions */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-heading flex items-center gap-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-display flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5 text-amber-400" />
                 Follow-Up Intelligence ({profile.actions?.length || 0})
               </h4>
               {profile.actions?.length === 0 ? (
-                <div className="text-xs font-mono text-slate-500 bg-[#06080F] rounded-xl p-3 border border-white/[0.05]">
+                <div className="text-xs font-mono text-slate-500 bg-[#09090B] rounded-xl p-3 border border-[#27272A]">
                   No pending or past follow-up commitments recorded.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {profile.actions.map((act: any) => (
-                    <div key={act.id} className="p-3 rounded-xl bg-[#06080F] border border-white/[0.06] flex items-center justify-between gap-3 text-xs font-mono">
+                    <div key={act.id} className="p-3 rounded-xl bg-[#09090B] border border-[#27272A] flex items-center justify-between gap-3 text-xs font-mono">
                       <div>
                         <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 text-[10px] mr-2">
                           {act.action_type}
@@ -175,21 +175,21 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
 
             {/* Semantic Memory Records */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-heading flex items-center gap-2">
-                <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-display flex items-center gap-2">
+                <ShieldAlert className="w-3.5 h-3.5 text-emerald-400" />
                 Verified Semantic Memories ({profile.memories?.length || 0})
               </h4>
               {profile.memories?.length === 0 ? (
-                <div className="text-xs font-mono text-slate-500 bg-[#06080F] rounded-xl p-3 border border-white/[0.05]">
+                <div className="text-xs font-mono text-slate-500 bg-[#09090B] rounded-xl p-3 border border-[#27272A]">
                   No semantic memories stored yet.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {profile.memories.map((mem: any) => (
-                    <div key={mem.id} className="p-3.5 rounded-xl bg-[#06080F] border border-white/[0.06] space-y-2 text-xs font-mono">
+                    <div key={mem.id} className="p-3.5 rounded-xl bg-[#09090B] border border-[#27272A] space-y-2 text-xs font-mono">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[10px]">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-[10px]">
                             {mem.memory_type}
                           </span>
                           <span className={`px-2 py-0.5 rounded text-[10px] border ${
@@ -209,7 +209,7 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
                           </button>
                           <button
                             onClick={() => { setEditingMemoryId(mem.id); setEditDraft(mem.memory_content); }}
-                            className="p-1 rounded hover:bg-white/[0.08] text-slate-400 hover:text-cyan-300"
+                            className="p-1 rounded hover:bg-white/[0.08] text-slate-400 hover:text-emerald-300"
                             title="Correct memory"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -229,9 +229,9 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
                           <input
                             value={editDraft}
                             onChange={(e) => setEditDraft(e.target.value)}
-                            className="flex-1 bg-[#090D18] border border-cyan-500/40 rounded-lg px-2.5 py-1.5 text-white text-xs"
+                            className="flex-1 bg-[#111113] border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-white text-xs"
                           />
-                          <button onClick={() => handleSaveEdit(mem.id)} className="px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">
+                          <button onClick={() => handleSaveEdit(mem.id)} className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">
                             Save
                           </button>
                         </div>
@@ -240,7 +240,7 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
                       )}
 
                       {expandedEvidenceId === mem.id && (
-                        <div className="p-2.5 rounded-lg bg-[#090D18] border border-white/[0.05] text-[11px] text-slate-400">
+                        <div className="p-2.5 rounded-lg bg-[#111113] border border-[#27272A] text-[11px] text-slate-400">
                           Source Quote: "{mem.source_reference}" • Confidence: {Math.round(mem.confidence * 100)}%
                         </div>
                       )}
@@ -252,18 +252,18 @@ export const CustomerMemoryDrawer: React.FC<CustomerMemoryDrawerProps> = ({
 
             {/* Episodic Conversation Timeline */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-heading flex items-center gap-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 font-display flex items-center gap-2">
                 <FileText className="w-3.5 h-3.5 text-indigo-400" />
                 Conversation Timeline ({profile.summaries?.length || 0})
               </h4>
               {profile.summaries?.length === 0 ? (
-                <div className="text-xs font-mono text-slate-500 bg-[#06080F] rounded-xl p-3 border border-white/[0.05]">
+                <div className="text-xs font-mono text-slate-500 bg-[#09090B] rounded-xl p-3 border border-[#27272A]">
                   No completed call summaries yet.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {profile.summaries.map((s: any) => (
-                    <div key={s.id} className="p-3 rounded-xl bg-[#06080F] border border-white/[0.06] text-xs font-mono space-y-1">
+                    <div key={s.id} className="p-3 rounded-xl bg-[#09090B] border border-[#27272A] text-xs font-mono space-y-1">
                       <div className="flex items-center justify-between text-[11px] text-slate-400">
                         <span>Outcome: <strong className="text-slate-200">{s.call_outcome || 'completed'}</strong></span>
                         <span>{new Date(s.created_at).toLocaleString()}</span>

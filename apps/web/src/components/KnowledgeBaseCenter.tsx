@@ -165,13 +165,13 @@ export const KnowledgeBaseCenter: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Knowledge Base & Hybrid RAG
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold">
               SQLite FTS5 + Vector RRF
             </span>
           </div>
@@ -182,7 +182,7 @@ export const KnowledgeBaseCenter: React.FC = () => {
 
         <button
           onClick={() => loadKbs()}
-          className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-white/[0.08] transition"
+          className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-[#27272A] transition"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -198,9 +198,9 @@ export const KnowledgeBaseCenter: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: KB List & Create */}
         <div className="lg:col-span-4 space-y-4">
-          <form onSubmit={handleCreateKb} className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-3 text-xs font-mono">
-            <div className="font-bold text-white font-heading text-sm flex items-center gap-2">
-              <Database className="w-4 h-4 text-cyan-400" />
+          <form onSubmit={handleCreateKb} className="rounded-3xl bg-[#111113] border border-[#27272A] p-5 space-y-3 text-xs font-mono">
+            <div className="font-bold text-white font-display text-sm flex items-center gap-2">
+              <Database className="w-4 h-4 text-emerald-400" />
               <span>Create Knowledge Base</span>
             </div>
             <input
@@ -209,27 +209,27 @@ export const KnowledgeBaseCenter: React.FC = () => {
               value={newKbName}
               onChange={(e) => setNewKbName(e.target.value)}
               placeholder="e.g. Horizon 3BHK Pricing & FAQs"
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500"
             />
             <input
               type="text"
               value={newKbDesc}
               onChange={(e) => setNewKbDesc(e.target.value)}
               placeholder="Short description (optional)"
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500"
             />
             <button
               type="submit"
               disabled={isBusy || !newKbName.trim()}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 font-heading"
+              className="w-full py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 font-display"
             >
               <Plus className="w-4 h-4" />
               <span>Create Knowledge Base</span>
             </button>
           </form>
 
-          <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden">
-            <div className="p-4 bg-[#06080F] border-b border-white/[0.07] text-xs font-mono text-slate-400">
+          <div className="rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden">
+            <div className="p-4 bg-[#09090B] border-b border-[#27272A] text-xs font-mono text-slate-400">
               Organization Knowledge Bases ({kbs.length})
             </div>
             {kbs.length === 0 ? (
@@ -243,11 +243,11 @@ export const KnowledgeBaseCenter: React.FC = () => {
                     key={kb.id}
                     onClick={() => setSelectedKb(kb)}
                     className={`p-4 cursor-pointer transition flex items-center justify-between ${
-                      selectedKb?.id === kb.id ? 'bg-cyan-500/[0.08] border-l-2 border-cyan-400' : 'hover:bg-white/[0.02]'
+                      selectedKb?.id === kb.id ? 'bg-emerald-500/[0.08] border-l-2 border-cyan-400' : 'hover:bg-white/[0.02]'
                     }`}
                   >
                     <div>
-                      <div className="font-bold text-white text-xs font-heading">{kb.name}</div>
+                      <div className="font-bold text-white text-xs font-display">{kb.name}</div>
                       <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                         {kb.source_count || 0} sources • {kb.embedding_model}
                       </div>
@@ -273,18 +273,18 @@ export const KnowledgeBaseCenter: React.FC = () => {
         {/* Right: Active KB Sources, Ingestion & Hybrid Search */}
         <div className="lg:col-span-8 space-y-5">
           {!selectedKb ? (
-            <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-12 text-center space-y-2">
-              <BookOpen className="w-8 h-8 text-cyan-400 mx-auto" />
-              <h3 className="text-sm font-bold text-white font-heading">Select or Create a Knowledge Base</h3>
+            <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-12 text-center space-y-2">
+              <BookOpen className="w-8 h-8 text-emerald-400 mx-auto" />
+              <h3 className="text-sm font-bold text-white font-display">Select or Create a Knowledge Base</h3>
               <p className="text-xs text-slate-400">Upload documents, URLs, or FAQs to ground your AI voice agents.</p>
             </div>
           ) : (
             <>
               {/* Ingestion Controls */}
-              <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-4">
+              <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold text-white font-heading">{selectedKb.name}</h3>
+                    <h3 className="text-base font-bold text-white font-display">{selectedKb.name}</h3>
                     <p className="text-[11px] font-mono text-slate-400">
                       Supported files: PDF, DOCX, TXT, MD, CSV (max 5 MB) • SSRF-protected URL import
                     </p>
@@ -299,7 +299,7 @@ export const KnowledgeBaseCenter: React.FC = () => {
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isBusy}
-                    className="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold inline-flex items-center gap-2 font-heading"
+                    className="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold inline-flex items-center gap-2 font-display"
                   >
                     <UploadCloud className="w-4 h-4" />
                     <span>{isBusy ? 'Indexing...' : 'Upload Document'}</span>
@@ -315,7 +315,7 @@ export const KnowledgeBaseCenter: React.FC = () => {
                       value={urlInput}
                       onChange={(e) => setUrlInput(e.target.value)}
                       placeholder="https://example.com/pricing-faq"
-                      className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#09090B] border border-[#27272A] rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:border-zinc-500"
                     />
                   </div>
                   <button
@@ -328,25 +328,25 @@ export const KnowledgeBaseCenter: React.FC = () => {
                 </form>
 
                 {/* Manual Text / FAQ */}
-                <form onSubmit={handleTextAdd} className="space-y-2 text-xs font-mono pt-2 border-t border-white/[0.06]">
+                <form onSubmit={handleTextAdd} className="space-y-2 text-xs font-mono pt-2 border-t border-[#27272A]">
                   <input
                     type="text"
                     value={textTitle}
                     onChange={(e) => setTextTitle(e.target.value)}
                     placeholder="Manual FAQ / Policy Title (e.g. Booking & Cancellation Policy)"
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500"
                   />
                   <textarea
                     rows={3}
                     value={textContent}
                     onChange={(e) => setTextContent(e.target.value)}
                     placeholder="Paste verified product pricing, FAQs, or policy details..."
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-zinc-500"
                   />
                   <button
                     type="submit"
                     disabled={isBusy || !textTitle.trim() || !textContent.trim()}
-                    className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-cyan-300 font-bold disabled:opacity-40"
+                    className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-emerald-300 font-bold disabled:opacity-40"
                   >
                     + Add Text / FAQ
                   </button>
@@ -354,7 +354,7 @@ export const KnowledgeBaseCenter: React.FC = () => {
               </div>
 
               {/* Hybrid Search Tester */}
-              <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-5 space-y-3">
+              <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-5 space-y-3">
                 <form onSubmit={handleSearch} className="flex gap-2 text-xs font-mono">
                   <div className="relative flex-1">
                     <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -363,12 +363,12 @@ export const KnowledgeBaseCenter: React.FC = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Test hybrid retrieval query (e.g. 3BHK east facing price)..."
-                      className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#09090B] border border-[#27272A] rounded-xl pl-9 pr-3 py-2 text-white focus:outline-none focus:border-zinc-500"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold"
+                    className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold"
                   >
                     Search
                   </button>
@@ -381,8 +381,8 @@ export const KnowledgeBaseCenter: React.FC = () => {
                 )}
 
                 {searchResults.map((r) => (
-                  <div key={r.chunkId} className="p-3 rounded-xl bg-[#06080F] border border-cyan-500/20 text-xs space-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-cyan-400">
+                  <div key={r.chunkId} className="p-3 rounded-xl bg-[#09090B] border border-emerald-500/20 text-xs space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-emerald-400">
                       <span className="font-bold flex items-center gap-1">
                         <Sparkles className="w-3 h-3" /> {r.sourceName} • {r.sectionTitle}
                         {r.pageNumber ? ` (p.${r.pageNumber})` : ''}
@@ -395,8 +395,8 @@ export const KnowledgeBaseCenter: React.FC = () => {
               </div>
 
               {/* Indexed Sources & Jobs */}
-              <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden">
-                <div className="p-4 bg-[#06080F] border-b border-white/[0.07] flex items-center justify-between text-xs font-mono text-slate-400">
+              <div className="rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden">
+                <div className="p-4 bg-[#09090B] border-b border-[#27272A] flex items-center justify-between text-xs font-mono text-slate-400">
                   <span>Indexed Sources ({sources.length})</span>
                   <span>Recent Jobs: {jobs.length}</span>
                 </div>
@@ -407,7 +407,7 @@ export const KnowledgeBaseCenter: React.FC = () => {
                     {sources.map((src) => (
                       <div key={src.id} className="p-4 flex items-center justify-between gap-3 text-xs font-mono">
                         <div className="flex items-center gap-3 min-w-0">
-                          <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
+                          <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
                           <div className="truncate">
                             <div className="font-bold text-white truncate">{src.source_name}</div>
                             <div className="text-[10px] text-slate-400">

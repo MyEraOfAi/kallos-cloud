@@ -201,11 +201,11 @@ export const AgentStudio: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-8 font-sans pb-16">
       {/* Studio Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">Agent Studio</h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">Agent Studio</h1>
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               Voice Intelligence
             </span>
           </div>
@@ -218,7 +218,7 @@ export const AgentStudio: React.FC = () => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setIsHireModalOpen(true)}
-          className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-cyan-500/25 font-heading"
+          className="px-4 py-2.5 rounded-2xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs flex items-center gap-2 transition  font-display"
         >
           <Plus className="w-3.5 h-3.5 text-slate-950" />
           <span>Hire AI Voice Employee</span>
@@ -230,7 +230,7 @@ export const AgentStudio: React.FC = () => {
         <div className="md:col-span-4 space-y-3">
           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between font-mono">
             <span>Configured Agents ({agents.length})</span>
-            <span className="text-cyan-400 font-mono text-[10px]">Ready to Deploy</span>
+            <span className="text-emerald-400 font-mono text-[10px]">Ready to Deploy</span>
           </div>
 
           <div className="space-y-2.5">
@@ -243,21 +243,21 @@ export const AgentStudio: React.FC = () => {
                   onClick={() => setSelectedAgent(agent)}
                   className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#101524] border-cyan-500/50 shadow-lg shadow-cyan-500/10'
-                      : 'bg-[#090D18] border-white/[0.07] hover:border-white/[0.15] hover:bg-[#0E1220]'
+                      ? 'bg-[#18181B] border-emerald-500/50 '
+                      : 'bg-[#111113] border-[#27272A] hover:border-[#27272A] hover:bg-[#18181B]'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-2.5">
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
-                        isSelected ? 'bg-cyan-400 text-slate-950 font-heading' : 'bg-white/[0.06] text-slate-300'
+                        isSelected ? 'bg-emerald-400 text-slate-950 font-display' : 'bg-white/[0.06] text-slate-300'
                       }`}>
                         {agent.name.slice(0, 1)}
                       </div>
-                      <span className="font-bold text-sm text-white font-heading">{agent.name}</span>
+                      <span className="font-bold text-sm text-white font-display">{agent.name}</span>
                     </div>
 
-                    <span className="text-[9px] uppercase font-mono font-semibold px-2 py-0.5 rounded-full bg-white/[0.04] text-cyan-400 border border-cyan-500/20">
+                    <span className="text-[9px] uppercase font-mono font-semibold px-2 py-0.5 rounded-full bg-white/[0.04] text-emerald-400 border border-emerald-500/20">
                       {agent.mode === 'instant_lead' ? '⚡ <18s Lead' : agent.mode.replace('_', ' ')}
                     </span>
                   </div>
@@ -274,11 +274,11 @@ export const AgentStudio: React.FC = () => {
         </div>
 
         {/* Right Column: AI Employee Persona & Instruction Canvas */}
-        <div className="md:col-span-8 rounded-3xl bg-[#090D18] border border-white/[0.07] p-7 space-y-6 shadow-2xl relative">
+        <div className="md:col-span-8 rounded-3xl bg-[#111113] border border-[#27272A] p-7 space-y-6 shadow-2xl relative">
           {/* Header & Save Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-5">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center font-extrabold text-base shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-extrabold text-base shadow-sm">
                 <Bot className="w-6 h-6" />
               </div>
               <div>
@@ -286,14 +286,14 @@ export const AgentStudio: React.FC = () => {
                   type="text"
                   value={selectedAgent.name}
                   onChange={(e) => setSelectedAgent({ ...selectedAgent, name: e.target.value })}
-                  className="bg-transparent font-extrabold text-lg text-white border-b border-transparent hover:border-white/[0.15] focus:border-cyan-400 outline-none transition font-heading"
+                  className="bg-transparent font-extrabold text-lg text-white border-b border-transparent hover:border-[#27272A] focus:border-zinc-500 outline-none transition font-display"
                   placeholder="Agent Name"
                 />
                 <input
                   type="text"
                   value={selectedAgent.role}
                   onChange={(e) => setSelectedAgent({ ...selectedAgent, role: e.target.value })}
-                  className="block text-xs text-slate-400 bg-transparent border-b border-transparent hover:border-white/[0.15] focus:border-cyan-400 outline-none w-full mt-0.5"
+                  className="block text-xs text-slate-400 bg-transparent border-b border-transparent hover:border-[#27272A] focus:border-zinc-500 outline-none w-full mt-0.5"
                   placeholder="Operational Role"
                 />
               </div>
@@ -304,9 +304,9 @@ export const AgentStudio: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleTestVoice}
-                className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/[0.08] text-xs font-semibold flex items-center gap-2 transition"
+                className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-[#27272A] text-xs font-semibold flex items-center gap-2 transition"
               >
-                {isPlayingVoice ? <Volume2 className="w-3.5 h-3.5 text-cyan-400 animate-pulse" /> : <Play className="w-3.5 h-3.5 text-slate-400" />}
+                {isPlayingVoice ? <Volume2 className="w-3.5 h-3.5 text-emerald-400 animate-pulse" /> : <Play className="w-3.5 h-3.5 text-slate-400" />}
                 <span>{isPlayingVoice ? 'Synthesizing...' : 'Test Voice'}</span>
               </motion.button>
 
@@ -314,7 +314,7 @@ export const AgentStudio: React.FC = () => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleSave}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all font-heading"
+                className="px-5 py-2 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs flex items-center gap-1.5  transition-all font-display"
               >
                 {isSaved ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <Save className="w-3.5 h-3.5" />}
                 <span>{isSaved ? 'Agent Deployed!' : 'Save & Publish'}</span>
@@ -331,7 +331,7 @@ export const AgentStudio: React.FC = () => {
               <select
                 value={selectedAgent.mode}
                 onChange={(e: any) => setSelectedAgent({ ...selectedAgent, mode: e.target.value })}
-                className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400 transition"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500 transition"
               >
                 <option value="instant_lead">⚡ Instant Lead Closer (&lt;18s)</option>
                 <option value="bulk_campaign">📣 Bulk Campaign Smart Dialer</option>
@@ -346,7 +346,7 @@ export const AgentStudio: React.FC = () => {
               <select
                 value={selectedAgent.language}
                 onChange={(e) => setSelectedAgent({ ...selectedAgent, language: e.target.value })}
-                className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400 transition"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500 transition"
               >
                 <option value="hinglish">Hinglish (Metro Conversational)</option>
                 <option value="hindi">Hindi (Standard Urban)</option>
@@ -363,7 +363,7 @@ export const AgentStudio: React.FC = () => {
               <select
                 value={selectedAgent.voice_id}
                 onChange={(e) => setSelectedAgent({ ...selectedAgent, voice_id: e.target.value })}
-                className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-cyan-400 transition"
+                className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500 transition"
               >
                 <option value="sarvam_meera_metro">Sarvam · Meera (Female)</option>
                 <option value="sarvam_arun_urban">Sarvam · Arun (Male)</option>
@@ -374,7 +374,7 @@ export const AgentStudio: React.FC = () => {
           </div>
 
           {/* Engine Core & Smart Follow-Ups Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0C1120] border border-white/[0.08] text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#09090B] border border-[#27272A] text-xs font-mono">
             <div className="flex flex-wrap items-center gap-4">
               <label className="inline-flex items-center gap-2 cursor-pointer text-slate-200">
                 <input
@@ -405,7 +405,7 @@ export const AgentStudio: React.FC = () => {
                   ? 'Hours: 6 AM–10 PM IST'
                   : '24/7 Inbound Active'}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
                 Failover: Active
               </span>
             </div>
@@ -420,7 +420,7 @@ export const AgentStudio: React.FC = () => {
               type="text"
               value={selectedAgent.first_message}
               onChange={(e) => setSelectedAgent({ ...selectedAgent, first_message: e.target.value })}
-              className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-cyan-400 transition"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-zinc-500 transition"
               placeholder="Enter opening greeting sentence..."
             />
           </div>
@@ -442,7 +442,7 @@ export const AgentStudio: React.FC = () => {
                       ...selectedAgent,
                       system_prompt: selectedAgent.system_prompt + ` ${v}`
                     })}
-                    className="px-1.5 py-0.5 rounded bg-white/[0.04] hover:bg-cyan-500/15 hover:text-cyan-300 text-slate-400 transition"
+                    className="px-1.5 py-0.5 rounded bg-white/[0.04] hover:bg-emerald-500/15 hover:text-emerald-300 text-slate-400 transition"
                   >
                     {v}
                   </button>
@@ -453,18 +453,18 @@ export const AgentStudio: React.FC = () => {
               rows={5}
               value={selectedAgent.system_prompt}
               onChange={(e) => setSelectedAgent({ ...selectedAgent, system_prompt: e.target.value })}
-              className="w-full bg-[#0C1120] border border-white/[0.08] rounded-xl p-4 text-xs text-slate-200 outline-none focus:border-cyan-400 transition leading-relaxed font-mono"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl p-4 text-xs text-slate-200 outline-none focus:border-zinc-500 transition leading-relaxed font-mono"
               placeholder="Instruct your AI agent how to qualify the prospect, overcome objections, and book site visits..."
             />
           </div>
 
           {/* Attached Knowledge Bases (Hybrid RAG Grounding) */}
-          <div className="pt-4 border-t border-white/[0.06] space-y-2.5">
+          <div className="pt-4 border-t border-[#27272A] space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
                 Attached Knowledge Bases (RAG Grounding)
               </label>
-              <span className="text-[10px] font-mono text-cyan-400">{attachedKbs.length} connected</span>
+              <span className="text-[10px] font-mono text-emerald-400">{attachedKbs.length} connected</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {orgKbs.length === 0 ? (
@@ -489,8 +489,8 @@ export const AgentStudio: React.FC = () => {
                       }}
                       className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition ${
                         isAttached
-                          ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200 font-bold'
-                          : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:text-white'
+                          ? 'bg-emerald-500/15 border-cyan-400 text-cyan-200 font-bold'
+                          : 'bg-white/[0.03] border-[#27272A] text-slate-400 hover:text-white'
                       }`}
                     >
                       {isAttached ? '✓ ' : '+ '}
@@ -512,15 +512,15 @@ export const AgentStudio: React.FC = () => {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-2xl bg-[#0A0E1A] border border-cyan-500/40 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto scrollbar-thin"
+              className="w-full max-w-2xl bg-[#0A0E1A] border border-emerald-500/40 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto scrollbar-thin"
             >
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                     <Bot className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base text-white font-heading">
+                    <h3 className="font-extrabold text-base text-white font-display">
                       Hire a New AI Voice Employee
                     </h3>
                     <p className="text-xs text-slate-400 font-mono">
@@ -539,7 +539,7 @@ export const AgentStudio: React.FC = () => {
               {/* Canned Templates Row */}
               <div className="space-y-2">
                 <label className="text-[11px] font-mono text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Choose Canned Brief Template:
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" /> Choose Canned Brief Template:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {cannedTemplates.map((tpl, i) => (
@@ -554,9 +554,9 @@ export const AgentStudio: React.FC = () => {
                         system_prompt: tpl.prompt,
                         first_message: tpl.firstMessage
                       })}
-                      className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] hover:border-cyan-500/30 text-left transition space-y-1 group"
+                      className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-[#27272A] hover:border-emerald-500/30 text-left transition space-y-1 group"
                     >
-                      <div className="font-bold text-xs text-white group-hover:text-cyan-300 font-heading">
+                      <div className="font-bold text-xs text-white group-hover:text-emerald-300 font-display">
                         {tpl.title}
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono truncate">
@@ -575,7 +575,7 @@ export const AgentStudio: React.FC = () => {
                     type="text"
                     value={hireForm.name}
                     onChange={(e) => setHireForm({ ...hireForm, name: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-zinc-500"
                     placeholder="e.g. Priya, Rahul, Kavya"
                   />
                 </div>
@@ -585,7 +585,7 @@ export const AgentStudio: React.FC = () => {
                   <select
                     value={hireForm.mode}
                     onChange={(e: any) => setHireForm({ ...hireForm, mode: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-zinc-500"
                   >
                     <option value="instant_lead">⚡ Instant Lead Follow-Up (&lt;18s)</option>
                     <option value="bulk_campaign">📣 Bulk Outbound Campaign Dialer</option>
@@ -598,7 +598,7 @@ export const AgentStudio: React.FC = () => {
                   <select
                     value={hireForm.language}
                     onChange={(e) => setHireForm({ ...hireForm, language: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400 capitalize"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-zinc-500 capitalize"
                   >
                     <option value="hinglish">Hinglish (Metro Conversational)</option>
                     <option value="hindi">Hindi (Standard Respectful)</option>
@@ -614,7 +614,7 @@ export const AgentStudio: React.FC = () => {
                     type="text"
                     value={hireForm.role}
                     onChange={(e) => setHireForm({ ...hireForm, role: e.target.value })}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-zinc-500"
                     placeholder="e.g. Real Estate Closer"
                   />
                 </div>
@@ -627,7 +627,7 @@ export const AgentStudio: React.FC = () => {
                   type="text"
                   value={hireForm.first_message}
                   onChange={(e) => setHireForm({ ...hireForm, first_message: e.target.value })}
-                  className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                  className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                 />
               </div>
 
@@ -638,11 +638,11 @@ export const AgentStudio: React.FC = () => {
                   rows={4}
                   value={hireForm.system_prompt}
                   onChange={(e) => setHireForm({ ...hireForm, system_prompt: e.target.value })}
-                  className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl p-3.5 text-white focus:outline-none focus:border-cyan-400 leading-relaxed font-sans"
+                  className="w-full bg-[#09090B] border border-[#27272A] rounded-xl p-3.5 text-white focus:outline-none focus:border-zinc-500 leading-relaxed font-sans"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.08]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#27272A]">
                 <button
                   type="button"
                   onClick={() => setIsHireModalOpen(false)}
@@ -653,7 +653,7 @@ export const AgentStudio: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleHireSubmit}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/25"
+                  className="px-6 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs "
                 >
                   Hire Employee
                 </button>

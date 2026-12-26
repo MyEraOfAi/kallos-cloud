@@ -99,13 +99,13 @@ export const OrganizationCenter: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 font-sans pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Organization & Team RBAC
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold">
               Role: {activeOrg?.role}
             </span>
           </div>
@@ -124,9 +124,9 @@ export const OrganizationCenter: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Current Organization Settings */}
-        <form onSubmit={handleRenameOrg} className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
-            <Building2 className="w-4 h-4 text-cyan-400" />
+        <form onSubmit={handleRenameOrg} className="rounded-3xl bg-[#111113] border border-[#27272A] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
+            <Building2 className="w-4 h-4 text-emerald-400" />
             <span>Active Workspace</span>
           </div>
           <div className="space-y-1.5 text-xs font-mono">
@@ -136,13 +136,13 @@ export const OrganizationCenter: React.FC = () => {
               value={orgName}
               disabled={!canManageOrg}
               onChange={(e) => setOrgName(e.target.value)}
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400 disabled:opacity-50"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500 disabled:opacity-50"
             />
           </div>
           {canManageOrg && (
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400 transition"
+              className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition"
             >
               Save Workspace Name
             </button>
@@ -150,8 +150,8 @@ export const OrganizationCenter: React.FC = () => {
         </form>
 
         {/* Create New Organization */}
-        <form onSubmit={handleCreateNewOrg} className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
+        <form onSubmit={handleCreateNewOrg} className="rounded-3xl bg-[#111113] border border-[#27272A] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
             <Plus className="w-4 h-4 text-teal-400" />
             <span>Create Additional Organization</span>
           </div>
@@ -162,13 +162,13 @@ export const OrganizationCenter: React.FC = () => {
               value={newOrgName}
               onChange={(e) => setNewOrgName(e.target.value)}
               placeholder="e.g. Horizon Realty Hyderabad"
-              className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+              className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
             />
           </div>
           <button
             type="submit"
             disabled={!newOrgName.trim()}
-            className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white font-bold text-xs disabled:opacity-40 transition"
+            className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#27272A] text-white font-bold text-xs disabled:opacity-40 transition"
           >
             Create & Switch Workspace
           </button>
@@ -177,9 +177,9 @@ export const OrganizationCenter: React.FC = () => {
 
       {/* Invite Member */}
       {canManageOrg && (
-        <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-white font-heading">
-            <UserPlus className="w-4 h-4 text-cyan-400" />
+        <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-6 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-white font-display">
+            <UserPlus className="w-4 h-4 text-emerald-400" />
             <span>Invite Team Member</span>
           </div>
           <form onSubmit={handleInvite} className="flex flex-wrap gap-3 text-xs font-mono">
@@ -189,12 +189,12 @@ export const OrganizationCenter: React.FC = () => {
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="teammate@company.in"
-              className="flex-1 min-w-[220px] bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+              className="flex-1 min-w-[220px] bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
             />
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as any)}
-              className="bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+              className="bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
             >
               {activeOrg?.role === 'OWNER' && <option value="ADMIN">ADMIN</option>}
               <option value="OPERATOR">OPERATOR</option>
@@ -202,7 +202,7 @@ export const OrganizationCenter: React.FC = () => {
             </select>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold text-xs font-heading"
+              className="px-5 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs font-display"
             >
               Generate Invite Token
             </button>
@@ -229,10 +229,10 @@ export const OrganizationCenter: React.FC = () => {
       )}
 
       {/* Members List */}
-      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden">
-        <div className="p-4 bg-[#06080F] border-b border-white/[0.07] flex items-center justify-between text-xs font-mono text-slate-400">
+      <div className="rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden">
+        <div className="p-4 bg-[#09090B] border-b border-[#27272A] flex items-center justify-between text-xs font-mono text-slate-400">
           <span className="flex items-center gap-2 font-bold text-white">
-            <Users className="w-4 h-4 text-cyan-400" />
+            <Users className="w-4 h-4 text-emerald-400" />
             Workspace Members ({members.length})
           </span>
           <span className="flex items-center gap-1 text-emerald-400">
@@ -255,7 +255,7 @@ export const OrganizationCenter: React.FC = () => {
                     <select
                       value={m.role}
                       onChange={(e) => handleRoleChange(m.user_id, e.target.value as OrgRole)}
-                      className="bg-[#06080F] border border-white/[0.1] rounded-lg px-2.5 py-1 text-xs text-cyan-300"
+                      className="bg-[#09090B] border border-[#27272A] rounded-lg px-2.5 py-1 text-xs text-emerald-300"
                     >
                       {activeOrg?.role === 'OWNER' && <option value="OWNER">OWNER</option>}
                       <option value="ADMIN">ADMIN</option>
@@ -263,7 +263,7 @@ export const OrganizationCenter: React.FC = () => {
                       <option value="VIEWER">VIEWER</option>
                     </select>
                   ) : (
-                    <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-cyan-300">{m.role}</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-emerald-300">{m.role}</span>
                   )}
 
                   {canManageOrg && (
@@ -282,7 +282,7 @@ export const OrganizationCenter: React.FC = () => {
         )}
 
         {invitations.length > 0 && (
-          <div className="p-4 bg-[#06080F]/60 border-t border-white/[0.06] text-[11px] font-mono text-slate-400">
+          <div className="p-4 bg-[#09090B]/60 border-t border-[#27272A] text-[11px] font-mono text-slate-400">
             Pending / Recent Invitations: {invitations.length}
           </div>
         )}

@@ -168,11 +168,11 @@ export const LeadCenter: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-8 font-sans pb-16">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">Lead Center & Queue</h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">Lead Center & Queue</h1>
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               Real Client Pipeline
             </span>
           </div>
@@ -184,7 +184,7 @@ export const LeadCenter: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => fetchLeads()}
-            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-white/[0.08] transition"
+            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-[#27272A] transition"
             title="Refresh Leads"
           >
             <RefreshCw className="w-4 h-4" />
@@ -213,7 +213,7 @@ export const LeadCenter: React.FC = () => {
             whileTap={{ scale: 0.98 }}
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="px-4 py-2.5 rounded-xl bg-[#0E1526] hover:bg-[#152038] border border-cyan-500/30 text-cyan-300 text-xs font-bold inline-flex items-center gap-2 transition font-heading"
+            className="px-4 py-2.5 rounded-xl bg-[#0E1526] hover:bg-[#152038] border border-emerald-500/30 text-emerald-300 text-xs font-bold inline-flex items-center gap-2 transition font-display"
           >
             <UploadCloud className="w-4 h-4" />
             <span>{isUploading ? 'Importing CSV...' : 'Import CSV'}</span>
@@ -223,7 +223,7 @@ export const LeadCenter: React.FC = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 text-xs font-bold inline-flex items-center gap-2 transition shadow-lg shadow-cyan-500/20 font-heading"
+            className="px-4 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] text-xs font-bold inline-flex items-center gap-2 transition  font-display"
           >
             <Plus className="w-4 h-4" />
             <span>+ Add Client Lead</span>
@@ -232,15 +232,15 @@ export const LeadCenter: React.FC = () => {
       </div>
 
       {/* Speed-to-Lead Live Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-cyan-950/40 via-[#0A1020] to-[#0D1528] border border-cyan-500/20 p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-3xl bg-gradient-to-r from-cyan-950/40 via-[#0A1020] to-[#0D1528] border border-emerald-500/20 p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 shadow-inner">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
             <Zap className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-white font-bold text-sm font-heading">Speed-to-Lead Guarantee</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
+              <span className="text-white font-bold text-sm font-display">Speed-to-Lead Guarantee</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
                 14.2s Average
               </span>
             </div>
@@ -256,7 +256,7 @@ export const LeadCenter: React.FC = () => {
             whileTap={{ scale: 0.98 }}
             onClick={handleDialQueue}
             disabled={isQueueDialing || leads.filter(l => l.status === 'pending').length === 0}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 text-xs font-bold inline-flex items-center gap-2 transition shadow-md shadow-cyan-500/20 disabled:opacity-40 font-heading"
+            className="px-4 py-2 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] text-xs font-bold inline-flex items-center gap-2 transition  disabled:opacity-40 font-display"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>{isQueueDialing ? 'Auto-Dialing Active...' : `Auto-Dial Pending (${leads.filter(l => l.status === 'pending').length})`}</span>
@@ -266,14 +266,14 @@ export const LeadCenter: React.FC = () => {
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-[#090D18] p-1.5 rounded-xl border border-white/[0.07] text-xs">
+        <div className="flex items-center gap-2 bg-[#111113] p-1.5 rounded-xl border border-[#27272A] text-xs">
           {(['all', 'pending', 'meeting_booked', 'called_interested'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setSelectedFilter(tab)}
               className={`px-3 py-1.5 rounded-lg capitalize transition ${
                 selectedFilter === tab
-                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold'
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -288,18 +288,18 @@ export const LeadCenter: React.FC = () => {
       </div>
 
       {/* Leads Table or Empty State */}
-      <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden shadow-2xl">
+      <div className="rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden shadow-2xl">
         {loading ? (
           <div className="py-16 text-center text-slate-400 text-xs font-mono">
             Loading real client leads from embedded database...
           </div>
         ) : filteredLeads.length === 0 ? (
           <div className="py-16 px-6 text-center space-y-4">
-            <div className="w-14 h-14 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
               <FileSpreadsheet className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white font-heading">No Real Leads in Pipeline Yet</h3>
+              <h3 className="text-base font-bold text-white font-display">No Real Leads in Pipeline Yet</h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
                 Your database is clean. Add your first prospective buyer manually or upload a customer CSV file to start automated telecalling.
               </p>
@@ -307,13 +307,13 @@ export const LeadCenter: React.FC = () => {
             <div className="flex justify-center gap-3 pt-2">
               <button
                 onClick={() => setIsAddModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400 transition"
+                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition"
               >
                 + Add First Lead
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 rounded-xl bg-white/[0.05] border border-white/[0.1] text-slate-300 font-bold text-xs hover:bg-white/[0.1] transition"
+                className="px-4 py-2 rounded-xl bg-white/[0.05] border border-[#27272A] text-slate-300 font-bold text-xs hover:bg-white/[0.1] transition"
               >
                 Upload CSV
               </button>
@@ -322,7 +322,7 @@ export const LeadCenter: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#06080F] border-b border-white/[0.07] text-slate-400 uppercase font-mono tracking-wider text-[10px]">
+              <thead className="bg-[#09090B] border-b border-[#27272A] text-slate-400 uppercase font-mono tracking-wider text-[10px]">
                 <tr>
                   <th className="py-4 px-6">Prospect Name</th>
                   <th className="py-4 px-6">Phone & Ingestion Channel</th>
@@ -335,12 +335,12 @@ export const LeadCenter: React.FC = () => {
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-4 px-6">
-                      <div className="font-bold text-white text-sm font-heading">{lead.name}</div>
+                      <div className="font-bold text-white text-sm font-display">{lead.name}</div>
                       <div className="text-[10px] text-slate-500 font-mono mt-0.5">{lead.time}</div>
                     </td>
                     <td className="py-4 px-6 font-mono">
                       <div className="text-slate-200 tabular-nums font-semibold">{lead.phone}</div>
-                      <div className="text-[10px] text-cyan-400/80">{lead.source}</div>
+                      <div className="text-[10px] text-emerald-400/80">{lead.source}</div>
                     </td>
                     <td className="py-4 px-6">
                       <div className="font-medium text-slate-200">{lead.property}</div>
@@ -353,7 +353,7 @@ export const LeadCenter: React.FC = () => {
                         </span>
                       )}
                       {lead.status === 'called_interested' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-semibold">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-semibold">
                           <Clock className="w-3 h-3" /> Warm Followup
                         </span>
                       )}
@@ -372,7 +372,7 @@ export const LeadCenter: React.FC = () => {
                       <div className="inline-flex items-center gap-2">
                         <button
                           onClick={() => setMemoryLead(lead)}
-                          className="px-2.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 font-mono text-[10px] font-bold transition"
+                          className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 font-mono text-[10px] font-bold transition"
                           title="Inspect Customer Memory & Consents"
                         >
                           Memory
@@ -394,7 +394,7 @@ export const LeadCenter: React.FC = () => {
                           whileTap={{ scale: 0.95 }}
                           onClick={() => handleTriggerInstantCall(lead.id)}
                           disabled={callingLeadId === lead.id}
-                          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm font-heading"
+                          className="px-3.5 py-1.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm font-display"
                         >
                           <Phone className="w-3 h-3 fill-slate-950" />
                           <span>{callingLeadId === lead.id ? 'Connecting...' : 'Call with AI'}</span>
@@ -417,11 +417,11 @@ export const LeadCenter: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-[#0B0F1C] border border-cyan-500/30 rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl relative"
+              className="w-full max-w-lg bg-[#0B0F1C] border border-emerald-500/30 rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl relative"
             >
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-white font-heading">+ Ingest Real Estate Client Lead</h3>
+                  <h3 className="text-lg font-bold text-white font-display">+ Ingest Real Estate Client Lead</h3>
                   <p className="text-xs text-slate-400 font-mono">Persists immediately to embedded SQLite database</p>
                 </div>
                 <button
@@ -441,7 +441,7 @@ export const LeadCenter: React.FC = () => {
                     placeholder="e.g. Ramesh Chandra"
                     value={newLeadName}
                     onChange={(e) => setNewLeadName(e.target.value)}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                   />
                 </div>
 
@@ -453,7 +453,7 @@ export const LeadCenter: React.FC = () => {
                     placeholder="+91 98765 43210"
                     value={newLeadPhone}
                     onChange={(e) => setNewLeadPhone(e.target.value)}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400 font-mono"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500 font-mono"
                   />
                 </div>
 
@@ -465,7 +465,7 @@ export const LeadCenter: React.FC = () => {
                       placeholder="e.g. 3BHK East-Facing"
                       value={newLeadProperty}
                       onChange={(e) => setNewLeadProperty(e.target.value)}
-                      className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                     />
                   </div>
                   <div className="space-y-1">
@@ -475,7 +475,7 @@ export const LeadCenter: React.FC = () => {
                       placeholder="e.g. ₹1.25 Cr - ₹1.75 Cr"
                       value={newLeadBudget}
                       onChange={(e) => setNewLeadBudget(e.target.value)}
-                      className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                     />
                   </div>
                 </div>
@@ -485,7 +485,7 @@ export const LeadCenter: React.FC = () => {
                   <select
                     value={newLeadSource}
                     onChange={(e) => setNewLeadSource(e.target.value)}
-                    className="w-full bg-[#06080F] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full bg-[#09090B] border border-[#27272A] rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-zinc-500"
                   >
                     <option value="Direct Meta Ad Campaign">Direct Meta Ad Campaign</option>
                     <option value="99acres Portal Enquiry">99acres Portal Enquiry</option>
@@ -495,7 +495,7 @@ export const LeadCenter: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/[0.08]">
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#27272A]">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
@@ -505,7 +505,7 @@ export const LeadCenter: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 text-slate-950 font-bold hover:opacity-90 transition font-heading"
+                    className="px-5 py-2.5 rounded-xl tactile-btn bg-[#FAFAFA] hover:bg-zinc-200 text-[#09090B] font-bold hover:opacity-90 transition font-display"
                   >
                     Save & Queue Lead
                   </button>

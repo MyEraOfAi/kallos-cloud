@@ -99,13 +99,13 @@ export const CallLogs: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-6">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-display">
               Call Records & Neural Transcripts
             </h1>
-            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold tracking-wider">
+            <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold tracking-wider">
               Real Telecom Audio
             </span>
           </div>
@@ -117,7 +117,7 @@ export const CallLogs: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => fetchCalls()}
-            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-white/[0.08] transition"
+            className="p-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-slate-300 border border-[#27272A] transition"
             title="Refresh Call Logs"
           >
             <RefreshCw className="w-4 h-4" />
@@ -130,12 +130,12 @@ export const CallLogs: React.FC = () => {
           Loading call recordings from database...
         </div>
       ) : calls.length === 0 ? (
-        <div className="rounded-3xl bg-[#090D18] border border-white/[0.07] p-12 text-center space-y-4 shadow-2xl">
-          <div className="w-14 h-14 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mx-auto">
+        <div className="rounded-3xl bg-[#111113] border border-[#27272A] p-12 text-center space-y-4 shadow-2xl">
+          <div className="w-14 h-14 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
             <Radio className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white font-heading">No Call Sessions Recorded Yet</h3>
+            <h3 className="text-base font-bold text-white font-display">No Call Sessions Recorded Yet</h3>
             <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
               Your call audit vault is empty. Test an autonomous phone call or start an in-browser WebRTC session from the Live Monitor to generate real recordings.
             </p>
@@ -152,11 +152,11 @@ export const CallLogs: React.FC = () => {
                 placeholder="Search by prospect name or +91 phone..."
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
-                className="w-full bg-[#090D18] border border-white/[0.07] rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+                className="w-full bg-[#111113] border border-[#27272A] rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-zinc-500 font-mono"
               />
             </div>
 
-            <div className="flex items-center gap-2 bg-[#090D18] p-1.5 rounded-xl border border-white/[0.07] text-xs">
+            <div className="flex items-center gap-2 bg-[#111113] p-1.5 rounded-xl border border-[#27272A] text-xs">
               <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5" />
               {(['all', 'booked', 'warm'] as const).map((tab) => (
                 <button
@@ -164,7 +164,7 @@ export const CallLogs: React.FC = () => {
                   onClick={() => setSelectedOutcome(tab)}
                   className={`px-3 py-1 rounded-lg capitalize transition font-mono ${
                     selectedOutcome === tab
-                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold'
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -177,10 +177,10 @@ export const CallLogs: React.FC = () => {
           {/* Master Detail Grid */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
             {/* Call History List */}
-            <div className="md:col-span-5 rounded-3xl bg-[#090D18] border border-white/[0.07] overflow-hidden shadow-2xl flex flex-col max-h-[640px]">
-              <div className="p-4 bg-[#06080F] border-b border-white/[0.07] flex items-center justify-between text-xs text-slate-400 font-mono">
+            <div className="md:col-span-5 rounded-3xl bg-[#111113] border border-[#27272A] overflow-hidden shadow-2xl flex flex-col max-h-[640px]">
+              <div className="p-4 bg-[#09090B] border-b border-[#27272A] flex items-center justify-between text-xs text-slate-400 font-mono">
                 <span>Recent Live Telephony Sessions</span>
-                <span className="text-cyan-400 font-bold">{filteredCalls.length} calls</span>
+                <span className="text-emerald-400 font-bold">{filteredCalls.length} calls</span>
               </div>
 
               <div className="overflow-y-auto divide-y divide-white/[0.05] flex-1 scrollbar-thin">
@@ -197,12 +197,12 @@ export const CallLogs: React.FC = () => {
                         }
                       }}
                       className={`p-4 transition cursor-pointer ${
-                        isSelected ? 'bg-cyan-500/[0.08] border-l-2 border-cyan-400' : 'hover:bg-white/[0.02]'
+                        isSelected ? 'bg-emerald-500/[0.08] border-l-2 border-cyan-400' : 'hover:bg-white/[0.02]'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <div className="font-bold text-white text-xs font-heading">{call.leadName}</div>
-                        <div className="text-[10px] font-mono text-cyan-400 tabular-nums">{call.duration}</div>
+                        <div className="font-bold text-white text-xs font-display">{call.leadName}</div>
+                        <div className="text-[10px] font-mono text-emerald-400 tabular-nums">{call.duration}</div>
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-2">
@@ -210,7 +210,7 @@ export const CallLogs: React.FC = () => {
                         <span className="text-slate-500">{call.date}</span>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1 border-t border-white/[0.06] text-[10px] font-mono">
+                      <div className="flex items-center justify-between pt-1 border-t border-[#27272A] text-[10px] font-mono">
                         <span className="text-slate-400 truncate max-w-[170px]">{call.agentName}</span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">
                           {call.sentiment}
@@ -224,13 +224,13 @@ export const CallLogs: React.FC = () => {
 
             {/* Call Transcript & Audio Player Details */}
             {selectedCall && (
-              <div className="md:col-span-7 rounded-3xl bg-[#090D18] border border-white/[0.07] p-6 sm:p-7 space-y-6 shadow-2xl relative">
+              <div className="md:col-span-7 rounded-3xl bg-[#111113] border border-[#27272A] p-6 sm:p-7 space-y-6 shadow-2xl relative">
                 {/* Active Call Header */}
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-5">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-bold text-white font-heading">{selectedCall.leadName}</h3>
-                      <span className="text-xs font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 tabular-nums">
+                      <h3 className="text-lg font-bold text-white font-display">{selectedCall.leadName}</h3>
+                      <span className="text-xs font-mono text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 tabular-nums">
                         {selectedCall.phone}
                       </span>
                     </div>
@@ -242,7 +242,7 @@ export const CallLogs: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setShowMemoryDrawer(true)}
-                      className="px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-mono transition"
+                      className="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-mono transition"
                     >
                       Caller Memory
                     </button>
@@ -250,7 +250,7 @@ export const CallLogs: React.FC = () => {
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={handleTogglePlayback}
-                      className="w-10 h-10 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 flex items-center justify-center transition shadow-sm"
+                      className="w-10 h-10 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 flex items-center justify-center transition shadow-sm"
                     >
                       {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
                     </motion.button>
@@ -258,9 +258,9 @@ export const CallLogs: React.FC = () => {
                 </div>
 
                 {/* Audio Waveform */}
-                <div className="bg-[#06080F] p-4 rounded-2xl border border-white/[0.06] flex items-center justify-between gap-3">
+                <div className="bg-[#09090B] p-4 rounded-2xl border border-[#27272A] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-                    <Volume2 className="w-4 h-4 text-cyan-400" />
+                    <Volume2 className="w-4 h-4 text-emerald-400" />
                     <span>{isPlaying ? 'Playing / ' + selectedCall.duration : '0:00 / ' + selectedCall.duration}</span>
                   </div>
                   <div className="flex-1 flex items-center gap-0.5 h-6 px-3">
@@ -268,13 +268,13 @@ export const CallLogs: React.FC = () => {
                       <span
                         key={i}
                         className={`flex-1 rounded-full transition-all ${
-                          i < 8 && isPlaying ? 'bg-cyan-400' : 'bg-slate-800'
+                          i < 8 && isPlaying ? 'bg-emerald-400' : 'bg-slate-800'
                         }`}
                         style={{ height: `${h}px` }}
                       />
                     ))}
                   </div>
-                  <span className="text-[10px] font-mono uppercase text-cyan-400 font-bold tracking-wider">
+                  <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold tracking-wider">
                     HD Audio
                   </span>
                 </div>
@@ -282,7 +282,7 @@ export const CallLogs: React.FC = () => {
                 {/* Transcript Dialogue */}
                 <div className="space-y-3 font-sans max-h-[300px] overflow-y-auto pr-2 scrollbar-thin">
                   {selectedCall.transcript.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.05] text-center text-slate-400 text-xs font-mono">
+                    <div className="p-4 rounded-xl bg-white/[0.02] border border-[#27272A] text-center text-slate-400 text-xs font-mono">
                       No dialog utterances logged for this call session.
                     </div>
                   ) : (
@@ -291,12 +291,12 @@ export const CallLogs: React.FC = () => {
                         key={idx}
                         className={`p-3.5 rounded-2xl text-xs leading-relaxed ${
                           t.role === 'agent'
-                            ? 'bg-[#10162A] text-slate-100 border border-cyan-500/20 rounded-tl-none shadow-sm'
-                            : 'bg-[#06080F] text-slate-200 border border-white/[0.07] rounded-tr-none ml-6'
+                            ? 'bg-[#10162A] text-slate-100 border border-emerald-500/20 rounded-tl-none shadow-sm'
+                            : 'bg-[#09090B] text-slate-200 border border-[#27272A] rounded-tr-none ml-6'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
-                          <span className={t.role === 'agent' ? 'text-cyan-400 font-bold' : 'text-slate-400 font-bold'}>
+                          <span className={t.role === 'agent' ? 'text-emerald-400 font-bold' : 'text-slate-400 font-bold'}>
                             {t.role === 'agent' ? 'AI Telecalling Closer' : selectedCall.leadName}
                           </span>
                           <span className="tabular-nums">{t.time}</span>
@@ -308,13 +308,13 @@ export const CallLogs: React.FC = () => {
                 </div>
 
                 {/* Compliance Footer */}
-                <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-mono text-[11px]">
+                <div className="pt-3 border-t border-[#27272A] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-mono text-[11px]">
                   <div className="flex items-center gap-1.5 text-emerald-400">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>TRAI Verified Carrier Trunk • DPDP Compliant</span>
                   </div>
                   <div className="text-slate-500">
-                    Carrier Cost: <strong className="text-cyan-300 font-bold tabular-nums">{selectedCall.cost}</strong>
+                    Carrier Cost: <strong className="text-emerald-300 font-bold tabular-nums">{selectedCall.cost}</strong>
                   </div>
                 </div>
               </div>
