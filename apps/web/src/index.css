@@ -113,6 +113,15 @@
   transform: scale(0.97);
 }
 
+/* Keep Dark Obsidian Inputs on Browser Autofill */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #FAFAFA;
+  -webkit-box-shadow: 0 0 0 1000px #09090B inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eq-bar-1,
   .eq-bar-2,

@@ -9,6 +9,8 @@ export const BillingModal: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<'INR' | 'USD'>('INR');
+  const [billingTab, setBillingTab] = useState<'overview' | 'statement' | 'settings'>('overview');
 
   const loadBilling = async () => {
     setLoading(true);
@@ -78,7 +80,23 @@ export const BillingModal: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#111113] border border-[#27272A] text-xs font-mono-code">
+            <button
+              type="button"
+              onClick={() => setCurrency('INR')}
+              className={`tactile-btn px-2.5 py-1 rounded-lg ${currency === 'INR' ? 'bg-[#FAFAFA] text-[#09090B] font-bold' : 'text-[#A1A1AA]'}`}
+            >
+              ₹ INR
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrency('USD')}
+              className={`tactile-btn px-2.5 py-1 rounded-lg ${currency === 'USD' ? 'bg-[#FAFAFA] text-[#09090B] font-bold' : 'text-[#A1A1AA]'}`}
+            >
+              $ USD
+            </button>
+          </div>
           <button
             onClick={loadBilling}
             className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#27272A] text-xs font-mono text-slate-200 inline-flex items-center gap-1.5"
@@ -87,10 +105,93 @@ export const BillingModal: React.FC = () => {
           </button>
           <div className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20">
             <ShieldCheck className="w-4 h-4" />
-            <span>INR Minor-Unit Ledger</span>
+            <span>30s Block Ledger</span>
           </div>
         </div>
       </div>
+
+      {/* Billing Sub-Tabs & Per-Minute Unit Rate Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#27272A] pb-3">
+        <div className="flex items-center gap-1 text-xs font-mono-code">
+          {[
+            { id: 'overview', label: 'Overview & Plans' },
+            { id: 'statement', label: 'Spending by Employee' },
+            { id: 'settings', label: 'Credit Bill Settings' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setBillingTab(t.id as typeof billingTab)}
+              className={`tactile-btn px-3.5 py-1.5 rounded-lg transition ${
+                billingTab === t.id ? 'bg-[#18181B] text-[#FAFAFA] border border-[#27272A] font-semibold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-code text-[#A1A1AA] tabular-nums">
+          <span>Standard: <strong className="text-[#FAFAFA]">{currency === 'INR' ? '₹5.00/min' : '$0.06/min'}</strong></span>
+          <span>·</span>
+          <span>Premium: <strong className="text-[#FAFAFA]">{currency === 'INR' ? '₹6.80/min' : '$0.08/min'}</strong></span>
+          <span>·</span>
+          <span>Enterprise: <strong className="text-emerald-400">{currency === 'INR' ? '₹3.50/min' : '$0.04/min'}</strong></span>
+        </div>
+      </div>
+
+      {billingTab === 'statement' && (
+        <div className="rounded-2xl bg-[#111113] border border-[#27272A] overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#27272A] flex items-center justify-between">
+            <span className="font-display text-sm font-semibold text-[#FAFAFA]">Spending by AI Employee (30-Second Blocks)</span>
+            <span className="text-[11px] font-mono-code text-emerald-400">₹0 for unanswered calls</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono-code">
+              <thead className="bg-[#09090B] text-[#71717A] border-b border-[#27272A]">
+                <tr>
+                  <th className="p-3.5">Employee</th>
+                  <th className="p-3.5">Voice Tier</th>
+                  <th className="p-3.5 text-right">Calls</th>
+                  <th className="p-3.5 text-right">Minutes</th>
+                  <th className="p-3.5 text-right">Spent ({currency})</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#27272A]">
+                {[
+                  { name: 'Priya (Real Estate Closer)', tier: 'Standard (₹5/min)', calls: 0, mins: '0.0', inr: '₹0.00', usd: '$0.00' },
+                  { name: 'Kavya (Telugu Specialist)', tier: 'Regional (₹6.8/min)', calls: 0, mins: '0.0', inr: '₹0.00', usd: '$0.00' },
+                  { name: 'Vikram (BFSI Advisor)', tier: 'Standard (₹5/min)', calls: 0, mins: '0.0', inr: '₹0.00', usd: '$0.00' },
+                ].map((row) => (
+                  <tr key={row.name} className="hover:bg-[#18181B]/60 tabular-nums">
+                    <td className="p-3.5 text-[#FAFAFA] font-medium">{row.name}</td>
+                    <td className="p-3.5 text-[#A1A1AA]">{row.tier}</td>
+                    <td className="p-3.5 text-right text-[#A1A1AA]">{row.calls}</td>
+                    <td className="p-3.5 text-right text-[#A1A1AA]">{row.mins}</td>
+                    <td className="p-3.5 text-right text-emerald-400 font-semibold">{currency === 'INR' ? row.inr : row.usd}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {billingTab === 'settings' && (
+        <div className="p-6 rounded-2xl bg-[#111113] border border-[#27272A] space-y-4">
+          <h3 className="font-display text-base font-semibold text-[#FAFAFA]">Credit Bill &amp; Low-Balance Alert Settings</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono-code">
+            <div className="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-1">
+              <div className="text-[#A1A1AA]">Billing Increment</div>
+              <div className="text-[#FAFAFA] font-semibold">30-Second Connected Blocks</div>
+            </div>
+            <div className="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-1">
+              <div className="text-[#A1A1AA]">Auto-Topup / Low-Balance Threshold</div>
+              <div className="text-emerald-400 font-semibold">{currency === 'INR' ? 'Alert below ₹250' : 'Alert below $3.00'}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-mono flex items-center gap-2">
