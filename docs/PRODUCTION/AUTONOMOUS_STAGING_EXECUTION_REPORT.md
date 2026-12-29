@@ -52,3 +52,26 @@ All core infrastructure, auth, database, voice preview, and off-host backups are
 - **WhatsApp (`INT-META-01`):** `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `META_WHATSAPP_CLOUD_TOKEN`, `META_WHATSAPP_PHONE_ID`
 - **Scheduling (`INT-CAL-01`):** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `CALCOM_CLIENT_ID`, `CALCOM_CLIENT_SECRET`, `CALCOM_REDIRECT_URI`, `CALCOM_WEBHOOK_SECRET`
 - **Billing (`INT-PAY-01`):** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_MODE=test`
+
+
+---
+
+## 7. Vercel Production Deployment & Outpero Parity Smoke Test (`v1.0.0-staging-verified`)
+
+- **Vercel Production Frontend:** `https://kallos-cloud.vercel.app/`
+- **API Gateway:** `https://carefree-charm-production-fbffa408.up.railway.app`
+- **Voice Engine:** `https://kallos-cloud-production.up.railway.app`
+- **Commits Verified:** `c33f5d5` (3D Neural Orb, GSAP, `ApiShowcase`), `a856f0a` (voice dictation, 14 templates, MCP/n8n), `0844f16` (unified obsidian workspace + `⌘K` palette), `514ca31` (`PerformanceCenter`, `InstantLeadsCenter`, `NumbersChannelsCenter`, CSV exports, Smart follow-ups), `bfe1e63` (Supabase password recovery flow), `f67c030` (Railway CORS allowlist for `kallos-cloud.vercel.app`)
+
+### Observed Live Checks
+1. **Railway Health & Readiness:**
+   - `GET https://carefree-charm-production-fbffa408.up.railway.app/health/ready` → `200 OK` (`database: ok`, `encryptionKey: configured`).
+   - `GET https://kallos-cloud-production.up.railway.app/health` → `200 OK` (`sarvam_tts: configured`, supported languages: `hinglish`, `hindi`, `telugu`, `tamil`, `kannada`).
+2. **Vercel Live UI & Audio Smoke Test (`https://kallos-cloud.vercel.app/`):**
+   - Verified `<canvas>` (`NeuralVoiceOrb3D`) mounted (`count = 1`) with **zero console errors** and **zero CORS errors**.
+   - Switched rapidly across `తెలుగు Telugu`, `हिन्दी Hindi`, and `தமிழ் Tamil` pills, triggered `Hear Voice Sample`, and verified `MCP` tab + `Copy n8n` button in `ApiShowcase`.
+   - Verified `Launch Console` (`Multi-Tenant Workspace Auth`) and `?auth=reset` (`Update Password & Continue`) render cleanly with zero console errors.
+   - *(Note: Authenticated workspace routes — `Cmd+K` palette, `PerformanceCenter`, `InstantLeadsCenter`, `NumbersChannelsCenter`, and `LeadCenter`/`CallLogs` CSV exports — compiled cleanly in `tsc -b && vite build` and require an active Supabase sign-in session in the browser.)*
+3. **Environment Freeze Status:**
+   - Zero background calling/billing jobs running; Sarvam AI pilot credits preserved.
+   - Repository tagged `v1.0.0-staging-verified` and frozen for the Project Owner's board exams.
